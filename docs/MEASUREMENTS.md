@@ -103,6 +103,10 @@ the first set and the second it is the entire explanation of a 2× difference.
 | 51 tok, cold | 278 tok/s | 178 tok | 17.6 tok/s | load 63, battery, Low Power Mode |
 | 51 tok, cold | 269 tok/s | 256 tok | 17.7 tok/s | load 55, battery, Low Power Mode |
 | 515 tok, cold | 239 tok/s | 13 tok | 19.6 tok/s | load 54, battery, Low Power Mode |
+| 67 tok, cold | 187 tok/s | 196 tok | 17.2 tok/s | load 11, battery, LPM, 10.9 GB swap |
+| 51 tok, cold | 244 tok/s | 256 tok | 16.9 tok/s | load 43, same |
+| 51 tok, cold | 458 tok/s | 200 tok | 17.2 tok/s | load 63, same |
+| 515 tok, cold | 311 tok/s | 13 tok | 18.8 tok/s | load 73, same |
 
 ### Qwen3 8B Q4_K_M — the tier the detector selected
 
@@ -146,16 +150,23 @@ Qwen3 thinks before it answers unless told not to. Every row above has thinking 
 `"chat_template_kwargs": {"enable_thinking": false}`. With it on — the model's default, and so
 what a hub would do if nobody configured it — the same health-worker question produced:
 
-| | 1.7B, thinking off | 1.7B, thinking on | 8B, thinking on |
-|---|---|---|---|
-| Tokens generated | 176 | 792 | 718 |
-| Generation rate | 32.7 tok/s | 30.9 tok/s | 6.3 tok/s |
-| Wall clock to the answer | **5.7 s** | **25.8 s** | **115 s** |
-| Of which never displayed | — | ~2,900 chars of reasoning | ~2,300 chars |
+| | 1.7B, thinking off | 1.7B, thinking on | 1.7B, thinking on, loaded machine | 8B, thinking on |
+|---|---|---|---|---|
+| Tokens generated | 176 | 792 | 1,225 | 718 |
+| Generation rate | 32.7 tok/s | 30.9 tok/s | 16.8 tok/s | 6.3 tok/s |
+| Wall clock to the answer | **5.7 s** | **25.8 s** | **73.2 s** | **115 s** |
+| Of which never displayed | — | ~2,900 chars | ~4,200 chars | ~2,300 chars |
 
-The rate barely moves. The wait multiplies, and most of what was computed is discarded before
-display. (A later 1.7B thinking run hit the 1024-token cap mid-answer, so its 62 s is a floor;
-the 792- and 718-token runs above both stopped on their own and are the clean illustration.)
+The rate barely moves with reasoning on. The wait multiplies, and most of what was computed is
+discarded before display. All four runs above stopped on their own rather than hitting the
+token cap — a run that stops on `length` measured the cap, not the model, and `THINKING_CAP` in
+`scripts/measure_endpoint.py` is set high enough to avoid that, with the finish reason printed
+so it cannot pass unnoticed.
+
+Note the third column. Reasoning length is not fixed: the same question on the same model
+produced 792 tokens of thinking once and 1,225 another time. Time-to-answer therefore varies
+with something the operator cannot see or bound, which is its own argument for not quoting a
+throughput figure as a usability promise.
 
 This is a problem for a claim made throughout this repository. HARDWARE.md's Hub A target is
 8–20 tokens/sec, described as usable for tutoring. As a rate that is defensible. As a
@@ -221,12 +232,24 @@ power source, low-power/thermal state, swap in use, and what else was running. A
 table of tokens/sec without those columns is noise presented as evidence — and this project's
 argument depends on its numbers being the kind other people can check.
 
+## Reproducing this
+
+Start a server and point the script at it. Both are in the repository; neither needs anything
+outside the standard library.
+
+```
+llama-server -m Qwen3-1.7B-Q8_0.gguf --host 127.0.0.1 --port 8081 -c 4096 -ngl 99 --no-webui
+python3 scripts/measure_endpoint.py 8081 qwen3-1.7b-q8_0
+```
+
+The last four 1.7B rows and the third thinking column above are its output verbatim.
+
 ## Still owed
 
-A clean run on this same machine: on AC power, Low Power Mode off, the virtual machine
-quiesced, nothing else competing. It takes ten minutes and it would give the 8B row a number
-that characterises the hardware rather than the afternoon. The script that produces these rows
-records the state itself now, so the comparison will be honest either way.
+A clean run on this same machine: AC power, Low Power Mode off, the virtual machine quiesced,
+nothing else competing. Ten minutes, and it would give the 8B row a number that characterises
+the hardware rather than the afternoon. The script records the state either way, so the
+comparison will be honest whenever it happens.
 
 ## What is still not measured
 
