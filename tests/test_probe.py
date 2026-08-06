@@ -14,7 +14,14 @@ import pytest
 
 from enable_ai_detect import PROBE_SCHEMA
 from enable_ai_detect.cli import main
-from enable_ai_detect.probe import load, probe, probe_cpu, probe_memory, probe_libraries
+from enable_ai_detect.probe import (
+    load,
+    probe,
+    probe_cpu,
+    probe_host_model,
+    probe_libraries,
+    probe_memory,
+)
 from enable_ai_detect.select import select_backend
 
 
@@ -60,6 +67,40 @@ def test_unreadable_proc_files_degrade_to_zero(monkeypatch):
     probe_result = {"schema": PROBE_SCHEMA, "host": {"os": "linux", "arch": "x86_64"},
                     "cpu": cpu, "memory": memory, "accelerators": [], "libraries": {}}
     assert select_backend(probe_result)["backend"] == "cpu"
+
+
+def test_host_model_is_the_machine_not_the_hostname(monkeypatch):
+    """`host.model` used to be `platform.node()`, and that was two bugs at once.
+
+    It named a machine's hostname `model`, and it put a name someone chose for their own
+    computer into a report the CLI exists to have pasted into a public issue. The selector
+    then printed it as `device:`, so a Mac reported its hostname where a P40 box reports
+    "Tesla P40". When nothing on the machine reports a model, the answer is None — not a
+    fallback to whatever identifying string happens to be to hand.
+    """
+    monkeypatch.setattr("platform.system", lambda: "Linux")
+    monkeypatch.setattr("shutil.which", lambda _name: None)
+
+    def no_such_file(*_args, **_kwargs):
+        raise OSError("no device tree, no DMI")
+
+    monkeypatch.setattr("builtins.open", no_such_file)
+
+    assert probe_host_model() is None
+
+
+def test_metal_reports_the_chip_as_the_device():
+    """Every other backend names the part it runs on. This one named the machine."""
+    from pathlib import Path
+
+    path = Path(__file__).parent / "fixtures" / "dev_mac_metal.json"
+    result = select_backend(load(path))
+
+    assert result["backend"] == "metal"
+    assert result["device"] == "Apple M4"
+    # And Metal offloads. Reporting "n/a — CPU inference" here told an operator the GPU was
+    # idle when it was doing all the work.
+    assert result["model_plan"]["offload"] == "all layers"
 
 
 def test_probe_is_json_serialisable():

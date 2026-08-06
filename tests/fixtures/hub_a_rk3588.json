@@ -31,7 +31,7 @@
   "host": {
     "arch": "aarch64",
     "kernel": "6.1.75-rk3588",
-    "model": "hub-a-rk3588",
+    "model": "Xunlong Orange Pi 5 Plus",
     "os": "linux"
   },
   "libraries": {

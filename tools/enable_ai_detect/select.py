@@ -124,9 +124,12 @@ def _consider_metal(probe):
 
     memory = probe.get("memory", {})
     total = memory.get("total_bytes", 0)
+    # The SoC is the device here, so name the chip. Every other backend reports the part it
+    # will run on; this one reported the machine, which was the odd one out.
+    device = probe.get("cpu", {}).get("model") or host.get("model") or "Apple silicon"
     return {
         "backend": "metal",
-        "device": host.get("model", "Apple silicon"),
+        "device": device,
         "memory_bytes": total,
         "note": (
             "Apple silicon shares memory between CPU and GPU, so the model budget is system "
@@ -291,9 +294,15 @@ def _plan_model(chosen):
     if chosen["backend"] in ("cuda", "rocm", "vulkan"):
         budget = int(chosen.get("memory_bytes", 0) * VRAM_USABLE_FRACTION)
         pool = "vram"
+        offload = "all layers"
     else:
         budget = int(chosen.get("memory_bytes", 0) * SYSTEM_RAM_USABLE_FRACTION)
         pool = "system_ram"
+        # Metal draws from the same pool as the CPU but it is still a GPU backend, and
+        # llama.cpp still needs the layers put on it. Reporting "n/a — CPU inference" here,
+        # which is what this branch used to say for both, told an operator on a Mac that the
+        # GPU was not in use when it was.
+        offload = "all layers" if chosen["backend"] == "metal" else "n/a — CPU inference"
 
     tiers = MODEL_TIERS
     capped = None
@@ -313,7 +322,7 @@ def _plan_model(chosen):
                 "model": tier["id"],
                 "params": tier["params"],
                 "fits": "fully",
-                "offload": "all layers" if pool == "vram" else "n/a — CPU inference",
+                "offload": offload,
                 "budget_bytes": budget,
                 "budget_pool": pool,
                 "reserved_bytes": tier["reserve_bytes"],

@@ -186,6 +186,47 @@ def probe_npu():
     return None
 
 
+def probe_host_model():
+    """The machine's own model string — "Mac16,6", "Raspberry Pi 5 Model B Rev 1.0".
+
+    Deliberately not the hostname. This field used to hold ``platform.node()``, which put a
+    name someone chose for their machine into a report whose whole purpose is to be pasted
+    into a public issue, and named it ``model`` while doing it. The backend decision never
+    needed it. What a decision does need — and what a second-hand board is identified by — is
+    the model, so probe that instead and let the hostname stay on the machine.
+
+    ``None`` when nothing reports one, which is the normal case on a generic x86 box.
+    """
+    if platform.system() == "Darwin":
+        model = _run(["sysctl", "-n", "hw.model"])
+        return model.strip() or None if model else None
+
+    if platform.system() == "Linux":
+        # Single-board computers describe themselves in the device tree and nowhere else, and
+        # they are the machines where the model actually decides something.
+        try:
+            with open("/proc/device-tree/model", "rb") as fh:
+                model = fh.read().decode("ascii", "replace").rstrip("\x00").strip()
+            if model:
+                return model
+        except OSError:
+            pass
+        parts = []
+        for field in ("sys_vendor", "product_name"):
+            try:
+                with open(f"/sys/devices/virtual/dmi/id/{field}", encoding="utf-8") as fh:
+                    value = fh.read().strip()
+            except OSError:
+                continue
+            # DMI on a machine nobody filled in is worse than nothing.
+            if value and "To Be Filled" not in value and value != "System manufacturer":
+                parts.append(value)
+        if parts:
+            return " ".join(parts)
+
+    return None
+
+
 def probe_libraries():
     return {
         "libcuda": bool(ctypes.util.find_library("cuda")),
@@ -205,7 +246,7 @@ def probe():
             "os": platform.system().lower(),
             "arch": platform.machine(),
             "kernel": platform.release(),
-            "model": platform.node(),
+            "model": probe_host_model(),
         },
         "cpu": probe_cpu(),
         "memory": probe_memory(),

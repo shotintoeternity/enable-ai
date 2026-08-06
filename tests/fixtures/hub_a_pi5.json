@@ -20,7 +20,7 @@
   "host": {
     "arch": "aarch64",
     "kernel": "6.6.31-rpi",
-    "model": "hub-a-pi5",
+    "model": "Raspberry Pi 5 Model B Rev 1.0",
     "os": "linux"
   },
   "libraries": {

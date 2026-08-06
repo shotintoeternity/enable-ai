@@ -19,7 +19,7 @@
   "host": {
     "arch": "x86_64",
     "kernel": "6.1.0-18-amd64",
-    "model": "legacy-laptop",
+    "model": null,
     "os": "linux"
   },
   "libraries": {

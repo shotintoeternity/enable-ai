@@ -1,6 +1,6 @@
 {
   "_fixture": {
-    "built_from": "The same MI50 box, but with a ROCm built for gfx906 \u2014 either self-built or from a community/distro build. Same hardware, different answer, which is the point.",
+    "built_from": "The same MI50 box, but with a ROCm built for gfx906 — either self-built or from a community/distro build. Same hardware, different answer, which is the point.",
     "captured_on_real_hardware": false,
     "constructed": true,
     "written": "2026-08-06"
@@ -31,7 +31,7 @@
   "host": {
     "arch": "x86_64",
     "kernel": "6.1.0-18-amd64",
-    "model": "hub-b-mi50",
+    "model": "Hewlett-Packard HP Z440 Workstation",
     "os": "linux"
   },
   "libraries": {

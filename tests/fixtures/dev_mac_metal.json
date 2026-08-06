@@ -1,8 +1,9 @@
 {
   "_fixture": {
-    "built_from": "Apple silicon laptop, 32 GB unified memory. This is the one machine the project actually has, and it is a control rather than a deployment target.",
-    "captured_on_real_hardware": false,
-    "constructed": true,
+    "built_from": "Apple M4 MacBook Pro, 24 GB unified memory. Captured from the machine itself with `enable-ai-detect --probe-only` — this is the one machine the project owns, and it is a development control rather than a deployment target.",
+    "captured": "2026-08-06",
+    "captured_on_real_hardware": true,
+    "constructed": false,
     "written": "2026-08-06"
   },
   "accelerators": [],
@@ -13,12 +14,12 @@
       "i8mm",
       "dotprod"
     ],
-    "model": "Apple M-series"
+    "model": "Apple M4"
   },
   "host": {
     "arch": "arm64",
-    "kernel": "24.2.0",
-    "model": "MacBook Pro",
+    "kernel": "25.2.0",
+    "model": "Mac16,12",
     "os": "darwin"
   },
   "libraries": {
@@ -29,7 +30,7 @@
   },
   "memory": {
     "available_bytes": 0,
-    "total_bytes": 34359738368
+    "total_bytes": 25769803776
   },
   "npu": null,
   "rocm": {

@@ -32,7 +32,7 @@
   "host": {
     "arch": "x86_64",
     "kernel": "6.1.0-18-amd64",
-    "model": "hub-b-p40",
+    "model": "Hewlett-Packard HP Z440 Workstation",
     "os": "linux"
   },
   "libraries": {

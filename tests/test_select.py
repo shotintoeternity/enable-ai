@@ -74,6 +74,11 @@ def test_every_fixture_is_labelled_as_constructed():
         assert block.get("built_from"), f"{path.name} does not say what it was built from"
         if block["constructed"]:
             assert block.get("captured_on_real_hardware") is False
+        else:
+            # The other direction matters just as much. A fixture claiming to be a capture has
+            # to say when, so the claim can be checked against a machine that existed on a date.
+            assert block.get("captured_on_real_hardware") is True
+            assert block.get("captured"), f"{path.name} claims a capture but gives no date"
 
 
 # --- the AMD case, which is the whole argument for having this logic at all -----------------
