@@ -94,10 +94,14 @@ def test_metal_reports_the_chip_as_the_device():
     from pathlib import Path
 
     path = Path(__file__).parent / "fixtures" / "dev_mac_metal.json"
-    result = select_backend(load(path))
+    machine = load(path)
+    result = select_backend(machine)
 
     assert result["backend"] == "metal"
-    assert result["device"] == "Apple M4"
+    # Read the expectation out of the fixture rather than hard-coding this machine's chip, so
+    # recapturing the fixture on a different Mac does not break the rule this is testing.
+    assert result["device"] == machine["cpu"]["model"]
+    assert result["device"] != machine["host"]["model"]
     # And Metal offloads. Reporting "n/a — CPU inference" here told an operator the GPU was
     # idle when it was doing all the work.
     assert result["model_plan"]["offload"] == "all layers"

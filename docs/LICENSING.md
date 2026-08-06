@@ -62,6 +62,41 @@ image.
 Losing it costs the smallest tier its best-in-class option. Qwen3 1.7B covers that tier under
 Apache-2.0 and is the replacement.
 
+### Condition 4, actually tested — and what the test found
+
+On 6 August the four conditions above were read off licence texts. Condition 4 is the one that
+can be *executed*, so it was: a plain `curl` against Hugging Face's API and then against the
+file itself, from a shell with no token, no login and no `huggingface_hub` installed.
+
+Qwen's GGUF repositories return `"gated": false` and the files download anonymously. That is
+condition 4 passing as a fact rather than as a reading, and it is the condition the whole
+offline distribution model turns on.
+
+It also found something the licence texts could not, because it is a packaging question rather
+than a licensing one:
+
+| Repository | Q4_K_M published? | Smallest file |
+|---|---|---|
+| `Qwen/Qwen3-8B-GGUF` | yes | `Qwen3-8B-Q4_K_M.gguf`, 4.68 GiB |
+| `Qwen/Qwen3-4B-GGUF` | yes | `Qwen3-4B-Q4_K_M.gguf` |
+| `Qwen/Qwen3-1.7B-GGUF` | **no** | `Qwen3-1.7B-Q8_0.gguf`, 1.71 GiB |
+
+**Qwen publishes no Q4_K_M for the 1.7B**, and Q4_K_M for 1.7B is exactly what
+`select.py`'s smallest tier names and sizes — at an assumed 1.2 GiB. The only first-party file
+is Q8_0 at 1.71 GiB. On the 4 GB laptop the smallest tier exists to serve, the budget is
+2.4 GiB and Q8_0 plus its reserve comes to 2.31 GiB: it fits on paper and would not fit in
+practice.
+
+Third-party quants of it exist and are widely used. Taking one would fail condition 2 in
+spirit — a partner would be receiving a file whose provenance is a stranger's upload — so the
+tier is currently naming a file that nobody licence-clean publishes.
+
+The fix is ours and Apache-2.0 already permits it: quantise Qwen's own weights with
+`llama-quantize` and publish the result with a recorded hash and the command that produced it,
+so a partner can reproduce it rather than trust it. That is a WP2 deliverable, not a licensing
+problem, and it is the first concrete instance of this project needing to *distribute* rather
+than merely point at an artifact. Until it is done the smallest tier is a plan, not a file.
+
 ## Runtimes and tools
 
 | Component | Role | Licence | Checked |
