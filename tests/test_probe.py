@@ -8,6 +8,7 @@ an error. These tests run against whatever CI happens to be, which is the point.
 from __future__ import annotations
 
 import json
+import platform
 
 import pytest
 
@@ -39,13 +40,26 @@ def test_missing_tools_are_absence_not_failure(monkeypatch):
     assert result["rocm"]["version"] is None
 
 
-def test_unreadable_proc_files_do_not_raise(monkeypatch):
+def test_unreadable_proc_files_degrade_to_zero(monkeypatch):
     def boom(*_args, **_kwargs):
         raise OSError("no /proc here")
 
     monkeypatch.setattr("builtins.open", boom)
-    assert probe_cpu()["cores"] is not None or True  # must not raise
-    assert probe_memory()["total_bytes"] >= 0
+
+    cpu = probe_cpu()
+    memory = probe_memory()
+
+    if platform.system() == "Linux":
+        # /proc is the only source of flags on Linux, so losing it means "unknown".
+        # It must report an empty list rather than guessing at a plausible set.
+        assert cpu["flags"] == []
+    assert isinstance(cpu["flags"], list)
+    assert memory["total_bytes"] >= 0
+
+    # And the selector still reaches an answer from that, rather than failing to boot.
+    probe_result = {"schema": PROBE_SCHEMA, "host": {"os": "linux", "arch": "x86_64"},
+                    "cpu": cpu, "memory": memory, "accelerators": [], "libraries": {}}
+    assert select_backend(probe_result)["backend"] == "cpu"
 
 
 def test_probe_is_json_serialisable():
