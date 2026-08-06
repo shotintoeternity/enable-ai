@@ -1,0 +1,57 @@
+{
+  "_fixture": {
+    "built_from": "Rockchip RK3588 SBC, 16 GB LPDDR5, Mali-G610 MP4 via Panfrost/PanVK, RKNPU2 driver present. Arm Cortex-A76/A55 features per the RK3588 TRM.",
+    "captured_on_real_hardware": false,
+    "constructed": true,
+    "written": "2026-08-06"
+  },
+  "accelerators": [
+    {
+      "index": 0,
+      "name": "Mali-G610 (Panfrost)",
+      "vendor": "arm",
+      "vram_bytes": 0,
+      "vulkan": true
+    }
+  ],
+  "cpu": {
+    "cores": 8,
+    "flags": [
+      "asimd",
+      "asimddp",
+      "asimdhp",
+      "crc32",
+      "fp",
+      "i8mm",
+      "neon",
+      "sve"
+    ],
+    "model": "Rockchip RK3588"
+  },
+  "host": {
+    "arch": "aarch64",
+    "kernel": "6.1.75-rk3588",
+    "model": "hub-a-rk3588",
+    "os": "linux"
+  },
+  "libraries": {
+    "libcuda": false,
+    "librocm": false,
+    "libvulkan": true,
+    "metal": false
+  },
+  "memory": {
+    "available_bytes": 15032385536,
+    "total_bytes": 17179869184
+  },
+  "npu": {
+    "driver": "rknpu",
+    "model": "rk3588",
+    "vendor": "rockchip"
+  },
+  "rocm": {
+    "targets": [],
+    "version": null
+  },
+  "schema": "enable-ai/probe/1"
+}

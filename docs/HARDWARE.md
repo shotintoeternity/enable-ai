@@ -20,7 +20,7 @@ Entry-level site hub. Target 5–15 concurrent clients.
 
 | | |
 |---|---|
-| Compute | Raspberry Pi 5 (8/16 GB), or Orange Pi 5 Plus / RK3588 (16–32 GB) whose NPU is used where the runtime supports it |
+| Compute | Raspberry Pi 5 (8/16 GB), or Orange Pi 5 Plus / RK3588 (16–32 GB). Inference runs on the Cortex-A76 cores — **the RK3588 NPU is not used**, see below |
 | Storage | 1–2 TB NVMe — the content library, not the model, sets this |
 | Power | 12 V, 15–25 W under load; runs from a 100 W panel and a 12 V battery |
 | Radios | Wi-Fi 6 AP, Ethernet, external Meshtastic node |
@@ -60,13 +60,47 @@ Deliberately broad. The backend is selected automatically at first boot.
 | NVIDIA Tesla P40 | 24 GB | CUDA / Vulkan | Needs a blower shroud and has no display output |
 | NVIDIA Tesla P100 | 16 GB | CUDA / Vulkan | As above |
 | AMD Radeon RX 6800 / 7900 | 16–24 GB | ROCm / Vulkan | |
-| AMD Instinct MI50 | 32 GB | ROCm / Vulkan | Highest memory per dollar; cooling is the constraint |
+| AMD Instinct MI50 | 16–32 GB | **Vulkan** by default | Highest memory per dollar; cooling is the constraint. ROCm dropped gfx906 — see below |
 | Intel Arc A770 | 16 GB | Vulkan | |
-| RK3588 NPU | shared | NPU / CPU | Where the runtime supports it |
+| RK3588 | shared | **CPU** | The NPU is not usable from a GGUF — see below |
 | Any AVX2 CPU | system RAM | CPU | The floor. Always works. |
 
 Vulkan is the common denominator that keeps the affordable second-hand market in scope. Where
 it underperforms a vendor stack, the project's job is to publish *by how much*.
+
+Run `make matrix` for the full decision table, including the reason each backend was rejected
+on each machine. Two of those rejections are worth stating here because they contradict what
+the obvious assumption would be, and both were wrong in earlier versions of this document.
+
+### The MI50 does not use ROCm
+
+The Instinct MI50 is Vega 20, `gfx906`. ROCm 5.7 was its last fully supported release; 6.x
+moved it to maintenance and 6.4 dropped it, so a current AMD-packaged ROCm will not run it
+even when ROCm is installed and the card is enumerated. `enable-ai-detect` checks the
+installed runtime's target list rather than the vendor, and falls back to Vulkan for this card.
+
+If a ROCm built for gfx906 is present — self-built or from a distro or community build — the
+selector uses it. Whether that is actually faster than Vulkan here is unmeasured, and it is one
+of the numbers WP2 owes.
+
+This matters commercially rather than academically: the MI50 is one of the cheapest routes to
+16 GB of accelerator memory on the second-hand market, which is exactly why this project
+targets it.
+
+### The RK3588 NPU is not used
+
+The board advertises 6 TOPS and that is a large part of why people buy it. llama.cpp has no
+upstream RKNPU backend. Rockchip's RKLLM stack does reach the NPU, but it needs weights
+converted to `.rknn` and a separate runtime, which would cost the one-file-everywhere property
+the whole distribution model depends on — a different model artifact, a different pipeline and
+a different set of things to keep working, for one board.
+
+So on RK3588 the model runs on the CPU cores, and the board earns its place on RAM, price and
+power draw rather than on its accelerator. The detector reports the NPU as present and unused
+with that reasoning attached, because a hub silently ignoring the accelerator on the board
+looks like a bug until someone explains that it is a decision.
+
+Revisit if an upstream backend lands.
 
 ## Client devices
 

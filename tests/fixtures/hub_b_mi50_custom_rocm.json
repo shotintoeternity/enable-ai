@@ -1,0 +1,55 @@
+{
+  "_fixture": {
+    "built_from": "The same MI50 box, but with a ROCm built for gfx906 \u2014 either self-built or from a community/distro build. Same hardware, different answer, which is the point.",
+    "captured_on_real_hardware": false,
+    "constructed": true,
+    "written": "2026-08-06"
+  },
+  "accelerators": [
+    {
+      "gfx_target": "gfx906",
+      "index": 0,
+      "name": "AMD Instinct MI50/MI60",
+      "vendor": "amd",
+      "vram_bytes": 17179869184,
+      "vulkan": true
+    }
+  ],
+  "cpu": {
+    "cores": 28,
+    "flags": [
+      "avx",
+      "avx2",
+      "f16c",
+      "fma",
+      "sse4_1",
+      "sse4_2",
+      "ssse3"
+    ],
+    "model": "Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz"
+  },
+  "host": {
+    "arch": "x86_64",
+    "kernel": "6.1.0-18-amd64",
+    "model": "hub-b-mi50",
+    "os": "linux"
+  },
+  "libraries": {
+    "libcuda": false,
+    "librocm": true,
+    "libvulkan": true,
+    "metal": false
+  },
+  "memory": {
+    "available_bytes": 64424509440,
+    "total_bytes": 68719476736
+  },
+  "npu": null,
+  "rocm": {
+    "targets": [
+      "gfx906"
+    ],
+    "version": "6.4.0 (locally built for gfx906)"
+  },
+  "schema": "enable-ai/probe/1"
+}

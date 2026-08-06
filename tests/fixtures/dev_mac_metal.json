@@ -1,0 +1,40 @@
+{
+  "_fixture": {
+    "built_from": "Apple silicon laptop, 32 GB unified memory. This is the one machine the project actually has, and it is a control rather than a deployment target.",
+    "captured_on_real_hardware": false,
+    "constructed": true,
+    "written": "2026-08-06"
+  },
+  "accelerators": [],
+  "cpu": {
+    "cores": 10,
+    "flags": [
+      "neon",
+      "i8mm",
+      "dotprod"
+    ],
+    "model": "Apple M-series"
+  },
+  "host": {
+    "arch": "arm64",
+    "kernel": "24.2.0",
+    "model": "MacBook Pro",
+    "os": "darwin"
+  },
+  "libraries": {
+    "libcuda": false,
+    "librocm": false,
+    "libvulkan": false,
+    "metal": true
+  },
+  "memory": {
+    "available_bytes": 0,
+    "total_bytes": 34359738368
+  },
+  "npu": null,
+  "rocm": {
+    "targets": [],
+    "version": null
+  },
+  "schema": "enable-ai/probe/1"
+}

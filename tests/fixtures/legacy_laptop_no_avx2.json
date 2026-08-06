@@ -1,0 +1,41 @@
+{
+  "_fixture": {
+    "built_from": "A pre-2013 Core 2 / early Core i-series laptop: SSE4 but no AVX2, 4 GB RAM. Included because donated hardware looks like this and the tool has to say so rather than fail.",
+    "captured_on_real_hardware": false,
+    "constructed": true,
+    "written": "2026-08-06"
+  },
+  "accelerators": [],
+  "cpu": {
+    "cores": 4,
+    "flags": [
+      "sse2",
+      "sse4_1",
+      "sse4_2",
+      "ssse3"
+    ],
+    "model": "Intel(R) Core(TM) i5-2520M CPU @ 2.50GHz"
+  },
+  "host": {
+    "arch": "x86_64",
+    "kernel": "6.1.0-18-amd64",
+    "model": "legacy-laptop",
+    "os": "linux"
+  },
+  "libraries": {
+    "libcuda": false,
+    "librocm": false,
+    "libvulkan": false,
+    "metal": false
+  },
+  "memory": {
+    "available_bytes": 3221225472,
+    "total_bytes": 4294967296
+  },
+  "npu": null,
+  "rocm": {
+    "targets": [],
+    "version": null
+  },
+  "schema": "enable-ai/probe/1"
+}

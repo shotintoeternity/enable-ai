@@ -10,19 +10,43 @@ No connectivity. No accounts. No subscription. No data leaving the site.
 
 ## Status
 
-**Pre-implementation.** There is no working code in this repository yet.
+**Early implementation.** One piece of WP2 works. Nothing has been benchmarked and nothing
+has been deployed.
 
-What exists today is the specification: the architecture, the hardware tiers, the runtime
-strategy, and the delivery plan, all documented in [`docs/`](docs/). Nothing has been
-assembled, nothing has been benchmarked, and nothing has been deployed. Every performance
-figure in these documents is a design target drawn from published third-party work, not a
-measurement we have reproduced.
+What runs today is `enable-ai-detect`: hardware probing and automatic llama.cpp backend
+selection, the core of [WP2](docs/ROADMAP.md#wp2--inference-runtime-and-backend-matrix). It
+reports what it chose *and why it rejected everything else*, which is the part that matters
+when a hub makes the wrong choice somewhere nobody can reach it.
+
+```
+make test      # 45 tests, no dependencies beyond pytest
+make detect    # what this machine would run
+make matrix    # what every machine in the supported matrix would run
+```
+
+Two things it has already changed in this specification, both by contradicting it:
+
+- **The RK3588 NPU is not usable.** llama.cpp has no upstream RKNPU backend, and reaching the
+  NPU through Rockchip's own stack costs the one-GGUF-everywhere property the whole
+  distribution model rests on. Earlier versions of these documents claimed otherwise.
+- **The Instinct MI50 does not run on ROCm.** AMD dropped its `gfx906` target after ROCm 5.7
+  and removed it in 6.4, so a stock ROCm will not drive one of the cheapest 16 GB cards on the
+  second-hand market. It runs on Vulkan.
+
+Neither is visible from a specification. That is the argument for writing the code early.
+
+**What is still only a specification:** the architecture, the hardware tiers and the delivery
+plan in [`docs/`](docs/). No hub has been assembled. **Every performance figure in these
+documents remains a design target drawn from published third-party work, not a measurement we
+have reproduced** — and the hardware fixtures the detector is tested against are constructed
+from published specifications, not captured from machines we own. Both are labelled as such
+where they appear.
 
 This is stated up front because the alternative is worse. A reader can evaluate a
 specification honestly labelled as one; a reader who discovers halfway through that the
 benchmarks were aspirational stops reading.
 
-Implementation is planned across six work packages — see [`docs/ROADMAP.md`](docs/ROADMAP.md).
+The remaining five work packages are in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## The problem
 
@@ -85,6 +109,8 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
+| [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
+| [`tests/fixtures`](tests/fixtures) | One probe result per supported machine, and what each selects |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |
 
 ## Licence

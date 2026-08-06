@@ -1,0 +1,54 @@
+{
+  "_fixture": {
+    "built_from": "NVIDIA Tesla P40 datasheet (24 GB GDDR5, GP102, compute capability 6.1) in a refurbished Xeon E5 v4 workstation. Driver version is representative.",
+    "captured_on_real_hardware": false,
+    "constructed": true,
+    "written": "2026-08-06"
+  },
+  "accelerators": [
+    {
+      "cuda_compute_capability": "6.1",
+      "driver": "535.183.01",
+      "index": 0,
+      "name": "Tesla P40",
+      "vendor": "nvidia",
+      "vram_bytes": 25769803776,
+      "vulkan": true
+    }
+  ],
+  "cpu": {
+    "cores": 28,
+    "flags": [
+      "avx",
+      "avx2",
+      "f16c",
+      "fma",
+      "sse4_1",
+      "sse4_2",
+      "ssse3"
+    ],
+    "model": "Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz"
+  },
+  "host": {
+    "arch": "x86_64",
+    "kernel": "6.1.0-18-amd64",
+    "model": "hub-b-p40",
+    "os": "linux"
+  },
+  "libraries": {
+    "libcuda": true,
+    "librocm": false,
+    "libvulkan": true,
+    "metal": false
+  },
+  "memory": {
+    "available_bytes": 64424509440,
+    "total_bytes": 68719476736
+  },
+  "npu": null,
+  "rocm": {
+    "targets": [],
+    "version": null
+  },
+  "schema": "enable-ai/probe/1"
+}

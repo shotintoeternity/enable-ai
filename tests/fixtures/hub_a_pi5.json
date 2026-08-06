@@ -1,0 +1,42 @@
+{
+  "_fixture": {
+    "built_from": "Raspberry Pi 5, 8 GB, Cortex-A76. VideoCore VII has no usable Vulkan compute path for llama.cpp, so no accelerator is listed.",
+    "captured_on_real_hardware": false,
+    "constructed": true,
+    "written": "2026-08-06"
+  },
+  "accelerators": [],
+  "cpu": {
+    "cores": 4,
+    "flags": [
+      "asimd",
+      "asimddp",
+      "crc32",
+      "fp",
+      "neon"
+    ],
+    "model": "Cortex-A76"
+  },
+  "host": {
+    "arch": "aarch64",
+    "kernel": "6.6.31-rpi",
+    "model": "hub-a-pi5",
+    "os": "linux"
+  },
+  "libraries": {
+    "libcuda": false,
+    "librocm": false,
+    "libvulkan": false,
+    "metal": false
+  },
+  "memory": {
+    "available_bytes": 7516192768,
+    "total_bytes": 8589934592
+  },
+  "npu": null,
+  "rocm": {
+    "targets": [],
+    "version": null
+  },
+  "schema": "enable-ai/probe/1"
+}

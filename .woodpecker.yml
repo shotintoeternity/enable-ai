@@ -1,0 +1,38 @@
+# Woodpecker CI, which is what Codeberg runs.
+#
+# Deliberately not GitHub Actions. The project's argument is about not depending on a single
+# American platform, and a CI configuration that only works on one would be an odd way to make
+# it. This file runs on Codeberg's Woodpecker instance and on any self-hosted one.
+
+when:
+  - event: [push, pull_request, manual]
+
+steps:
+  - name: test
+    image: python:3.11-slim
+    commands:
+      - pip install --quiet -e '.[dev]'
+      - pytest
+
+  # The tool has to run on the oldest Python a stable Debian ships, because that is what a hub
+  # image is built on and the whole point is that it needs no wheels from a network.
+  - name: test-oldest-supported-python
+    image: python:3.9-slim
+    commands:
+      - pip install --quiet -e '.[dev]'
+      - pytest
+
+  # Prove there are no runtime dependencies. If an import creeps in, this step is where it
+  # shows up rather than on a hub with no connectivity.
+  - name: no-runtime-dependencies
+    image: python:3.11-slim
+    commands:
+      - pip install --quiet .
+      - enable-ai-detect --probe-only > /dev/null
+      - enable-ai-detect --from tests/fixtures/hub_b_p40.json
+
+  - name: matrix
+    image: python:3.11-slim
+    commands:
+      - pip install --quiet .
+      - for f in tests/fixtures/*.json; do echo "=== $f ==="; enable-ai-detect --from "$f"; done

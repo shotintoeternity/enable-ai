@@ -20,6 +20,17 @@ deliberately corrupted update rolls back cleanly.
 First-boot hardware detection and automatic backend selection across Vulkan, ROCm, CUDA and
 pure CPU. Throughput validation across the supported accelerators.
 
+**Partly done.** `tools/enable_ai_detect` implements the detection and selection half, with a
+test suite covering every machine in [`HARDWARE.md`](HARDWARE.md). It found two errors in this
+specification on its first pass — the RK3588 NPU is not reachable from a GGUF, and the MI50
+does not run on a stock ROCm — which is roughly the return one hopes for from writing the code
+before the hardware arrives.
+
+What remains is the half that needs hardware: the benchmark harness, and the measurements. The
+selector currently decides which backend to use without any measured evidence that its choice
+is the fastest one on that machine. Until the harness runs, "selected automatically" is
+demonstrated and "selected correctly" is not.
+
 This is the largest package because it is the part of the project that is currently unverified.
 The deliverable is not only working code but an honest benchmark table — tokens/sec per model
 per backend, on hardware actually owned, with the purchase price of each machine beside it,

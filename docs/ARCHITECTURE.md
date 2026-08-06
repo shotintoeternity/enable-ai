@@ -37,9 +37,21 @@ Images are signed, and signatures are published alongside them.
 CUDA and pure-CPU backends **selected automatically at first boot** based on detected hardware.
 
 This is the load-bearing decision of the whole project. One quantised GGUF file runs unchanged
-across an RK3588 NPU, a second-hand RTX 3060, a Tesla P40, an Instinct MI50, an Arc A770, or a
-CPU with nothing but AVX2. A CUDA-only stack would exclude most of the affordable second-hand
-market — which is precisely the market that makes this affordable at all.
+across a second-hand RTX 3060, a Tesla P40, an Instinct MI50, an Arc A770, an Arm CPU with
+dotprod, or an x86 CPU with nothing but AVX2. A CUDA-only stack would exclude most of the
+affordable second-hand market — which is precisely the market that makes this affordable at all.
+
+**The RK3588's NPU is not in that list, and an earlier version of this document wrongly said
+it was.** llama.cpp has no upstream RKNPU backend. Rockchip's own RKLLM stack does reach the
+NPU, but it requires weights converted to `.rknn` and a separate runtime — which costs exactly
+the single-file property this section is about. On an RK3588 the model runs on the Cortex-A76
+cores, and the board is worth buying for its RAM, its price and its power draw rather than for
+its advertised 6 TOPS. `enable-ai-detect` reports the NPU as present and unused rather than
+staying quiet about it, because a hub that ignores the accelerator on the box looks broken
+until someone explains why.
+
+Which backend a given machine gets is decided by [`tools/enable_ai_detect`](../tools/enable_ai_detect),
+and the decision table for the whole supported matrix is `make matrix`.
 
 Default models. Every one has to be redistributable to a partner without terms attached and
 downloadable without an account — see [`LICENSING.md`](LICENSING.md) for the test and for what
