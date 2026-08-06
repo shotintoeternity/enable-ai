@@ -1,0 +1,29 @@
+# Secrets and local config
+.env
+.env.local
+*.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Build output and images
+build/
+dist/
+*.img
+*.img.xz
+*.squashfs
+
+# Model weights and content archives — never commit these, they are distributed
+# by torrent and direct download, not through git.
+*.gguf
+*.zim
+*.bin
+
+# macOS
+.DS_Store

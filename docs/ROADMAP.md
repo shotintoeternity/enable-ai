@@ -1,0 +1,80 @@
+# Roadmap
+
+Six work packages, in rough delivery order. Nothing here is started.
+
+Effort estimates are in person-days and assume a small team. They exist to make the plan
+falsifiable, not because the numbers are precise.
+
+## WP1 — Hub OS image (15 days)
+
+A minimal Debian-based immutable image with A/B partitions, so an update that fails to boot
+rolls back on the next boot without a technician present. Delta update packaging, and a
+USB-stick update path treated as a first-class channel rather than a fallback. Signed images
+with published signatures.
+
+**Done when:** a flashable image exists, an update can be applied from a USB stick, and a
+deliberately corrupted update rolls back cleanly.
+
+## WP2 — Inference runtime and backend matrix (25 days)
+
+First-boot hardware detection and automatic backend selection across Vulkan, ROCm, CUDA and
+pure CPU. Throughput validation across the supported accelerators.
+
+This is the largest package because it is the part of the project that is currently unverified.
+The deliverable is not only working code but an honest benchmark table — tokens/sec per model
+per backend, on hardware actually owned, with the purchase price of each machine beside it,
+**including the results that undermine the design targets.**
+
+**Done when:** one GGUF file runs unchanged across the matrix in [`HARDWARE.md`](HARDWARE.md),
+selected automatically, with published measurements.
+
+## WP3 — Library, retrieval and content packs (20 days)
+
+Local indexing of ZIM archives, ebooks and course material. Retrieval served to the model as
+context, with the cited source surfaced in the interface so a reader can open it. Content-pack
+build tooling with per-pack upstream licence records.
+
+**Done when:** the toolchain produces a content pack, and a model answer on the hub cites a
+document the reader can open from that answer.
+
+## WP4 — Mesh and sync (20 days)
+
+Meshtastic/LoRa text tier, 802.11s/batman-adv data tier, store-and-forward delay-tolerant
+routing, and opportunistic hub-to-hub sync of content and model updates.
+
+**Done when:** two hubs sync a library over a deliberately intermittent link, resuming rather
+than restarting, and a message crosses the LoRa tier to a client with no Wi-Fi.
+
+## WP5 — Client application and device support (12 days)
+
+An offline-first client against the hub's OpenAI-compatible endpoint, tuned for e-ink refresh
+behaviour and links that drop mid-response. Documented install procedures per device class.
+
+No hardware is designed at this tier.
+
+**Done when:** the client works on at least three device classes — one Android e-ink reader,
+one jailbroken device, one phone or laptop — each with install documentation someone else can
+follow.
+
+## WP6 — Documentation, reproducible builds, upstreaming (8 days)
+
+Build instructions, parts lists, and deployment documentation complete enough that a third
+party can build a hub without contacting us. Upstream contributions submitted to the projects
+this work depends on.
+
+**Done when:** someone outside the project builds a working hub from the published material,
+and upstream patches are merged rather than merely proposed.
+
+---
+
+## What "done" means for the project
+
+Not devices distributed. The measures that matter are:
+
+- Weekly active users per hub at 6, 12 and 24 months
+- Hubs still operational at 24 months **without our involvement**
+- Partner technicians able to build the next hub themselves
+
+A donated laptop programme ends when the grant does. A paid-for hub with an offline library
+keeps working. Removing the recurring cost is what makes the access durable, so that is what
+gets measured.
