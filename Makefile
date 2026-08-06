@@ -23,7 +23,7 @@ test: venv
 	$(BIN)/pytest
 
 lint: venv
-	$(BIN)/python -m compileall -q tools tests
+	$(BIN)/python -m compileall -q tools tests scripts
 
 detect: venv
 	$(BIN)/enable-ai-detect
