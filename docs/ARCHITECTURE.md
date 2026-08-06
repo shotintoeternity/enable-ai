@@ -41,14 +41,21 @@ across an RK3588 NPU, a second-hand RTX 3060, a Tesla P40, an Instinct MI50, an 
 CPU with nothing but AVX2. A CUDA-only stack would exclude most of the affordable second-hand
 market — which is precisely the market that makes this affordable at all.
 
-Default models, all chosen for permissive licensing and small footprint:
+Default models. Every one has to be redistributable to a partner without terms attached and
+downloadable without an account — see [`LICENSING.md`](LICENSING.md) for the test and for what
+it excluded.
 
-| Model | Role |
-|---|---|
-| Qwen3 4B / 8B (Apache-2.0) | Primary tutor and assistant, strong multilingual coverage |
-| Gemma 3n E2B / E4B | Lowest memory footprint tier, designed for on-device use |
-| Whisper.cpp small / base | Speech to text — matters enormously for low-literacy users |
-| Piper | Local text to speech, runs on CPU |
+| Model | Role | Licence |
+|---|---|---|
+| Qwen3 4B / 8B | Primary tutor and assistant, strong multilingual coverage | Apache-2.0 |
+| Qwen3 1.7B | Lowest memory footprint tier | Apache-2.0 |
+| Whisper small / base, via whisper.cpp | Speech to text — matters enormously for low-literacy users | MIT, code and weights |
+| Text to speech | Runs on CPU. **No licence-clean default yet** — Piper's engine relicensed to GPL-3.0 and carries a research-only restriction; Kokoro-82M is the Apache-2.0 candidate. Resolved in WP3. | unsettled |
+
+Gemma 3n was the low-memory tier until 6 August 2026 and is no longer a default: it is open
+weights under Google's own terms, not an open source licence, and it cannot be handed to a
+partner without handing them an agreement too. It remains a supported choice for an operator
+who reads those terms and accepts them.
 
 Quantisation defaults to Q4_K_M, with Q5/Q6 where memory allows and Q3 on the 8 GB tier.
 

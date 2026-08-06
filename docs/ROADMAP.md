@@ -34,8 +34,14 @@ Local indexing of ZIM archives, ebooks and course material. Retrieval served to 
 context, with the cited source surfaced in the interface so a reader can open it. Content-pack
 build tooling with per-pack upstream licence records.
 
-**Done when:** the toolchain produces a content pack, and a model answer on the hub cites a
-document the reader can open from that answer.
+Also carries the open text-to-speech question. The licence review on 6 August 2026 found Piper
+relicensed to GPL-3.0 and restricted to personal and research use, so the project has no
+licence-clean default voice — resolve the restriction with upstream, or adopt Kokoro-82M and
+measure what its narrower language coverage costs. See [`LICENSING.md`](LICENSING.md).
+
+**Done when:** the toolchain produces a content pack, a model answer on the hub cites a
+document the reader can open from that answer, and a default TTS voice exists that passes the
+four conditions in `LICENSING.md`.
 
 ## WP4 — Mesh and sync (20 days)
 

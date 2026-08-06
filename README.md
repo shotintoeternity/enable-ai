@@ -84,6 +84,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design: hubs, runtime, library, retrieval, mesh, updates |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
+| [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |
 
 ## Licence
@@ -91,6 +92,11 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 All first-party code, documentation, and hardware parts lists are released under the
 [Apache License 2.0](LICENSE). Model weights and library content carry their own upstream
 licences, recorded per content pack.
+
+"Open source end to end" is a claim, so [`docs/LICENSING.md`](docs/LICENSING.md) checks it
+per component: the test a component must pass to enter the default image, what each one is
+licensed under, and what that test excluded. It excluded two models we had listed, and it
+found that our text-to-speech engine had relicensed underneath us.
 
 ## Built on
 
