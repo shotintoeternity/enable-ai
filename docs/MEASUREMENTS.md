@@ -1,0 +1,248 @@
+# Measurements
+
+Every performance figure in the rest of `docs/` is a design target taken from published
+third-party work. This file holds the numbers this project has recorded itself, on hardware it
+actually has, with enough detail for someone else to get the same ones or to show that they
+cannot.
+
+It is short on purpose. As of 6 August 2026 it contains **one machine, that machine is a
+control rather than a deployment tier, and it was busy at the time.** Nothing here says
+anything about a Tesla P40, an Instinct MI50, an RK3588 or a Raspberry Pi 5.
+
+What it does establish is that the pipeline the whole project rests on — one quantised GGUF, a
+backend chosen automatically, an OpenAI-compatible endpoint served locally with no network —
+runs end to end. Until 6 August that rested entirely on llama.cpp's published backend coverage
+and nothing in this repository demonstrated it.
+
+It establishes something else that was not the plan. The same machine produced **33 tokens/sec
+and then 16 tokens/sec for the same model an hour apart**, and the difference was the machine's
+state, not the software. Three findings came out of that, and they are worth more than the
+numbers.
+
+## What was measured, and on what
+
+**Machine.** Apple M4 (`Mac16,12`), 10 cores, 24 GB unified memory, macOS 26.2
+(Darwin 25.2.0). This is the development machine and the only computer the project owns. Its
+probe result is `tests/fixtures/dev_mac_metal.json`, captured the same day.
+
+It is also somebody's working laptop, and it was working: a virtual machine at 100% CPU, an
+editor, a browser, a chat client, Low Power Mode on, running from battery. That is stated here
+rather than quietly excluded, because it turned out to be the most informative part.
+
+**Runtime.** [llama.cpp](https://github.com/ggml-org/llama.cpp) at commit
+`15586e2d7165570fb3aa7c26e0d442e289ef69de` (2026-08-06, ggml 0.18.1), built with AppleClang
+17.0.0:
+
+```
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_METAL=ON
+cmake --build build --config Release -j 8 --target llama-server llama-cli
+```
+
+`LLAMA_CURL=OFF` is deliberate: it removes the runtime's ability to fetch a model over the
+network, so the binary can only run a file already on the disk. That is the behaviour a hub
+needs, and building it out is cheaper than documenting that nobody should use it.
+
+**Models.** Both from Qwen's own GGUF repositories, Apache-2.0, downloaded with `curl` and no
+account, no token and no `huggingface_hub`.
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `Qwen3-1.7B-Q8_0.gguf` | 1,834,426,016 B | `061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a` |
+| `Qwen3-8B-Q4_K_M.gguf` | 5,027,783,488 B | `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785` |
+
+Both hashes match the LFS object hashes Hugging Face publishes for the files. Q8_0 for the
+1.7B because Qwen publishes no Q4_K_M at that size — see
+[LICENSING.md](LICENSING.md#condition-4-actually-tested--and-what-the-test-found), which is a
+real problem for the smallest tier that this document does not solve.
+
+**The detector chose the backend and the model before either ran.** `enable-ai-detect` on this
+machine reports `backend: metal`, `device: Apple M4`, `model: qwen3-8b-q4_k_m`,
+`offload: all layers`. The 8B loaded and served, and llama.cpp assigned every layer to
+`MTL0 (Apple M4)` on its own. That loop — selection logic agreeing with the runtime on a real
+machine — is what this measurement existed to close, and it closed.
+
+## The endpoint
+
+```
+llama-server -m models/Qwen3-1.7B-Q8_0.gguf --host 127.0.0.1 --port 8081 \
+             -c 4096 -ngl 99 --no-webui
+```
+
+Model loaded and listening **0.84 s** after launch (5.2 s for the 8B). It binds loopback only,
+and while serving it holds exactly one socket:
+
+```
+$ lsof -nP -i -a -p $(pgrep -f llama-server)
+COMMAND   PID  USER  FD  TYPE  DEVICE  SIZE/OFF NODE NAME
+llama-ser ...  ...   3u  IPv4  ...     0t0      TCP 127.0.0.1:8081 (LISTEN)
+```
+
+No outbound connection, at rest or under load. "No data leaves the site" is a design principle
+and this is the cheapest available check on it.
+
+Requests are ordinary OpenAI-format `POST /v1/chat/completions`. Nothing in the client is
+special, which is the point — anything that speaks to OpenAI speaks to a hub.
+
+## Numbers
+
+Metal, `n_ctx` 4096, temperature 0.7, seed 42, thinking off unless the row says otherwise.
+Timings are the server's own, from the `timings` object it returns with each response.
+
+**Read the machine-state column as part of the measurement.** It is not a footnote; between
+the first set and the second it is the entire explanation of a 2× difference.
+
+### Qwen3 1.7B Q8_0
+
+| Prompt | Prompt eval | Generated | Generation | Machine state |
+|---|---|---|---|---|
+| 52 tok, cold | 209 tok/s | 176 tok | **32.7 tok/s** | downloads running; **state not recorded** |
+| cached | — | 154 tok | 34.0 tok/s | same |
+| cached | — | 154 tok | 34.3 tok/s | same |
+| 502 tok, cold | 728 tok/s | 13 tok | 43.6 tok/s | same |
+| 68 tok, cold | 220 tok/s | 256 tok | **16.0 tok/s** | load 58, battery, Low Power Mode |
+| 51 tok, cold | 278 tok/s | 178 tok | 17.6 tok/s | load 63, battery, Low Power Mode |
+| 51 tok, cold | 269 tok/s | 256 tok | 17.7 tok/s | load 55, battery, Low Power Mode |
+| 515 tok, cold | 239 tok/s | 13 tok | 19.6 tok/s | load 54, battery, Low Power Mode |
+
+### Qwen3 8B Q4_K_M — the tier the detector selected
+
+| Prompt | Prompt eval | Generated | Generation | Machine state |
+|---|---|---|---|---|
+| 66 tok, cold | 30 tok/s | 161 tok | **6.3 tok/s** | load 76, battery, LPM, **11 GB swap in use** |
+| 51 tok, cold | 47 tok/s | 172 tok | 6.0 tok/s | load 137, same |
+| 51 tok, cold | 33 tok/s | 157 tok | 5.9 tok/s | load 163, same |
+| 513 tok, cold | 50 tok/s | 13 tok | 6.9 tok/s | load 174, same |
+
+**The 8B rows are a floor, not a characterisation.** By the time they were taken the machine
+had 10.98 GB of its 12 GB swap file in use and a load average above 150 on ten cores. An 8B at
+Q4 on an idle M4 will be considerably faster than 6 tok/s. What these rows honestly show is
+what the tier does on a machine that is already full — which is a real deployment condition and
+not a useless one, but it is not the number to quote for the hardware.
+
+Four more caveats, all of which make a number here smaller or less meaningful than it looks:
+
+- **A Mac on Metal is a control, not a target tier.** No hub ships on a Mac. This proves the
+  pipeline runs; it proves nothing about a second-hand P40 or a Pi 5, and the design targets in
+  [HARDWARE.md](HARDWARE.md) remain design targets.
+- **The first four rows have no machine state** because the first pass did not think to record
+  it. They were taken with a 5 GB download running. They are kept because deleting an
+  inconvenient measurement is worse than labelling it, but they should not be quoted alone.
+- **Rows marked `cached` reused the server's prompt cache** — it reports `prompt_n: 1` — so
+  their prompt figures are meaningless and are not quoted. Later runs defeat the cache with a
+  per-run nonce, so "cold" means cold.
+- **Short generations flatter the throughput.** The 13-token rows have less to average the
+  fixed cost over. The 150–250 token rows are the honest ones.
+
+Prompt eval scales the way it should on the 1.7B — 209 tok/s on 52 tokens, 728 tok/s on 502 —
+because a long prompt is one large batched matmul and a short one is mostly overhead. That
+matters for the library: retrieval puts a lot of text in front of the question, and it is the
+cheap part.
+
+## What this found
+
+### 1. A reasoning model changes what "tokens per second" means
+
+Qwen3 thinks before it answers unless told not to. Every row above has thinking **off** via
+`"chat_template_kwargs": {"enable_thinking": false}`. With it on — the model's default, and so
+what a hub would do if nobody configured it — the same health-worker question produced:
+
+| | 1.7B, thinking off | 1.7B, thinking on | 8B, thinking on |
+|---|---|---|---|
+| Tokens generated | 176 | 792 | 718 |
+| Generation rate | 32.7 tok/s | 30.9 tok/s | 6.3 tok/s |
+| Wall clock to the answer | **5.7 s** | **25.8 s** | **115 s** |
+| Of which never displayed | — | ~2,900 chars of reasoning | ~2,300 chars |
+
+The rate barely moves. The wait multiplies, and most of what was computed is discarded before
+display. (A later 1.7B thinking run hit the 1024-token cap mid-answer, so its 62 s is a floor;
+the 792- and 718-token runs above both stopped on their own and are the clean illustration.)
+
+This is a problem for a claim made throughout this repository. HARDWARE.md's Hub A target is
+8–20 tokens/sec, described as usable for tutoring. As a rate that is defensible. As a
+*usability* claim it quietly assumed the model answers directly. Put the 792 tokens measured
+here on a Hub A at the middle of that range: **roughly 60 seconds before the first word of the
+answer appears**, and about 90 seconds at the bottom of the range. Nobody tutors like that.
+
+Two honest ways out, and they are different decisions, so this document does not pick one:
+
+1. **Ship thinking off by default**, and treat reasoning as something an operator enables on a
+   hub with headroom. Cheap, immediate, and it costs answer quality on hard questions.
+2. **Restate the target as time-to-answer rather than tokens per second.** More honest and more
+   work: the benchmark harness has to record both, and every tier's published figure gets
+   slower.
+
+Either way, the tokens/sec figure alone has to stop being quoted as though it settled the
+question. It was measured on a machine faster than the tier it is used to describe, in the
+configuration that skips the expensive part.
+
+### 2. Nothing in the selector can see that a machine is already full
+
+`select.py` computes the model budget on a unified-memory machine as 60% of **total** system
+RAM — 14.4 GiB here — and picked the 8B tier from that. At the time it did so, the machine had
+**10.98 GB of its 12 GB swap file already in use**. There was no 14.4 GiB. The 8B loaded
+anyway, served correctly, and ran at a third of what it should, which is precisely the failure
+mode a hub cannot diagnose from the field.
+
+The selector cannot see this, and not by oversight: `probe_memory()` reports
+`available_bytes: 0` on macOS with the comment "vm_stat arithmetic is not worth the fragility
+here". That was a defensible call about fragility. This is the cost of it, which its author
+could not have known.
+
+llama.cpp does not solve it either. It asked Metal and was told **18,185 MiB free** — while
+11 GB was swapped out. That figure is a static device ceiling, not current availability. So
+neither our heuristic nor the runtime's own number sees a loaded machine.
+
+This matters beyond a busy laptop. A hub is not a single-purpose box: it serves a Kiwix
+library, routes mesh traffic, and may be doing all of it while someone asks a question. Sizing
+the model from total RAM assumes the model is the only tenant.
+
+The fix is genuinely open, which is why nothing was changed here:
+
+- **Probe available memory too** and size from that. Racy — availability at first boot is not
+  availability at 3pm — and it makes the chosen tier depend on when the hub happened to start.
+- **Warn rather than re-tier** when available memory is far below the budget. Needs a
+  threshold, and inventing one is the reasoned-not-measured trap the selector's own output
+  spends its time flagging.
+- **Check at admission time instead of selection time** — refuse or downgrade a request when
+  the machine cannot honour it. Different architecture, and the most correct of the three.
+
+That decision belongs to WP2 with a measurement behind it, not to this page.
+
+### 3. A number without the machine's state beside it is not a measurement
+
+This one is procedural and it is the reason the tables above have a state column. The same
+model on the same machine with the same command gave 33 tok/s and then 16 tok/s an hour apart.
+Nothing about the software changed. Had only the first set been recorded, this repository would
+now be publishing a figure it could not reproduce, and the eventual explanation would have
+looked like an excuse rather than a variable.
+
+So the benchmark harness ([WP2](ROADMAP.md)) must record, for every row it emits: load average,
+power source, low-power/thermal state, swap in use, and what else was running. A published
+table of tokens/sec without those columns is noise presented as evidence — and this project's
+argument depends on its numbers being the kind other people can check.
+
+## Still owed
+
+A clean run on this same machine: on AC power, Low Power Mode off, the virtual machine
+quiesced, nothing else competing. It takes ten minutes and it would give the 8B row a number
+that characterises the hardware rather than the afternoon. The script that produces these rows
+records the state itself now, so the comparison will be honest either way.
+
+## What is still not measured
+
+Everything that matters most:
+
+- Any hardware in [HARDWARE.md](HARDWARE.md)'s tiers — P40, MI50, RK3588, Pi 5, x86 CPU-only.
+- Any backend other than Metal. CUDA, ROCm and Vulkan are selected by logic that has never run
+  against the thing it selects.
+- Peak memory, the number that decides whether a tier fits, currently estimated in `select.py`
+  from published quant sizes.
+- Anything under concurrent load. `n_slots` is 4 by default and a hub serves a village.
+- Whether a self-built ROCm beats Vulkan on a gfx906 MI50, and whether Mali via Panfrost beats
+  the CPU on an RK3588. The selector reasons about both and says in its own output that it is
+  reasoning rather than measuring.
+
+The harness that turns this file into a table across machines is WP2 work and is not written
+yet. It is deliberately not being written in advance of the hardware: this page is what one
+afternoon of measuring on one machine produced, and it found three things a harness built
+against assumptions would have inherited rather than caught.

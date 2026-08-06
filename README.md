@@ -10,8 +10,9 @@ No connectivity. No accounts. No subscription. No data leaving the site.
 
 ## Status
 
-**Early implementation.** One piece of WP2 works. Nothing has been benchmarked and nothing
-has been deployed.
+**Early implementation.** One piece of WP2 works and has been run end to end once, on a
+development machine. **Nothing has been measured on target hardware and nothing has been
+deployed.**
 
 What runs today is `enable-ai-detect`: hardware probing and automatic llama.cpp backend
 selection, the core of [WP2](docs/ROADMAP.md#wp2--inference-runtime-and-backend-matrix). It
@@ -19,12 +20,18 @@ reports what it chose *and why it rejected everything else*, which is the part t
 when a hub makes the wrong choice somewhere nobody can reach it.
 
 ```
-make test      # 45 tests, no dependencies beyond pytest
+make test      # 47 tests, no dependencies beyond pytest
 make detect    # what this machine would run
 make matrix    # what every machine in the supported matrix would run
 ```
 
-Two things it has already changed in this specification, both by contradicting it:
+On 6 August the model it selects was served for the first time: `llama-server` on Metal, one
+Apache-2.0 GGUF, loopback only, no network. The detector's choice and the runtime's own
+behaviour agreed. Every number and every caveat is in
+[`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) — including that the machine was busy enough to
+change the answer by 2×, which is a finding rather than an apology.
+
+Four things the code has already changed in this specification, all by contradicting it:
 
 - **The RK3588 NPU is not usable.** llama.cpp has no upstream RKNPU backend, and reaching the
   NPU through Rockchip's own stack costs the one-GGUF-everywhere property the whole
@@ -32,15 +39,24 @@ Two things it has already changed in this specification, both by contradicting i
 - **The Instinct MI50 does not run on ROCm.** AMD dropped its `gfx906` target after ROCm 5.7
   and removed it in 6.4, so a stock ROCm will not drive one of the cheapest 16 GB cards on the
   second-hand market. It runs on Vulkan.
+- **"Tokens per second" does not mean what these documents used it to mean.** Qwen3 reasons
+  before answering by default, and the question that takes 6 seconds with reasoning off takes
+  26 with it on, at almost the same token rate. Hub A's 8–20 tok/s target is defensible as a
+  rate and was being read as a usability claim.
+- **Nothing in the selector can see that a machine is already full.** It sizes the model from
+  total RAM. Serving the 8B on a laptop with 11 GB already swapped out ran at a third of the
+  expected speed — exactly the failure a hub cannot diagnose from the field.
 
-Neither is visible from a specification. That is the argument for writing the code early.
+None of the four is visible from a specification. That is the argument for writing the code
+early, and for running it before the hardware arrives rather than after.
 
 **What is still only a specification:** the architecture, the hardware tiers and the delivery
 plan in [`docs/`](docs/). No hub has been assembled. **Every performance figure in these
 documents remains a design target drawn from published third-party work, not a measurement we
-have reproduced** — and the hardware fixtures the detector is tested against are constructed
-from published specifications, not captured from machines we own. Both are labelled as such
-where they appear.
+have reproduced** — the one exception is `docs/MEASUREMENTS.md`, which covers a development Mac
+and no target hardware — and all but one of the fixtures the detector is tested against are
+constructed from published specifications rather than captured from machines we own. Both are
+labelled as such where they appear.
 
 This is stated up front because the alternative is worse. A reader can evaluate a
 specification honestly labelled as one; a reader who discovers halfway through that the
@@ -109,6 +125,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
+| [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) | Numbers we recorded ourselves, and the conditions they were recorded under |
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
 | [`tests/fixtures`](tests/fixtures) | One probe result per supported machine, and what each selects |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |
