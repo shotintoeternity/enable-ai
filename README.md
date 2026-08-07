@@ -10,9 +10,9 @@ No connectivity. No accounts. No subscription. No data leaving the site.
 
 ## Status
 
-**Early implementation.** One piece of WP2 works and has been run end to end once, on a
-development machine. **Nothing has been measured on target hardware and nothing has been
-deployed.**
+**Early implementation.** One piece of WP2 works and has been run end to end on a development
+machine and on a disposable AWS CPU-only VM. **Nothing has been measured on target hardware
+and nothing has been deployed.**
 
 What runs today is `enable-ai-detect`: hardware probing and automatic llama.cpp backend
 selection, the core of [WP2](docs/ROADMAP.md#wp2--inference-runtime-and-backend-matrix). It
@@ -20,14 +20,15 @@ reports what it chose *and why it rejected everything else*, which is the part t
 when a hub makes the wrong choice somewhere nobody can reach it.
 
 ```
-make test      # 47 tests, no dependencies beyond pytest
+make test      # 68 tests, no dependencies beyond pytest
 make detect    # what this machine would run
 make matrix    # what every machine in the supported matrix would run
 ```
 
 On 6 August the model it selects was served for the first time: `llama-server` on Metal, one
-Apache-2.0 GGUF, loopback only, no network. The detector's choice and the runtime's own
-behaviour agreed. Every number and every caveat is in
+Apache-2.0 GGUF, loopback only, no network. On 7 August the harness was repeated on AWS for a
+clean x86_64 CPU-only control run. The detector's choice and the runtime's own behaviour
+agreed in both cases. Every number and every caveat is in
 [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) — including that the machine was busy enough to
 change the answer by 2×, which is a finding rather than an apology.
 
@@ -39,10 +40,10 @@ Four things the code has already changed in this specification, all by contradic
 - **The Instinct MI50 does not run on ROCm.** AMD dropped its `gfx906` target after ROCm 5.7
   and removed it in 6.4, so a stock ROCm will not drive one of the cheapest 16 GB cards on the
   second-hand market. It runs on Vulkan.
-- **"Tokens per second" does not mean what these documents used it to mean.** Qwen3 reasons
-  before answering by default, and the question that takes 6 seconds with reasoning off takes
-  26 with it on, at almost the same token rate. Hub A's 8–20 tok/s target is defensible as a
-  rate and was being read as a usability claim.
+- **"Tokens per second" does not mean what these documents used it to mean.** Qwen3 can spend
+  substantial hidden work reasoning before answering, and the AWS CPU control took 156 seconds
+  for one thinking response at almost the same token rate as direct answers. Thinking stays,
+  but it becomes an explicit user-selected mode with visible cost.
 - **Nothing in the selector can see that a machine is already full.** It sizes the model from
   total RAM. Serving the 8B on a laptop with 11 GB already swapped out ran at a third of the
   expected speed — exactly the failure a hub cannot diagnose from the field.
@@ -125,8 +126,12 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
+| [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) | Content-pack manifest format and required upstream licence records |
+| [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) | Minimal local index and openable citation response path |
 | [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) | Numbers we recorded ourselves, and the conditions they were recorded under |
+| [`docs/AWS_BENCHMARK.md`](docs/AWS_BENCHMARK.md) | Disposable EC2 runbook for the clean CPU-only control benchmark |
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
+| [`tools/enable_ai_content`](tools/enable_ai_content) | Content-pack indexing and local citation retrieval |
 | [`tests/fixtures`](tests/fixtures) | One probe result per supported machine, and what each selects |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |
 

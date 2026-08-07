@@ -25,6 +25,10 @@ def _human(selection):
         f"budget:  {plan['budget_bytes'] / 1024**3:.1f} GiB of {plan['budget_pool']} "
         f"after a {plan['reserved_bytes'] / 1024**3:.1f} GiB runtime reserve"
     )
+    lines.append(
+        f"admit:   require {plan['admission']['min_available_bytes'] / 1024**3:.1f} GiB "
+        f"of {plan['budget_pool']} currently available; downgrade or reject before swapping"
+    )
     if plan.get("capped"):
         lines.append(f"  ! {plan['capped']}")
     if plan.get("warning"):

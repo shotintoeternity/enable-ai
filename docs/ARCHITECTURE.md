@@ -74,6 +74,50 @@ Quantisation defaults to Q4_K_M, with Q5/Q6 where memory allows and Q3 on the 8 
 The hub exposes an **OpenAI-compatible endpoint** on the local network. Existing client
 software works against it unmodified, and no client is locked to this project.
 
+#### Thinking modes
+
+Qwen3 can trade latency for deeper reasoning. The hub must make that trade visible to the
+user instead of hiding it in a model default or burying it in an operator setting.
+
+The first-party client exposes three modes:
+
+| Mode | Runtime behaviour | Use |
+|---|---|---|
+| Quick | Disable Qwen3 thinking for this request | Lookup, translation, simple tutoring and conversational turns |
+| Think | Enable Qwen3 thinking with the normal request cap | Math, planning, debugging and hard questions |
+| Deep Think | Enable thinking with a higher cap only when the hub has headroom | Occasional slow work where quality matters more than time |
+
+OpenAI-compatible clients get the same choice through model aliases that map to the same GGUF
+with different request settings, for example `qwen3-4b-quick` and `qwen3-4b-think`. The hub
+may also accept Qwen's `/think` and `/no_think` prompt controls, but aliases are the stable
+API because they let the runtime apply admission and queueing policy before generation starts.
+
+Thinking requests are more expensive work, not a different model. The serving layer should
+therefore expose their expected wait honestly, deprioritise them under load, and reject or
+downgrade them before they starve ordinary quick answers.
+
+#### Runtime admission under low memory
+
+Backend selection is a boot-time hardware decision; it must stay stable enough to explain and
+debug. It is not allowed to pretend the machine is empty every time a request arrives.
+
+The runtime therefore gates work at admission time. `enable-ai-detect` records the selected
+model's estimated runtime floor as `model_plan.runtime_required_bytes`, and the serving layer
+must check current available memory before loading a model or admitting new generation work.
+That means system RAM for CPU and Metal, and current VRAM for discrete GPU backends. If the
+floor is not available, the hub tries the next smaller installed model tier. If none fits, it
+returns a local overloaded response and asks the client to retry later. It must not serve by
+falling into swap and calling that success.
+
+The same admission layer owns thinking mode. If a hub is busy or small enough that a thinking
+request would create a multi-minute queue, the client should say so before the user spends the
+turn. Quick mode remains available when memory and queue depth allow it.
+
+This is intentionally an admission rule rather than a selector rule. Available memory is a
+moving target: a hub may be idle at boot and busy at 3pm, or the reverse. Re-tiering the
+installation based on one boot-time reading would make behaviour depend on when the machine
+happened to start. Admission is where the current condition is real.
+
 ### Library and retrieval
 
 The hub carries content, not just a model:
@@ -85,6 +129,8 @@ The hub carries content, not just a model:
 
 The library is indexed locally and served to the model as retrieval context. **Answers cite
 the source on the hub**, and the interface surfaces it so the reader can open and check it.
+The first implemented slice is a local markdown/plain-text index with line-span citations,
+documented in [`RETRIEVAL.md`](RETRIEVAL.md).
 
 This is a correctness strategy as much as a feature. A 4B model with a good library
 outperforms a larger model guessing from memory, and — more importantly — it gives a user in a
@@ -95,7 +141,8 @@ The library, not the model, sets storage: 1–2 TB at the entry tier.
 ### Content packs
 
 Per-deployment bundles so a partner ships only what is relevant and legal in their
-jurisdiction. Each pack records the upstream licence of everything inside it.
+jurisdiction. Each pack records the upstream licence of everything inside it using the
+manifest format in [`CONTENT_PACKS.md`](CONTENT_PACKS.md).
 
 ## The mesh
 

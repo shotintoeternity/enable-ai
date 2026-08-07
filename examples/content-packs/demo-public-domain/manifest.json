@@ -1,0 +1,57 @@
+{
+  "schema": "enable-ai/content-pack-manifest/1",
+  "pack": {
+    "id": "demo-public-domain",
+    "name": "Demo Public Domain Pack",
+    "version": "0.1.0",
+    "description": "Constructed fixture showing the content-pack manifest shape.",
+    "languages": [
+      "en"
+    ],
+    "jurisdictions": [
+      "GLOBAL"
+    ],
+    "created_at": "2026-08-07",
+    "notes": "Fixture only. This is not a shipped content pack."
+  },
+  "contents": [
+    {
+      "id": "example-public-domain-reader",
+      "title": "Example Public Domain Reader",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "literacy",
+        "fixture"
+      ],
+      "upstream": {
+        "name": "Example public-domain source",
+        "homepage": "https://example.org/",
+        "source_url": "https://example.org/example-public-domain-reader.epub",
+        "version": "fixture",
+        "retrieved_at": "2026-08-07"
+      },
+      "licence": {
+        "expression": "Public-Domain",
+        "name": "Public domain",
+        "url": "https://example.org/licence",
+        "checked_at": "2026-08-07",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Constructed licence record used only to exercise the manifest fields."
+      },
+      "artifacts": [
+        {
+          "path": "content/example-public-domain-reader.md",
+          "media_type": "text/markdown",
+          "size_bytes": 718,
+          "sha256": "ee42882d5bb6afdb3f5bbd7493a127063e938012495fb310d3f269e440dd5512"
+        }
+      ]
+    }
+  ]
+}

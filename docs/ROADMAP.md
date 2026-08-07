@@ -1,6 +1,7 @@
 # Roadmap
 
-Six work packages, in rough delivery order. Nothing here is started.
+Six work packages, in rough delivery order. WP2 has an implemented first slice; the rest is
+still a specification. See [`TASKS.md`](../TASKS.md) for the active task list.
 
 Effort estimates are in person-days and assume a small team. They exist to make the plan
 falsifiable, not because the numbers are precise.
@@ -26,10 +27,11 @@ specification on its first pass — the RK3588 NPU is not reachable from a GGUF,
 does not run on a stock ROCm — which is roughly the return one hopes for from writing the code
 before the hardware arrives.
 
-What remains is the half that needs hardware: the benchmark harness, and the measurements. The
-selector currently decides which backend to use without any measured evidence that its choice
-is the fastest one on that machine. Until the harness runs, "selected automatically" is
-demonstrated and "selected correctly" is not.
+What remains is the half that needs hardware: running the benchmark harness on the supported
+matrix, and publishing the measurements. The selector currently decides which backend to use
+without any measured evidence that its choice is the fastest one on that machine. Until the
+harness runs on that hardware, "selected automatically" is demonstrated and "selected
+correctly" is not.
 
 This is the largest package because it is the part of the project that is currently unverified.
 The deliverable is not only working code but an honest benchmark table — tokens/sec per model

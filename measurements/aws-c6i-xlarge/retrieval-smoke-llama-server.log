@@ -1,0 +1,24 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.002.558 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.002.656 I srv          init: The UI is disabled
+0.00.002.662 I srv          init: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.002.764 W srv  llama_server: -----------------
+0.00.002.768 W srv  llama_server: CORS is set to allow all origins ('*') and no API key is set
+0.00.002.769 W srv  llama_server: this can be a security risk (cross-origin attacks)
+0.00.002.769 W srv  llama_server: more info: https://github.com/ggml-org/llama.cpp/pull/25655
+0.00.002.769 W srv  llama_server: -----------------
+0.00.003.952 I srv    load_model: loading model '/home/ubuntu/models/Qwen3-4B-Q4_K_M.gguf'
+0.00.386.423 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.983.088 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 4096, kv_unified = 'true'
+0.02.992.072 I srv  llama_server: model loaded
+0.02.992.084 I srv  llama_server: listening on http://127.0.0.1:8081
+0.03.091.115 I slot get_availabl: id  3 | task -1 | selected slot by LRU, t_last = -1
+0.03.091.203 I slot launch_slot_: id  3 | task 0 | processing task, is_child = 0
+0.17.598.101 I slot print_timing: id  3 | task 0 | prompt eval time =    5331.49 ms /   158 tokens (   33.74 ms per token,    29.64 tokens per second)
+0.17.598.112 I slot print_timing: id  3 | task 0 |        eval time =    9175.36 ms /    69 tokens (  132.98 ms per token,     7.52 tokens per second)
+0.17.598.113 I slot print_timing: id  3 | task 0 |       total time =   14506.85 ms /   227 tokens
+0.17.598.120 I slot print_timing: id  3 | task 0 |    graphs reused =         68
+0.17.598.175 I slot      release: id  3 | task 0 | stop processing: n_tokens = 226, truncated = 0
+0.17.607.955 I srv    operator(): operator(): cleaning up before exit...

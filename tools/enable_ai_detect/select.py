@@ -318,6 +318,7 @@ def _plan_model(chosen):
 
     for tier in tiers:
         if tier["weights_bytes"] + tier["reserve_bytes"] <= budget:
+            required = tier["weights_bytes"] + tier["reserve_bytes"]
             plan = {
                 "model": tier["id"],
                 "params": tier["params"],
@@ -325,13 +326,23 @@ def _plan_model(chosen):
                 "offload": offload,
                 "budget_bytes": budget,
                 "budget_pool": pool,
+                "runtime_required_bytes": required,
                 "reserved_bytes": tier["reserve_bytes"],
+                "admission": {
+                    "min_available_bytes": required,
+                    "policy": (
+                        "At runtime, check current available memory before loading or admitting "
+                        "new work. If it is below this floor, try the next smaller installed "
+                        "model tier; if none fits, reject the request before the hub swaps."
+                    ),
+                },
             }
             if capped:
                 plan["capped"] = capped
             return plan
 
     smallest = MODEL_TIERS[-1]
+    required = smallest["weights_bytes"] + smallest["reserve_bytes"]
     return {
         "model": smallest["id"],
         "params": smallest["params"],
@@ -343,7 +354,16 @@ def _plan_model(chosen):
         ),
         "budget_bytes": budget,
         "budget_pool": pool,
+        "runtime_required_bytes": required,
         "reserved_bytes": smallest["reserve_bytes"],
+        "admission": {
+            "min_available_bytes": required,
+            "policy": (
+                "At runtime, check current available memory before loading or admitting new "
+                "work. This machine is already below the smallest supported floor; reject hub "
+                "inference unless an operator installs a smaller local model."
+            ),
+        },
         "warning": (
             "Even the smallest supported model does not fit in the memory budget. Expect "
             "swapping. This machine is under-specified for a hub."

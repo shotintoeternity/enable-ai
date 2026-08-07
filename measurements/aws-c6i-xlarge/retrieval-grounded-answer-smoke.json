@@ -1,0 +1,99 @@
+{
+  "answer": "When asking a fever patient questions, you should inquire about how many days the fever has lasted, whether there is a headache, whether there is a rash, and whether the person can drink. Additionally, you should check if anyone nearby has the same symptoms. These questions are part of a standard checklist for assessing a fever patient [C1].",
+  "citations": [
+    {
+      "id": "C1",
+      "line_end": 13,
+      "line_start": 9,
+      "open": "content/example-public-domain-reader.md#L9-L13",
+      "path": "content/example-public-domain-reader.md",
+      "section": "Fever Checklist",
+      "title": "Example Public Domain Reader"
+    }
+  ],
+  "mode": "quick",
+  "model": "qwen3-4b-quick",
+  "model_response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "When asking a fever patient questions, you should inquire about how many days the fever has lasted, whether there is a headache, whether there is a rash, and whether the person can drink. Additionally, you should check if anyone nearby has the same symptoms. These questions are part of a standard checklist for assessing a fever patient [C1].",
+          "role": "assistant"
+        }
+      }
+    ],
+    "created": 1786137311,
+    "id": "chatcmpl-gyjN175bD3ln0DuXscONvBM4oaIoYnIZ",
+    "model": "/home/ubuntu/models/Qwen3-4B-Q4_K_M.gguf",
+    "object": "chat.completion",
+    "system_fingerprint": "b10298-15586e2d7",
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 9175.358,
+      "predicted_n": 69,
+      "predicted_per_second": 7.520142538307497,
+      "predicted_per_token_ms": 132.97620289855072,
+      "prompt_ms": 5331.493,
+      "prompt_n": 158,
+      "prompt_per_second": 29.635226005173408,
+      "prompt_per_token_ms": 33.74362658227848
+    },
+    "usage": {
+      "completion_tokens": 69,
+      "prompt_tokens": 158,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "total_tokens": 227
+    }
+  },
+  "query": "what should I ask a fever patient?",
+  "request": {
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "max_tokens": 512,
+    "messages": [
+      {
+        "content": "Answer using only the local sources provided by the hub. Cite every factual claim with bracketed citation ids such as [C1]. If the sources do not answer the question, say that the local library does not contain enough information.",
+        "role": "system"
+      },
+      {
+        "content": "Question:\nwhat should I ask a fever patient?\n\nLocal sources:\n[C1] Example Public Domain Reader - Fever Checklist (content/example-public-domain-reader.md#L9-L13)\n## Fever Checklist\n\nWhen a patient has a fever, ask how many days it has lasted, whether there is a headache,\nwhether there is a rash, whether the person can drink, and whether anyone nearby has the same\nsymptoms. A danger sign needs a trained health worker.",
+        "role": "user"
+      }
+    ],
+    "model": "qwen3-4b-quick",
+    "stream": false,
+    "temperature": 0.2
+  },
+  "retrieval": {
+    "hits": [
+      {
+        "chunk_id": "example-public-domain-reader:1:3",
+        "citation": {
+          "id": "C1",
+          "line_end": 13,
+          "line_start": 9,
+          "open": "content/example-public-domain-reader.md#L9-L13",
+          "path": "content/example-public-domain-reader.md",
+          "section": "Fever Checklist",
+          "title": "Example Public Domain Reader"
+        },
+        "rank": 1,
+        "score": 15.004024,
+        "text": "## Fever Checklist\n\nWhen a patient has a fever, ask how many days it has lasted, whether there is a headache,\nwhether there is a rash, whether the person can drink, and whether anyone nearby has the same\nsymptoms. A danger sign needs a trained health worker."
+      }
+    ],
+    "pack": {
+      "id": "demo-public-domain",
+      "version": "0.1.0"
+    },
+    "query": "what should I ask a fever patient?",
+    "schema": "enable-ai/retrieval-response/1"
+  },
+  "schema": "enable-ai/grounded-answer/1",
+  "wall_seconds": 14.533672843000033
+}

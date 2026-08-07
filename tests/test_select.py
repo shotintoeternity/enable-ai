@@ -195,6 +195,7 @@ def test_p40_takes_the_largest_tier_fully_offloaded():
     assert plan["params"] == "8B"
     assert plan["fits"] == "fully"
     assert plan["budget_pool"] == "vram"
+    assert plan["runtime_required_bytes"] == plan["admission"]["min_available_bytes"]
 
 
 def test_cpu_inference_is_capped_below_what_memory_alone_would_allow():
@@ -236,6 +237,15 @@ def test_a_machine_too_small_for_anything_is_told_so():
 
     assert plan["fits"] == "no"
     assert "under-specified" in plan["warning"]
+    assert "reject hub inference" in plan["admission"]["policy"]
+
+
+def test_model_plan_records_runtime_admission_policy():
+    plan = selection("hub_a_pi5")["model_plan"]
+
+    assert plan["runtime_required_bytes"] > plan["reserved_bytes"]
+    assert plan["admission"]["min_available_bytes"] == plan["runtime_required_bytes"]
+    assert "next smaller installed model tier" in plan["admission"]["policy"]
 
 
 def test_model_tiers_are_ordered_largest_first():

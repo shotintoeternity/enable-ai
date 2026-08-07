@@ -5,9 +5,13 @@ third-party work. This file holds the numbers this project has recorded itself, 
 actually has, with enough detail for someone else to get the same ones or to show that they
 cannot.
 
-It is short on purpose. As of 6 August 2026 it contains **one machine, that machine is a
-control rather than a deployment tier, and it was busy at the time.** Nothing here says
+It is short on purpose. As of 7 August 2026 it contains **two control machines rather than
+deployment tiers**: a busy development Mac and a clean AWS CPU-only VM. Nothing here says
 anything about a Tesla P40, an Instinct MI50, an RK3588 or a Raspberry Pi 5.
+
+The live WP2 target matrix is in [TARGET_BENCHMARKS.md](TARGET_BENCHMARKS.md) and can be
+regenerated with `python3 scripts/target_benchmark_table.py`. It includes the target rows even
+when the measurement is still missing, so the open hardware work is visible in one place.
 
 What it does establish is that the pipeline the whole project rests on — one quantised GGUF, a
 backend chosen automatically, an OpenAI-compatible endpoint served locally with no network —
@@ -137,6 +141,55 @@ Four more caveats, all of which make a number here smaller or less meaningful th
 - **Short generations flatter the throughput.** The 13-token rows have less to average the
   fixed cost over. The 150–250 token rows are the honest ones.
 
+## AWS CPU-only control
+
+Recorded on **7 August 2026** on a disposable EC2 VM, then the VM and temporary SSH security
+group were deleted. This is a clean control for the harness and selector on x86_64 CPU. It is
+not target donated hardware.
+
+**Machine.** Amazon EC2 `c6i.xlarge`, Ubuntu 24.04 amd64, 4 vCPU, 8 GB RAM, Intel Xeon
+Platinum 8375C at 2.90 GHz, AVX512F and AVX2 present, no accelerator. Probe artifact:
+`measurements/aws-c6i-xlarge/aws_c6i_xlarge_probe.json`.
+
+**Runtime.** llama.cpp at commit `15586e2d7165570fb3aa7c26e0d442e289ef69de`, built with:
+
+```
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF
+cmake --build build --config Release -j "$(nproc)" --target llama-server llama-cli
+```
+
+The build fetched llama.cpp web UI assets from Hugging Face while compiling `llama-server`.
+Runtime model fetching remained disabled by `LLAMA_CURL=OFF`.
+
+**Model.**
+
+| File | Size | SHA-256 |
+|---|---:|---|
+| `Qwen3-4B-Q4_K_M.gguf` | 2,497,280,256 B | `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5` |
+
+The selector chose `backend: cpu`, `model: qwen3-4b-q4_k_m`, `threads: 4`, with a runtime
+admission floor of 3.6 GiB system RAM. The server command was:
+
+```
+/home/ubuntu/llama.cpp/build/bin/llama-server -m /home/ubuntu/models/Qwen3-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8081 -c 4096 -ngl 0 --no-webui
+```
+
+Full JSONL rows are in `measurements/aws-c6i-xlarge/qwen3-4b-c6i-xlarge-cpu.jsonl`; the
+server log is `measurements/aws-c6i-xlarge/llama-server.log`.
+
+| Case | Prompt eval | Generated | Generation | Wall clock | Machine state |
+|---|---:|---:|---:|---:|---|
+| short question, run 1 | 69 tok at 25.6 tok/s | 148 tok | **7.29 tok/s** | 23.0 s | load 1.69, 0 swap |
+| short question, run 2 | 51 tok at 24.9 tok/s | 161 tok | 7.26 tok/s | 24.2 s | load 1.78, 0 swap |
+| short question, run 3 | 51 tok at 24.9 tok/s | 190 tok | 7.21 tok/s | 28.4 s | load 1.87, 0 swap |
+| retrieved context | 519 tok at 25.8 tok/s | 12 tok | 6.39 tok/s | 22.0 s | load 1.91, 0 swap |
+| thinking on | 53 tok at 25.4 tok/s | 959 tok | 6.22 tok/s | **156.2 s** | load 2.00, 0 swap |
+
+The final row generated 3,498 characters of reasoning and 868 characters of answer, then
+stopped normally. It did not hit the 2,048-token cap. That is the important finding: thinking
+is valuable work, but even on a clean VM a CPU-only 4B tier can spend two and a half minutes
+on one answer. It must be a visible user choice, not an invisible default.
+
 Prompt eval scales the way it should on the 1.7B — 209 tok/s on 52 tokens, 728 tok/s on 502 —
 because a long prompt is one large batched matmul and a short one is mostly overhead. That
 matters for the library: retrieval puts a lot of text in front of the question, and it is the
@@ -170,21 +223,20 @@ throughput figure as a usability promise.
 
 This is a problem for a claim made throughout this repository. HARDWARE.md's Hub A target is
 8–20 tokens/sec, described as usable for tutoring. As a rate that is defensible. As a
-*usability* claim it quietly assumed the model answers directly. Put the 792 tokens measured
-here on a Hub A at the middle of that range: **roughly 60 seconds before the first word of the
-answer appears**, and about 90 seconds at the bottom of the range. Nobody tutors like that.
+*usability* claim it quietly assumed a direct answer. Put the 792 tokens measured here on a
+Hub A at the middle of that range: **roughly 60 seconds before the first word of the answer
+appears**, and about 90 seconds at the bottom of the range. Nobody tutors like that by
+accident.
 
-Two honest ways out, and they are different decisions, so this document does not pick one:
+The product decision is therefore: **make thinking a user-selected request mode.** Quick
+answers disable thinking. Think mode enables it when the user wants the model to spend scarce
+compute on a harder problem. Deep Think raises the cap only when the hub has headroom. The UI
+and OpenAI-compatible aliases both have to surface that cost before generation starts.
 
-1. **Ship thinking off by default**, and treat reasoning as something an operator enables on a
-   hub with headroom. Cheap, immediate, and it costs answer quality on hard questions.
-2. **Restate the target as time-to-answer rather than tokens per second.** More honest and more
-   work: the benchmark harness has to record both, and every tier's published figure gets
-   slower.
-
-Either way, the tokens/sec figure alone has to stop being quoted as though it settled the
-question. It was measured on a machine faster than the tier it is used to describe, in the
-configuration that skips the expensive part.
+The tokens/sec figure alone has to stop being quoted as though it settled the question. It was
+measured on a machine faster than the tier it is used to describe, and in some rows with the
+expensive part explicitly disabled. Benchmarks now record both thinking and non-thinking cases
+so the project measures latency as the user experiences it.
 
 ### 2. Nothing in the selector can see that a machine is already full
 
@@ -207,17 +259,18 @@ This matters beyond a busy laptop. A hub is not a single-purpose box: it serves 
 library, routes mesh traffic, and may be doing all of it while someone asks a question. Sizing
 the model from total RAM assumes the model is the only tenant.
 
-The fix is genuinely open, which is why nothing was changed here:
+The fix chosen after this measurement is runtime admission, not boot-time re-tiering:
 
-- **Probe available memory too** and size from that. Racy — availability at first boot is not
-  availability at 3pm — and it makes the chosen tier depend on when the hub happened to start.
-- **Warn rather than re-tier** when available memory is far below the budget. Needs a
-  threshold, and inventing one is the reasoned-not-measured trap the selector's own output
-  spends its time flagging.
-- **Check at admission time instead of selection time** — refuse or downgrade a request when
-  the machine cannot honour it. Different architecture, and the most correct of the three.
+`enable-ai-detect` still selects from total RAM or VRAM, because that is the stable hardware
+capacity. It now records `model_plan.runtime_required_bytes`, the estimated floor the runtime
+must have available to serve the selected tier. The serving layer must check current
+availability before loading a model or admitting new generation work. If the floor is not
+available, it tries the next smaller installed tier; if none fits, it rejects locally as
+overloaded and asks the client to retry later.
 
-That decision belongs to WP2 with a measurement behind it, not to this page.
+That is deliberately harsher than "serve slowly". A hub swapping itself into an 8B answer at
+6 tok/s while the library and mesh also need the box is not providing useful service; it is
+hiding the condition the operator needs to know about.
 
 ### 3. A number without the machine's state beside it is not a measurement
 
@@ -234,22 +287,29 @@ argument depends on its numbers being the kind other people can check.
 
 ## Reproducing this
 
-Start a server and point the script at it. Both are in the repository; neither needs anything
-outside the standard library.
+Start a server and point the benchmark harness at it. Both are in the repository; neither
+needs anything outside the standard library.
 
 ```
 llama-server -m Qwen3-1.7B-Q8_0.gguf --host 127.0.0.1 --port 8081 -c 4096 -ngl 99 --no-webui
-python3 scripts/measure_endpoint.py 8081 qwen3-1.7b-q8_0
+python3 scripts/benchmark_endpoint.py 8081 --model qwen3-1.7b-q8_0 \
+  --model-file Qwen3-1.7B-Q8_0.gguf \
+  --server-command 'llama-server -m Qwen3-1.7B-Q8_0.gguf --host 127.0.0.1 --port 8081 -c 4096 -ngl 99 --no-webui' \
+  --output measurements/qwen3-1.7b-metal.jsonl
 ```
 
-The last four 1.7B rows and the third thinking column above are its output verbatim.
+For review before a model is running, `make benchmark-plan` prints the exact prompt cases and
+the selector decision that will be recorded. Real benchmark rows require the GGUF path and the
+exact server command so the JSONL includes the model file, SHA-256, command line, selector
+decision, probe result, machine state and timings. `scripts/measure_endpoint.py` remains as
+the by-hand transcript tool used for the rows already in this file; new WP2 rows should use
+the JSONL harness so every row is self-contained.
 
 ## Still owed
 
-A clean run on this same machine: AC power, Low Power Mode off, the virtual machine quiesced,
-nothing else competing. Ten minutes, and it would give the 8B row a number that characterises
-the hardware rather than the afternoon. The script records the state either way, so the
-comparison will be honest whenever it happens.
+Target-hardware rows. The AWS VM row validates the harness and gives a clean x86 CPU control,
+but it stays separate from the P40, MI50, RK3588, Pi 5 and donated-office-PC rows WP2 still
+owes.
 
 ## What is still not measured
 
