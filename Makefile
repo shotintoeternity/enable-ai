@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-table content-demo request-admission-demo lora-text-demo client-shell-demo update-bundle-validate reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-table content-demo request-admission-demo lora-text-demo data-sync-demo client-shell-demo update-bundle-validate reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -15,6 +15,7 @@ help:
 	@echo "make content-demo - build and query the demo content-pack index"
 	@echo "make request-admission-demo - show Quick / Think / Deep Think admission decisions"
 	@echo "make lora-text-demo - queue, hand off and receive one LoRa text message locally"
+	@echo "make data-sync-demo - run an interrupted local data-tier bundle exchange"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
 	@echo "make reproducibility-proof-validate PROOF=/path ROOT=/path - validate a WP6 proof packet"
@@ -88,6 +89,32 @@ lora-text-demo: venv
 		--received-at 2026-08-08T00:02:00Z
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-status \
 		--spool .demo/lora-text/client-1 --now 2026-08-08T00:02:30Z
+
+data-sync-demo: venv
+	rm -rf .demo/data-sync
+	mkdir -p .demo/data-sync/source
+	printf "Enable AI local sync demo payload split into several small blocks.\n" > .demo/data-sync/source/demo.txt
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-bundle-create \
+		--spool .demo/data-sync/hub-a \
+		--source .demo/data-sync/source/demo.txt \
+		--bundle-id content-pack-demo-2026.08.09 \
+		--kind content-pack \
+		--version 2026.08.09 \
+		--block-size 16 \
+		--created-at 2026-08-09T00:00:00Z
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-pull \
+		--spool .demo/data-sync/hub-b \
+		--peer-spool .demo/data-sync/hub-a \
+		--bundle-id content-pack-demo-2026.08.09 \
+		--max-blocks 1 \
+		--now 2026-08-09T00:01:00Z
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-pull \
+		--spool .demo/data-sync/hub-b \
+		--peer-spool .demo/data-sync/hub-a \
+		--bundle-id content-pack-demo-2026.08.09 \
+		--now 2026-08-09T00:02:00Z
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-catalog \
+		--spool .demo/data-sync/hub-b
 
 client-shell-demo: venv
 	rm -rf .demo/client-shell

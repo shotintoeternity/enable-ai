@@ -15,6 +15,7 @@ from .lora import (
     queue_status,
     receive_radio_file,
 )
+from .sync import SyncError, create_bundle, pull_bundle, rebuild_catalog
 
 
 def _dump(document):
@@ -63,6 +64,36 @@ def main(argv=None):
     status.add_argument("--spool", required=True, help="hub spool root")
     status.add_argument("--now", help="RFC3339 timestamp for reproducible tests")
 
+    bundle_create = subcommands.add_parser(
+        "data-bundle-create", help="create a complete data-tier bundle from one file"
+    )
+    bundle_create.add_argument("--spool", required=True, help="hub spool root")
+    bundle_create.add_argument("--source", required=True, help="source file to split")
+    bundle_create.add_argument("--bundle-id", required=True)
+    bundle_create.add_argument("--kind", default="content-pack")
+    bundle_create.add_argument("--version", default="dev")
+    bundle_create.add_argument("--block-size", type=int, default=1024 * 1024)
+    bundle_create.add_argument("--created-at", help="RFC3339 timestamp for reproducible tests")
+    bundle_create.add_argument("--expires-at", help="RFC3339 timestamp")
+
+    pull = subcommands.add_parser(
+        "data-pull", help="pull missing verified blocks for one bundle from a peer spool"
+    )
+    pull.add_argument("--spool", required=True, help="receiver hub spool root")
+    pull.add_argument("--peer-spool", required=True, help="peer hub spool root")
+    pull.add_argument("--bundle-id", required=True)
+    pull.add_argument(
+        "--allow-kind",
+        action="append",
+        dest="allowed_kinds",
+        help="allowed bundle kind; may be repeated; defaults to all supported kinds",
+    )
+    pull.add_argument("--max-blocks", type=int, help="copy at most this many blocks")
+    pull.add_argument("--now", help="RFC3339 timestamp for reproducible tests")
+
+    catalog = subcommands.add_parser("data-catalog", help="rebuild and print catalog.json")
+    catalog.add_argument("--spool", required=True, help="hub spool root")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "lora-enqueue":
@@ -88,11 +119,33 @@ def main(argv=None):
             result = acknowledge_message(args.spool, args.message_id, acked_at=args.acked_at)
         elif args.command == "lora-status":
             result = queue_status(args.spool, now=args.now)
+        elif args.command == "data-bundle-create":
+            result = create_bundle(
+                args.spool,
+                args.source,
+                bundle_id=args.bundle_id,
+                kind=args.kind,
+                version=args.version,
+                block_size=args.block_size,
+                created_at=args.created_at,
+                expires_at=args.expires_at,
+            )
+        elif args.command == "data-pull":
+            result = pull_bundle(
+                args.spool,
+                args.peer_spool,
+                args.bundle_id,
+                allowed_kinds=args.allowed_kinds,
+                max_blocks=args.max_blocks,
+                now=args.now,
+            )
+        elif args.command == "data-catalog":
+            result = rebuild_catalog(args.spool)
         else:  # pragma: no cover
             parser.error(f"unknown command: {args.command}")
         _dump(result)
         return 0
-    except LoRaQueueError as exc:
+    except (LoRaQueueError, SyncError) as exc:
         print(f"enable-ai-mesh: {exc}", file=sys.stderr)
         return 2
 

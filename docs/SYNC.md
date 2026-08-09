@@ -1,7 +1,8 @@
 # Store-and-Forward Sync
 
-Status as of 8 August 2026: sync design for WP4 plus a local LoRa text-tier proof of concept
-in [`LORA_TEXT.md`](LORA_TEXT.md). No hub-to-hub data-tier mesh prototype has been built yet.
+Status as of 9 August 2026: sync design for WP4 plus local filesystem proofs for the LoRa
+text tier in [`LORA_TEXT.md`](LORA_TEXT.md) and the data-tier bundle exchange in
+`enable-ai-mesh data-pull`. No sync has crossed real mesh hardware yet.
 
 WP4 has two network tiers with very different jobs. The data tier moves content packs, OS
 update bundles, model files, indexes, and measurements when two hubs can see each other over
@@ -194,6 +195,48 @@ The local admin page and CLI should report the same small set of states:
 | `rejected` | Hash, signature, policy, space, or schema check failed |
 | `expired` | Partial bundle aged out before completion |
 
+## Local Data-Tier Prototype
+
+The first data-tier implementation slice is local and transport-free. `enable-ai-mesh` can
+create a complete bundle from one file, split it into content-addressed SHA-256 blocks, pull
+missing blocks from a peer spool, reject corrupt peer blocks, and rebuild `catalog.json` by
+scanning the filesystem.
+
+Run the local interrupted-transfer demo:
+
+```sh
+make data-sync-demo
+```
+
+The target creates `.demo/data-sync/`, builds one `content-pack` bundle on `hub-a`, pulls only
+one block into `hub-b` to simulate a dropped link, then reconnects and pulls only the remaining
+blocks:
+
+```sh
+enable-ai-mesh data-bundle-create \
+  --spool .demo/data-sync/hub-a \
+  --source .demo/data-sync/source/demo.txt \
+  --bundle-id content-pack-demo-2026.08.09 \
+  --kind content-pack \
+  --version 2026.08.09 \
+  --block-size 16
+
+enable-ai-mesh data-pull \
+  --spool .demo/data-sync/hub-b \
+  --peer-spool .demo/data-sync/hub-a \
+  --bundle-id content-pack-demo-2026.08.09 \
+  --max-blocks 1
+
+enable-ai-mesh data-pull \
+  --spool .demo/data-sync/hub-b \
+  --peer-spool .demo/data-sync/hub-a \
+  --bundle-id content-pack-demo-2026.08.09
+```
+
+The automated harness covers the first five data-tier verification cases below: interrupted
+content pack, third-hub carry, corrupt block, changed manifest, and policy reject. It does not
+yet install completed bundles or exercise `bat0`; those remain hardware and integration work.
+
 ## Verification Plan
 
 The first implementation slice is not complete until an automated harness can run two local
@@ -211,12 +254,17 @@ hub spools through these cases:
 
 The roadmap's WP4 done criterion adds real hardware: two hubs must sync a library over a
 deliberately intermittent data link, and one message must cross the LoRa tier to a client
-with no Wi-Fi. This document is only the design target for that prototype.
+with no Wi-Fi. This document and the local filesystem harness are only the design and local
+prototype for that hardware run.
 
 The local LoRa queue proof is implemented as `enable-ai-mesh`: it queues short text
 envelopes, writes them to a radio-adapter JSONL file only during explicit handoff, receives
 the same envelopes into an inbox spool, and rejects oversized payloads before they can be
 mistaken for bulk sync.
+
+The local data-tier proof is also implemented as `enable-ai-mesh`: it writes
+`enable-ai/sync-bundle/1` metadata, stores blocks by SHA-256 path, keeps partial bundles
+forwardable, and marks a bundle complete only after every block and the manifest hash pass.
 
 ## References Checked
 

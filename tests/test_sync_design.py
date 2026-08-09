@@ -10,7 +10,7 @@ TASKS = ROOT / "TASKS.md"
 def test_sync_design_records_store_and_forward_spool():
     sync = SYNC.read_text(encoding="utf-8")
 
-    assert "Status as of 8 August 2026: sync design for WP4" in sync
+    assert "Status as of 9 August 2026: sync design for WP4" in sync
     assert "LORA_TEXT.md" in sync
     assert "enable-ai/sync-bundle/1" in sync
     assert "/var/lib/enable-ai/sync/" in sync

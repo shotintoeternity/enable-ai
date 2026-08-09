@@ -35,6 +35,9 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 - [x] WP4: LoRa text-tier proof of concept
       ([`docs/LORA_TEXT.md`](docs/LORA_TEXT.md),
       `enable-ai-mesh lora-enqueue`, `make lora-text-demo`).
+- [x] WP4: Local data-tier store-and-forward sync proof
+      ([`docs/SYNC.md`](docs/SYNC.md),
+      `enable-ai-mesh data-pull`, `make data-sync-demo`).
 - [x] WP5: Offline-first client shell against the OpenAI-compatible hub endpoint
       ([`docs/CLIENT.md`](docs/CLIENT.md), `enable-ai-client`, `make client-shell-demo`).
 - [x] WP6: Third-party build checklist and reproducibility proof

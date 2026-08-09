@@ -20,11 +20,12 @@ reports what it chose *and why it rejected everything else*, which is the part t
 when a hub makes the wrong choice somewhere nobody can reach it.
 
 ```
-make test                    # 122 tests, no dependencies beyond pytest
+make test                    # 130 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
 make request-admission-demo  # Quick / Think / Deep Think admission feedback
 make lora-text-demo          # local LoRa text queue and handoff proof
+make data-sync-demo          # local interrupted data-tier bundle exchange proof
 make client-shell-demo       # local offline-first client queue proof
 make reproducibility-proof-validate PROOF=/path ROOT=/path
 ```
@@ -43,10 +44,10 @@ The policy and demo command are in [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.
 
 The first WP4 mesh/sync contract now exists as [`docs/SYNC.md`](docs/SYNC.md): content and
 update bundles are split into hashed blocks, kept in a filesystem spool, resumed by requesting
-only missing blocks, and kept separate from the LoRa text-message queue. The first local LoRa
-text-tier proof is `enable-ai-mesh`, documented in [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md);
-it queues short text while offline and marks it sent only after an explicit radio handoff.
-No data-tier mesh prototype has been built yet, and no LoRa message has crossed real hardware.
+only missing blocks, and kept separate from the LoRa text-message queue. `enable-ai-mesh`
+now has two local WP4 proofs: the LoRa text-tier queue in [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md)
+and a filesystem data-tier bundle exchange in [`docs/SYNC.md`](docs/SYNC.md), runnable with
+`make data-sync-demo`. Neither path has crossed real mesh hardware yet.
 
 The first WP5 client shell now exists as `enable-ai-client`, documented in
 [`docs/CLIENT.md`](docs/CLIENT.md). It queues prompts to local disk before contacting the hub,
@@ -170,7 +171,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
 | [`tools/enable_ai_content`](tools/enable_ai_content) | Content-pack indexing, local citation retrieval, and grounded answer requests |
 | [`tools/enable_ai_runtime`](tools/enable_ai_runtime) | Runtime request-mode admission and user-facing downgrade/reject decisions |
-| [`tools/enable_ai_mesh`](tools/enable_ai_mesh) | Local LoRa text-tier queue and radio handoff proof |
+| [`tools/enable_ai_mesh`](tools/enable_ai_mesh) | Local LoRa text queue and data-tier bundle exchange proofs |
 | [`tools/enable_ai_client`](tools/enable_ai_client) | Offline-first client queue against the hub chat endpoint |
 | [`tests/fixtures`](tests/fixtures) | One probe result per supported machine, and what each selects |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |

@@ -70,8 +70,11 @@ content-addressed blocks, a filesystem spool, resumable peer exchange, LoRa text
 the verification cases the first prototype must pass. [`LORA_TEXT.md`](LORA_TEXT.md) and
 `enable-ai-mesh` implement the first local LoRa text-tier proof: queue short text while
 offline, mark it sent only after radio handoff, receive into an inbox, deduplicate by
-`message_id`, and reject bulk payloads. No data-tier mesh prototype has been built yet, and
-the LoRa path has not crossed real hardware.
+`message_id`, and reject bulk payloads. `enable-ai-mesh data-pull` adds the first local
+data-tier proof: create bundle metadata, split payloads into hashed blocks, resume interrupted
+pulls, carry partial bundles through a third hub, reject corrupt blocks, restart changed
+manifests, and enforce kind policy before transfer. Neither path has crossed real mesh
+hardware yet.
 
 **Done when:** two hubs sync a library over a deliberately intermittent link, resuming rather
 than restarting, and a message crosses the LoRa tier to a client with no Wi-Fi.
