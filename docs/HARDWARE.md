@@ -5,7 +5,8 @@ targets and throughput figures are design expectations drawn from published thir
 not measurements taken on this hardware by this project.
 
 Producing real, measured figures across this matrix — and publishing the unflattering ones —
-is the largest work package on the roadmap.
+is the largest work package on the roadmap. [`TOBUY.md`](../TOBUY.md) lists the hardware that
+work is waiting on, in the order worth buying it.
 
 ## Principle
 

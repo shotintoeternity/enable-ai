@@ -195,6 +195,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md) | Minimal Debian image plan, A/B slot state, rollback, and USB update flow |
 | [`docs/UPDATE_BUNDLES.md`](docs/UPDATE_BUNDLES.md) | OS update bundle manifest, USB layout, and signature validation path |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
+| [`TOBUY.md`](TOBUY.md) | Procurement list for the hardware-blocked tasks, and what each purchase unblocks |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
 | [`docs/TTS.md`](docs/TTS.md) | Default Piper voice decision, per-voice licence check and benchmark |

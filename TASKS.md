@@ -4,6 +4,9 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 
 ## Now
 
+The hardware these captures are waiting on, and what each purchase unblocks, is listed in
+[`TOBUY.md`](TOBUY.md).
+
 - [ ] WP2: Capture a real Tesla P40 Hub B probe, replace the constructed fixture, and record
       JSONL benchmark rows.
 - [ ] WP2: Capture a real Instinct MI50 Hub B probe on the chosen runtime path, replace the
