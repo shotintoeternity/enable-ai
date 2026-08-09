@@ -1,13 +1,27 @@
 # Woodpecker CI, which is what Codeberg runs.
 #
-# Deliberately not GitHub Actions. The project's argument is about not depending on a single
-# American platform, and a CI configuration that only works on one would be an odd way to make
-# it. This file runs on Codeberg's Woodpecker instance and on any self-hosted one.
+# The pipeline is defined twice: here and in .github/workflows/ci.yml. The project's argument is
+# about not depending on a single American platform, and a CI configuration that only worked on
+# one would be an odd way to make it — so this file stays as the portable definition, runnable on
+# Codeberg's Woodpecker instance and on any self-hosted one, with no account here required.
+#
+# The Actions workflow is the copy that runs today, because the repository is already hosted on
+# GitHub and a second host would not make that dependency any smaller.
+#
+# Every step below has a counterpart job in .github/workflows/ci.yml. Change one, change the other.
 
 when:
   - event: [push, pull_request, manual]
 
 steps:
+  # Same check as `make lint`. It only catches syntax errors, but it catches them in every file
+  # rather than only the ones a test happens to import — several scripts in scripts/ have no
+  # test that imports them.
+  - name: lint
+    image: python:3.11-slim
+    commands:
+      - python -m compileall -q tools tests scripts
+
   - name: test
     image: python:3.11-slim
     commands:

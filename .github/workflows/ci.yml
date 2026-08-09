@@ -1,0 +1,76 @@
+# GitHub Actions, running the same pipeline as .woodpecker.yml.
+#
+# The pipeline is defined twice on purpose. Woodpecker is the portable definition: it runs on
+# Codeberg's instance and on any self-hosted one, so CI does not depend on this repository
+# staying where it is. This file is the one that actually runs today, because the repository is
+# already hosted here.
+#
+# Every job below has a counterpart step in .woodpecker.yml. Change one, change the other.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Same check as `make lint`. It only catches syntax errors, but it catches them in every file
+  # rather than only the ones a test happens to import — several scripts in scripts/ have no
+  # test that imports them.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests scripts
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is the oldest Python a stable Debian ships, and therefore what a hub image is
+        # built on. The whole point is that it needs no wheels from a network.
+        python-version: ["3.9", "3.11"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install --quiet -e '.[dev]'
+      - run: pytest
+
+  # Prove there are no runtime dependencies. If an import creeps in, this job is where it shows
+  # up rather than on a hub with no connectivity.
+  no-runtime-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install --quiet .
+      - run: enable-ai-detect --probe-only > /dev/null
+      - run: enable-ai-detect --from tests/fixtures/hub_b_p40.json
+
+  # The hardware fixture matrix, not a build matrix: one selector decision per supported machine.
+  matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install --quiet .
+      - name: Selector decision for every fixture machine
+        run: |
+          for f in tests/fixtures/*.json; do
+            echo "=== $f ==="
+            enable-ai-detect --from "$f"
+          done

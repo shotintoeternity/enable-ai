@@ -1,7 +1,7 @@
 # Contributing
 
-This project is at the specification stage. There is no code to patch yet, which changes what
-help actually looks like.
+This project is mostly specification, with local proof slices under it. Design review is still
+worth more than a patch, which changes what help actually looks like.
 
 ## What would help most right now
 
@@ -23,6 +23,44 @@ Specific questions we would rather answer before writing code than after:
 organisation in a place where this would be useful, that is worth more than a code
 contribution. The design assumes a partner organisation owns the hardware and chooses the
 content, and that assumption needs testing by people who would actually be that partner.
+
+## Checks that run on every change
+
+Five checks run on every push and pull request: the same commands the `Makefile` runs, plus a
+no-dependencies install check that has no `make` equivalent.
+
+| Check | What it proves |
+|---|---|
+| Byte-compile | Everything in `tools/`, `tests/` and `scripts/` compiles, including the scripts no test imports |
+| Tests on Python 3.11 | The suite passes on the development version |
+| Tests on Python 3.9 | It also passes on the oldest Python a stable Debian ships, which is what a hub image is built on |
+| No runtime dependencies | The package installs and its CLI runs with nothing else present — if an import creeps in, it shows up here rather than on a hub with no connectivity |
+| Fixture matrix | The selector still reaches a decision for every supported machine |
+
+Before opening a pull request:
+
+```sh
+make lint
+make test
+```
+
+To run a step in the same container image the pipeline uses, pipe the tree in rather than
+mounting it:
+
+```sh
+tar -cf - . | docker run --rm -i python:3.9-slim \
+  sh -c 'mkdir /src && cd /src && tar -xf - && pip install --quiet -e ".[dev]" && pytest'
+```
+
+The pipeline is defined twice, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and in
+[`.woodpecker.yml`](.woodpecker.yml). Actions is the copy that runs, because the repository is
+already hosted on GitHub. Woodpecker is the portable copy: it runs on Codeberg's instance and
+on any self-hosted one, so a fork does not inherit a dependency on this repository staying
+where it is. The two must be changed together.
+
+**Both are verified locally; neither has produced a hosted run yet.** All five steps pass in
+the container images above, and both configuration files pass their own linters. The Actions
+workflow will first run when this work is pushed.
 
 ## Ground rules
 
