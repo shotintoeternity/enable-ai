@@ -80,3 +80,22 @@ Replace the JSONL radio adapter with a Meshtastic transport that reads the same 
 envelopes and reports whether the device accepted the send. A message should count as
 `sent-to-mesh` only after that adapter returns success. Delivery receipts can then call
 `enable-ai-mesh lora-ack` to mark the original outbound record as acknowledged.
+
+Print the field runbook and evidence paths with:
+
+```sh
+make mesh-hardware-capture-plan SCENARIO=lora-text
+```
+
+For a field run that should count as real-radio evidence, save the plan as JSON before the
+run and validate the captured files after the Meshtastic transfer:
+
+```sh
+python3 scripts/mesh_hardware_capture_plan.py lora-text --json \
+  > measurements/wp4-lora-real-radio/plan.json
+make mesh-hardware-capture-validate PLAN=measurements/wp4-lora-real-radio/plan.json
+```
+
+The validator requires the saved sender and receiver spools, the radio input and output JSONL
+files, and the command logs listed in the plan. It rejects captures that still identify the
+handoff as the local `jsonl-radio` adapter.

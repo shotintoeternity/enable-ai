@@ -20,8 +20,15 @@ help:
 	@echo "make request-admission-demo - show Quick / Think / Deep Think admission decisions"
 	@echo "make lora-text-demo - queue, hand off and receive one LoRa text message locally"
 	@echo "make data-sync-demo - run an interrupted local data-tier bundle exchange"
+	@echo "make mesh-hardware-capture-plan SCENARIO=lora-text|data-sync - print WP4 field capture commands"
+	@echo "make mesh-hardware-capture-validate PLAN=/path/plan.json - validate WP4 field evidence"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
+	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
+	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 - build the WP1 image on Linux"
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
+	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
+	@echo "make slot-rollback-simulate SCENARIO=health-failure - simulate the WP1 A/B slot state machine"
+	@echo "make reproducibility-proof-capture-plan - print the WP6 second-machine proof runbook"
 	@echo "make reproducibility-proof-validate PROOF=/path ROOT=/path - validate a WP6 proof packet"
 	@echo "make tts-benchmark - run Piper ONNX TTS benchmark if artifacts are present"
 	@echo "make aws-benchmark-instances - list disposable AWS benchmark VMs"
@@ -135,6 +142,14 @@ data-sync-demo: venv
 		--now 2026-08-09T00:02:00Z
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-catalog \
 		--spool .demo/data-sync/hub-b
+
+mesh-hardware-capture-plan:
+	@test -n "$(SCENARIO)" || (echo "SCENARIO=lora-text or SCENARIO=data-sync is required" >&2; exit 2)
+	$(PYTHON) scripts/mesh_hardware_capture_plan.py "$(SCENARIO)"
+
+mesh-hardware-capture-validate:
+	@test -n "$(PLAN)" || (echo "PLAN=/path/to/mesh-capture-plan.json is required" >&2; exit 2)
+	$(PYTHON) scripts/validate_mesh_hardware_capture.py --plan "$(PLAN)"
 
 client-shell-demo: venv
 	rm -rf .demo/client-shell

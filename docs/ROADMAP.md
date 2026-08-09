@@ -74,8 +74,9 @@ offline, mark it sent only after radio handoff, receive into an inbox, deduplica
 `message_id`, and reject bulk payloads. `enable-ai-mesh data-pull` adds the first local
 data-tier proof: create bundle metadata, split payloads into hashed blocks, resume interrupted
 pulls, carry partial bundles through a third hub, reject corrupt blocks, restart changed
-manifests, and enforce kind policy before transfer. Neither path has crossed real mesh
-hardware yet.
+manifests, and enforce kind policy before transfer. `scripts/mesh_hardware_capture_plan.py`
+prints the field command plans and evidence paths for the real LoRa radio and interrupted
+data-link captures. Neither path has crossed real mesh hardware yet.
 
 **Done when:** two hubs sync a library over a deliberately intermittent link, resuming rather
 than restarting, and a message crosses the LoRa tier to a client with no Wi-Fi.

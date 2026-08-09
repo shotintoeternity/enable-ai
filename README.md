@@ -38,7 +38,13 @@ make target-benchmark-doc    # rewrite docs/TARGET_BENCHMARKS.md from benchmark 
 make request-admission-demo  # Quick / Think / Deep Think admission feedback
 make lora-text-demo          # local LoRa text queue and handoff proof
 make data-sync-demo          # local interrupted data-tier bundle exchange proof
+make mesh-hardware-capture-plan SCENARIO=lora-text
+make mesh-hardware-capture-validate PLAN=/path/plan.json
 make client-shell-demo       # local offline-first client queue proof
+make os-image-plan VERSION=2026.08.09 ARCH=arm64
+make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path
+make slot-rollback-simulate SCENARIO=health-failure
+make reproducibility-proof-capture-plan
 make reproducibility-proof-validate PROOF=/path ROOT=/path
 ```
 
@@ -59,7 +65,10 @@ update bundles are split into hashed blocks, kept in a filesystem spool, resumed
 only missing blocks, and kept separate from the LoRa text-message queue. `enable-ai-mesh`
 now has two local WP4 proofs: the LoRa text-tier queue in [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md)
 and a filesystem data-tier bundle exchange in [`docs/SYNC.md`](docs/SYNC.md), runnable with
-`make data-sync-demo`. Neither path has crossed real mesh hardware yet.
+`make data-sync-demo`. `scripts/mesh_hardware_capture_plan.py` prints the field runbooks and
+evidence paths for the real LoRa radio and interrupted data-link captures, and
+`scripts/validate_mesh_hardware_capture.py` checks the saved field evidence before either run
+can be counted. Neither path has crossed real mesh hardware yet.
 
 The first WP5 client shell now exists as `enable-ai-client`, documented in
 [`docs/CLIENT.md`](docs/CLIENT.md). It queues prompts to local disk before contacting the hub,
