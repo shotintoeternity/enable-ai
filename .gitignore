@@ -17,6 +17,7 @@ node_modules/
 # Build output and images
 build/
 dist/
+.demo/
 *.img
 *.img.xz
 *.squashfs

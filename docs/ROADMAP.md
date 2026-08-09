@@ -87,6 +87,11 @@ admission feedback. `enable-ai-runtime admit` can be run against a saved hardwar
 and live memory/queue state to return an admitted, downgraded or rejected decision before a
 generation starts.
 
+[`CLIENT.md`](CLIENT.md) and `enable-ai-client` add the first offline-first shell: prompts are
+queued to local disk before hub contact, synced to an OpenAI-compatible chat-completions
+endpoint, retried after failed sends, and partial streamed answers are kept when a link drops
+mid-response.
+
 No hardware is designed at this tier.
 
 **Done when:** the client works on at least three device classes — one Android e-ink reader,
@@ -98,6 +103,13 @@ follow.
 Build instructions, parts lists, and deployment documentation complete enough that a third
 party can build a hub without contacting us. Upstream contributions submitted to the projects
 this work depends on.
+
+**Partly done.** [`REPRODUCIBLE_BUILDS.md`](REPRODUCIBLE_BUILDS.md) defines the third-party
+builder checklist and the `enable-ai/reproducibility-proof/1` packet that records source
+commit, environment, commands, artifact hashes, hub smoke tests and upstream status.
+`scripts/validate_reproducibility_proof.py` validates that packet and, when given a proof
+directory, verifies artifact SHA-256 values. No independent builder has produced a working hub
+from this material yet, and no upstream patches are recorded as merged.
 
 **Done when:** someone outside the project builds a working hub from the published material,
 and upstream patches are merged rather than merely proposed.

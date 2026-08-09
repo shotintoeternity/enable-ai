@@ -35,8 +35,11 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 - [x] WP4: LoRa text-tier proof of concept
       ([`docs/LORA_TEXT.md`](docs/LORA_TEXT.md),
       `enable-ai-mesh lora-enqueue`, `make lora-text-demo`).
-- [ ] WP5: Offline-first client shell against the OpenAI-compatible hub endpoint.
-- [ ] WP6: Third-party build checklist and reproducibility proof.
+- [x] WP5: Offline-first client shell against the OpenAI-compatible hub endpoint
+      ([`docs/CLIENT.md`](docs/CLIENT.md), `enable-ai-client`, `make client-shell-demo`).
+- [x] WP6: Third-party build checklist and reproducibility proof
+      ([`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md),
+      [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py)).
 
 ## Done Criteria
 

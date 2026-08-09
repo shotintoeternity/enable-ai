@@ -20,11 +20,13 @@ reports what it chose *and why it rejected everything else*, which is the part t
 when a hub makes the wrong choice somewhere nobody can reach it.
 
 ```
-make test                    # 105 tests, no dependencies beyond pytest
+make test                    # 122 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
 make request-admission-demo  # Quick / Think / Deep Think admission feedback
 make lora-text-demo          # local LoRa text queue and handoff proof
+make client-shell-demo       # local offline-first client queue proof
+make reproducibility-proof-validate PROOF=/path ROOT=/path
 ```
 
 On 6 August the model it selects was served for the first time: `llama-server` on Metal, one
@@ -45,6 +47,17 @@ only missing blocks, and kept separate from the LoRa text-message queue. The fir
 text-tier proof is `enable-ai-mesh`, documented in [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md);
 it queues short text while offline and marks it sent only after an explicit radio handoff.
 No data-tier mesh prototype has been built yet, and no LoRa message has crossed real hardware.
+
+The first WP5 client shell now exists as `enable-ai-client`, documented in
+[`docs/CLIENT.md`](docs/CLIENT.md). It queues prompts to local disk before contacting the hub,
+syncs them to an OpenAI-compatible `/v1/chat/completions` endpoint, retries failed sends, and
+keeps partial streamed answers when a link drops mid-response. It is a portable shell, not
+the final Android/e-ink/Kobo/Kindle app.
+
+The first WP6 reproducibility path now exists as [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md)
+and `scripts/validate_reproducibility_proof.py`: a third-party builder checklist plus a
+machine-checkable proof packet for source commits, command logs, artifact hashes, hub smoke
+tests and upstream status. It is the evidence format, not a completed independent build.
 
 Four things the code has already changed in this specification, all by contradicting it:
 
@@ -77,7 +90,7 @@ This is stated up front because the alternative is worse. A reader can evaluate 
 specification honestly labelled as one; a reader who discovers halfway through that the
 benchmarks were aspirational stops reading.
 
-The remaining five work packages are in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+The remaining project work is tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## The problem
 
@@ -147,14 +160,18 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) | Minimal local index and openable citation response path |
 | [`docs/SYNC.md`](docs/SYNC.md) | Store-and-forward sync design for intermittent hub links |
 | [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md) | Local LoRa text queue proof of concept |
+| [`docs/CLIENT.md`](docs/CLIENT.md) | Offline-first client shell and OpenAI-compatible hub sync |
 | [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md) | Quick / Think / Deep Think aliases, settings, and admission feedback |
+| [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md) | Third-party build checklist and proof-packet validation path |
 | [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) | Numbers we recorded ourselves, and the conditions they were recorded under |
 | [`docs/AWS_BENCHMARK.md`](docs/AWS_BENCHMARK.md) | Disposable EC2 runbook for the clean CPU-only control benchmark |
 | [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py) | Local validator for signed WP1 OS update bundles |
+| [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py) | Local validator for WP6 reproducibility proof packets |
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
 | [`tools/enable_ai_content`](tools/enable_ai_content) | Content-pack indexing, local citation retrieval, and grounded answer requests |
 | [`tools/enable_ai_runtime`](tools/enable_ai_runtime) | Runtime request-mode admission and user-facing downgrade/reject decisions |
 | [`tools/enable_ai_mesh`](tools/enable_ai_mesh) | Local LoRa text-tier queue and radio handoff proof |
+| [`tools/enable_ai_client`](tools/enable_ai_client) | Offline-first client queue against the hub chat endpoint |
 | [`tests/fixtures`](tests/fixtures) | One probe result per supported machine, and what each selects |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |
 
