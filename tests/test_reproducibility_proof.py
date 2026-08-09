@@ -15,6 +15,7 @@ SPEC = importlib.util.spec_from_file_location(
 validate_reproducibility_proof = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(validate_reproducibility_proof)
+REQUIRED_CHECKLIST_IDS = validate_reproducibility_proof.REQUIRED_CHECKLIST_IDS
 
 
 def _sha256(data):
@@ -29,7 +30,14 @@ def _write_proof(root, *, independent=True, upstream_status="not-needed", artifa
     logs = root / "logs"
     logs.mkdir()
     (logs / "make-test.log").write_text("112 passed\n", encoding="utf-8")
+    (logs / "make-lint.log").write_text("syntax ok\n", encoding="utf-8")
     (logs / "chat.json").write_text('{"ok": true}\n', encoding="utf-8")
+    (logs / "retrieval-citation.txt").write_text("opened local citation\n", encoding="utf-8")
+    checklist = []
+    for item_id in sorted(REQUIRED_CHECKLIST_IDS):
+        evidence = f"logs/{item_id}.txt"
+        (root / evidence).write_text(f"{item_id}: pass\n", encoding="utf-8")
+        checklist.append({"id": item_id, "status": "pass", "evidence": evidence})
 
     proof = {
         "schema": "enable-ai/reproducibility-proof/1",
@@ -51,13 +59,7 @@ def _write_proof(root, *, independent=True, upstream_status="not-needed", artifa
             "architecture": "x86_64",
             "network": "offline after staged downloads",
         },
-        "checklist": [
-            {
-                "id": "test-suite-passed",
-                "status": "pass",
-                "evidence": "logs/make-test.log",
-            }
-        ],
+        "checklist": checklist,
         "commands": [
             {
                 "name": "test suite",
@@ -136,6 +138,22 @@ def test_reproducibility_proof_rejects_failed_command(tmp_path):
         raise AssertionError("failed command passed validation")
 
 
+def test_reproducibility_proof_requires_full_checklist(tmp_path):
+    proof_path, proof = _write_proof(tmp_path)
+    proof["checklist"] = [
+        item for item in proof["checklist"] if item["id"] != "hardware-probe-captured"
+    ]
+    proof_path.write_text(json.dumps(proof), encoding="utf-8")
+
+    try:
+        validate_reproducibility_proof.validate_proof(proof_path)
+    except validate_reproducibility_proof.ProofError as exc:
+        assert "missing required checklist items" in str(exc)
+        assert "hardware-probe-captured" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("proof with incomplete checklist passed validation")
+
+
 def test_reproducibility_proof_rejects_unsafe_artifact_path(tmp_path):
     proof_path, proof = _write_proof(tmp_path)
     proof["artifacts"][0]["path"] = "../hub.tar"
@@ -160,6 +178,19 @@ def test_reproducibility_proof_rejects_unsafe_evidence_path(tmp_path):
         assert "unsafe" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("unsafe evidence path passed validation")
+
+
+def test_reproducibility_proof_rejects_missing_evidence_with_root(tmp_path):
+    proof_path, proof = _write_proof(tmp_path)
+    proof["hub_smoke_tests"][0]["evidence"] = "logs/missing-chat.json"
+    proof_path.write_text(json.dumps(proof), encoding="utf-8")
+
+    try:
+        validate_reproducibility_proof.validate_proof(proof_path, root=tmp_path)
+    except validate_reproducibility_proof.ProofError as exc:
+        assert "evidence file is missing: logs/missing-chat.json" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("proof with missing evidence file passed validation")
 
 
 def test_reproducibility_proof_can_require_independent_builder(tmp_path):
@@ -195,6 +226,7 @@ def test_reproducible_builds_doc_records_checklist_and_validator():
     assert "source-archive-hash" in doc
     assert "hardware-probe-captured" in doc
     assert "python3 scripts/validate_reproducibility_proof.py" in doc
+    assert "python3 scripts/reproducibility_proof_capture_plan.py" in doc
     assert "--require-independent" in doc
     assert "--require-merged-upstream" in doc
 
@@ -205,3 +237,4 @@ def test_wp6_task_is_marked_done_with_artifacts():
     assert "- [x] WP6: Third-party build checklist and reproducibility proof" in tasks
     assert "docs/REPRODUCIBLE_BUILDS.md" in tasks
     assert "scripts/validate_reproducibility_proof.py" in tasks
+    assert "scripts/reproducibility_proof_capture_plan.py" in tasks

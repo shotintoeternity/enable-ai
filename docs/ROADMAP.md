@@ -123,8 +123,10 @@ this work depends on.
 builder checklist and the `enable-ai/reproducibility-proof/1` packet that records source
 commit, environment, commands, artifact hashes, hub smoke tests and upstream status.
 `scripts/validate_reproducibility_proof.py` validates that packet and, when given a proof
-directory, verifies artifact SHA-256 values. No independent builder has produced a working hub
-from this material yet, and no upstream patches are recorded as merged.
+directory, verifies artifact SHA-256 values. `scripts/reproducibility_proof_capture_plan.py`
+prints the second-machine runbook and fixed evidence paths for producing the packet. No
+independent builder has produced a working hub from this material yet, and no upstream patches
+are recorded as merged.
 
 **Done when:** someone outside the project builds a working hub from the published material,
 and upstream patches are merged rather than merely proposed.

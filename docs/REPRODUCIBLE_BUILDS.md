@@ -9,7 +9,8 @@ leave behind enough evidence for somebody else to audit what happened.
 
 This document defines that evidence. A proof packet is valid when it names the source commit,
 records the build environment, lists the exact commands that passed, hashes the artifacts that
-were produced, and records hub smoke tests. The packet can be checked with:
+were produced, records hub smoke tests, and includes every required checklist item below. The
+packet can be checked with:
 
 ```text
 python3 scripts/validate_reproducibility_proof.py proof.json --root /path/to/proof-directory
@@ -29,10 +30,20 @@ of this project and at least one upstream record to be merged. If the build need
 changes, the release notes must say that plainly and the WP6 roadmap item remains open until
 that condition is either met or revised.
 
+For the second-machine capture run, print the fixed evidence paths and proof template with:
+
+```text
+python3 scripts/reproducibility_proof_capture_plan.py
+```
+
+That runbook does not make the proof valid by itself. It keeps the builder's command logs,
+probe output, update-bundle validation, smoke-test evidence and `proof.json` in one directory
+so the validator can check the packet with `--root`.
+
 ## Builder Checklist
 
 Record every item as `status: pass` in the proof packet, with the evidence path or command
-that proves it.
+that proves it. The validator rejects packets that omit any of these IDs.
 
 | ID | Required evidence |
 |---|---|
@@ -131,6 +142,9 @@ and checked without trusting it first.
 - The source archive hash or any artifact hash is not a lowercase SHA-256 digest.
 - The builder independence field is missing, or is false when `--require-independent` is set.
 - Any checklist item, command or hub smoke test is missing evidence or is not passing.
+- Any required checklist ID from the builder checklist is missing.
+- `--root` is supplied and a referenced checklist, command-log or smoke-test evidence file is
+  missing.
 - Any artifact path is unsafe or duplicated.
 - `--root` is supplied and an artifact file is missing or its SHA-256 does not match.
 - `--require-merged-upstream` is set and no upstream record has status `merged`.

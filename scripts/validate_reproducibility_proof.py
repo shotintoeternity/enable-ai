@@ -18,6 +18,20 @@ from pathlib import Path, PurePosixPath
 SCHEMA = "enable-ai/reproducibility-proof/1"
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
+REQUIRED_CHECKLIST_IDS = {
+    "source-archive-hash",
+    "dependency-licences-reviewed",
+    "hardware-probe-captured",
+    "backend-selection-recorded",
+    "test-suite-passed",
+    "syntax-check-passed",
+    "content-pack-built",
+    "update-bundle-validated",
+    "hub-endpoint-smoke-tested",
+    "retrieval-citation-opened",
+    "client-queue-smoke-tested",
+    "rollback-or-recovery-tested",
+}
 
 
 class ProofError(ValueError):
@@ -39,6 +53,13 @@ def _clean_relative_path(value, field):
     if path.is_absolute() or ".." in path.parts or "." in path.parts:
         raise ProofError(f"{field} is unsafe: {value}")
     return path.as_posix()
+
+
+def _validate_evidence_path(value, field, root):
+    path = _clean_relative_path(value, field)
+    if root is not None and not (root / path).is_file():
+        raise ProofError(f"evidence file is missing: {path}")
+    return path
 
 
 def _require_object(parent, field):
@@ -92,7 +113,7 @@ def _validate_source(proof):
     _require_sha256(source, "archive_sha256")
 
 
-def _validate_checklist(proof):
+def _validate_checklist(proof, root):
     checklist = _records(proof, "checklist")
     seen = set()
     for item in checklist:
@@ -102,13 +123,17 @@ def _validate_checklist(proof):
         seen.add(item_id)
         if item.get("status") != "pass":
             raise ProofError(f"checklist item {item_id} must have status pass")
-        _clean_relative_path(
+        _validate_evidence_path(
             _require_string(item, "evidence"),
             f"checklist.{item_id}.evidence",
+            root,
         )
+    missing = sorted(REQUIRED_CHECKLIST_IDS - seen)
+    if missing:
+        raise ProofError(f"missing required checklist items: {missing}")
 
 
-def _validate_commands(proof):
+def _validate_commands(proof, root):
     commands = _records(proof, "commands")
     for command in commands:
         name = _require_string(command, "name")
@@ -116,7 +141,7 @@ def _validate_commands(proof):
         if command.get("exit_code") != 0:
             raise ProofError(f"command {name} did not exit 0")
         if "log" in command:
-            _clean_relative_path(command["log"], f"commands.{name}.log")
+            _validate_evidence_path(command["log"], f"commands.{name}.log", root)
 
 
 def _validate_artifacts(proof, root):
@@ -140,16 +165,17 @@ def _validate_artifacts(proof, root):
                 raise ProofError(f"{path} sha256 mismatch: expected {expected}, got {actual}")
 
 
-def _validate_smoke_tests(proof):
+def _validate_smoke_tests(proof, root):
     smoke_tests = _records(proof, "hub_smoke_tests")
     for smoke in smoke_tests:
         name = _require_string(smoke, "name")
         _require_string(smoke, "command")
         if smoke.get("status") != "pass":
             raise ProofError(f"hub smoke test {name} must have status pass")
-        _clean_relative_path(
+        _validate_evidence_path(
             _require_string(smoke, "evidence"),
             f"hub_smoke_tests.{name}.evidence",
+            root,
         )
 
 
@@ -184,10 +210,11 @@ def validate_proof(path, root=None, require_independent=False, require_merged_up
     _validate_builder(proof, require_independent)
     _validate_source(proof)
     _require_object(proof, "environment")
-    _validate_checklist(proof)
-    _validate_commands(proof)
-    _validate_artifacts(proof, Path(root) if root else None)
-    _validate_smoke_tests(proof)
+    proof_root = Path(root) if root else None
+    _validate_checklist(proof, proof_root)
+    _validate_commands(proof, proof_root)
+    _validate_artifacts(proof, proof_root)
+    _validate_smoke_tests(proof, proof_root)
     _validate_upstream(proof, require_merged_upstream)
 
     return {

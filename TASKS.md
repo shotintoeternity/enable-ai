@@ -103,6 +103,13 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 - [x] WP6: Third-party build checklist and reproducibility proof
       ([`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md),
       [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py)).
+- [x] WP6: Reproducibility proof validator requires the full checklist and verifies cited
+      evidence files when a proof root is supplied
+      ([`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py)).
+- [x] WP6: Second-machine reproducibility proof capture plan with fixed evidence paths and
+      proof template
+      ([`scripts/reproducibility_proof_capture_plan.py`](scripts/reproducibility_proof_capture_plan.py),
+      `make reproducibility-proof-capture-plan`).
 
 ## Done Criteria
 
