@@ -4,14 +4,48 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 
 ## Now
 
+- [ ] WP2: Capture a real Tesla P40 Hub B probe, replace the constructed fixture, and record
+      JSONL benchmark rows.
+- [ ] WP2: Capture a real Instinct MI50 Hub B probe on the chosen runtime path, replace the
+      constructed fixture, and record JSONL benchmark rows.
+- [ ] WP2: Capture a real RK3588 Hub A probe, replace the constructed fixture, and record
+      JSONL benchmark rows.
+- [ ] WP2: Capture a real Raspberry Pi 5 Hub A probe, replace the constructed fixture, and
+      record JSONL benchmark rows.
+- [ ] WP2: Regenerate [`docs/TARGET_BENCHMARKS.md`](docs/TARGET_BENCHMARKS.md) after each real
+      target run with `make target-benchmark-doc` so the table distinguishes measured rows from
+      constructed rows.
+
+## Next
+
+- [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
+      fixture.
+- [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
+- [ ] WP1: Boot-test the ARM64 image in a VM, then exercise the boot-failure and health-failure
+      rollback rows on a real candidate slot rather than in the state-machine simulation.
+- [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
+      machine.
+
+## Completed Local Proofs
+
 - [x] WP2: Hardware probe and backend selector.
 - [x] WP2: First local end-to-end llama.cpp/Metal measurement on the development machine.
 - [x] WP2: Repeatable benchmark harness that records selection, machine state and timings.
 - [x] WP2: Clean AWS x86_64 CPU-only control run.
 - [x] WP2: Target-hardware benchmark table for P40, MI50, RK3588, Pi 5 and CPU-only x86.
 - [x] WP2: Decide how runtime admission should handle low available memory.
-
-## Next
+- [x] WP2: Target benchmark capture validator so real hardware rows cannot be counted from
+      constructed probes
+      ([`scripts/validate_benchmark_capture.py`](scripts/validate_benchmark_capture.py),
+      `make benchmark-capture-validate`).
+- [x] WP2: Per-target benchmark capture command plan for replacing constructed fixtures with
+      real probes and measured JSONL rows
+      ([`scripts/target_benchmark_capture_plan.py`](scripts/target_benchmark_capture_plan.py),
+      `make target-benchmark-capture-plan`).
+- [x] WP2: Target benchmark capture status command that reports which real hardware captures
+      remain open and validates measured rows before they count
+      ([`scripts/target_benchmark_capture_status.py`](scripts/target_benchmark_capture_status.py),
+      `make target-benchmark-capture-status`).
 
 - [x] WP3: Content-pack manifest format with upstream licence records.
 - [x] WP3: Minimal local index over one ZIM or ebook fixture.

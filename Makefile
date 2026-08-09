@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-table content-demo request-admission-demo lora-text-demo data-sync-demo client-shell-demo update-bundle-validate reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build update-bundle-validate usb-update-image-apply slot-rollback-simulate reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -11,7 +11,11 @@ help:
 	@echo "make detect  - probe this machine and report the backend it would use"
 	@echo "make matrix  - run the selector against every fixture, for the record"
 	@echo "make benchmark-plan - print the benchmark cases without contacting a model"
+	@echo "make target-benchmark-capture-plan TARGET=p40 MODEL_FILE=/path/model.gguf - print target capture commands"
+	@echo "make target-benchmark-capture-status - report which WP2 target captures remain open"
+	@echo "make benchmark-capture-validate PROBE=/path BENCHMARK=/path - validate WP2 measured rows"
 	@echo "make target-benchmark-table - print the WP2 target benchmark table"
+	@echo "make target-benchmark-doc - rewrite docs/TARGET_BENCHMARKS.md"
 	@echo "make content-demo - build and query the demo content-pack index"
 	@echo "make request-admission-demo - show Quick / Think / Deep Think admission decisions"
 	@echo "make lora-text-demo - queue, hand off and receive one LoRa text message locally"
@@ -52,8 +56,24 @@ benchmark-plan: venv
 	$(BIN)/python scripts/benchmark_endpoint.py --from tests/fixtures/dev_mac_metal.json \
 		--model qwen3-8b-q4_k_m --plan-only
 
+target-benchmark-capture-plan: venv
+	@test -n "$(TARGET)" || (echo "TARGET=p40, mi50, rk3588 or pi5 is required" >&2; exit 2)
+	@test -n "$(MODEL_FILE)" || (echo "MODEL_FILE=/path/to/model.gguf is required" >&2; exit 2)
+	$(BIN)/python scripts/target_benchmark_capture_plan.py "$(TARGET)" --model-file "$(MODEL_FILE)"
+
+target-benchmark-capture-status: venv
+	$(BIN)/python scripts/target_benchmark_capture_status.py
+
+benchmark-capture-validate: venv
+	@test -n "$(PROBE)" || (echo "PROBE=/path/to/captured-probe.json is required" >&2; exit 2)
+	@test -n "$(BENCHMARK)" || (echo "BENCHMARK=/path/to/benchmark.jsonl is required" >&2; exit 2)
+	$(BIN)/python scripts/validate_benchmark_capture.py --probe "$(PROBE)" --benchmark "$(BENCHMARK)"
+
 target-benchmark-table: venv
 	$(BIN)/python scripts/target_benchmark_table.py
+
+target-benchmark-doc: venv
+	$(BIN)/python scripts/target_benchmark_table.py --write docs/TARGET_BENCHMARKS.md
 
 content-demo: venv
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli index examples/content-packs/demo-public-domain \

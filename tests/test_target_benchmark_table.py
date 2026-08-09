@@ -61,3 +61,13 @@ def test_markdown_table_labels_missing_measurements():
     assert "not measured | not measured | not measured" in markdown
     assert "| CPU-only x86 |" in markdown
     assert "7.26 tok/s" in markdown
+
+
+def test_markdown_document_includes_refresh_command():
+    document = target_benchmark_table.markdown_document(target_benchmark_table.table_rows())
+
+    assert document.startswith("# Target Benchmark Table")
+    assert "python3 scripts/target_benchmark_table.py --document" in document
+    assert "scripts/target_benchmark_capture_plan.py p40" in document
+    assert "make target-benchmark-capture-status" in document
+    assert "| Tesla P40 |" in document

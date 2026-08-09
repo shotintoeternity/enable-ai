@@ -1,7 +1,8 @@
 # Roadmap
 
-Six work packages, in rough delivery order. WP2 has an implemented first slice; the rest is
-still a specification. See [`TASKS.md`](../TASKS.md) for the active task list.
+Six work packages, in rough delivery order. The repository now contains local proof slices
+across the packages, while the deployment, target-hardware and independent-build milestones
+remain open. See [`TASKS.md`](../TASKS.md) for the active task list.
 
 Effort estimates are in person-days and assume a small team. They exist to make the plan
 falsifiable, not because the numbers are precise.

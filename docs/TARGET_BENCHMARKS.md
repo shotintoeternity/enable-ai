@@ -1,9 +1,9 @@
 # Target Benchmark Table
 
-Status as of 7 August 2026. This table is generated from selector probes and benchmark JSONL:
+Status is generated from selector probes and benchmark JSONL:
 
 ```
-python3 scripts/target_benchmark_table.py
+python3 scripts/target_benchmark_table.py --document
 ```
 
 Constructed fixtures describe what the selector would choose. They are not measurements.
@@ -23,15 +23,14 @@ It stays in the table because it exercises the same harness and provides the fir
 CPU-only baseline. The P40, MI50, RK3588 and Pi 5 rows remain open until real machines replace
 their constructed fixtures and produce JSONL with the same benchmark cases.
 
-For a new target machine:
+For a target-specific capture plan:
 
 ```
-enable-ai-detect --probe-only > tests/fixtures/<target>.json
-python3 scripts/benchmark_endpoint.py 8081 \
-  --from tests/fixtures/<target>.json \
-  --model <model-label> \
-  --model-file <path-to-gguf> \
-  --server-command '<exact llama-server command>' \
-  --output measurements/<target>/<model>-<backend>.jsonl
-python3 scripts/target_benchmark_table.py
+python3 scripts/target_benchmark_capture_plan.py p40 --model-file models/Qwen3-8B-Q4_K_M.gguf
+```
+
+To audit the remaining capture queue:
+
+```
+make target-benchmark-capture-status
 ```

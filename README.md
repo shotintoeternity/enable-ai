@@ -10,19 +10,31 @@ No connectivity. No accounts. No subscription. No data leaving the site.
 
 ## Status
 
-**Early implementation.** One piece of WP2 works and has been run end to end on a development
-machine and on a disposable AWS CPU-only VM. **Nothing has been measured on target hardware
-and nothing has been deployed.**
+**Early implementation.** Local proof slices now exist across detection, retrieval, request
+admission, mesh sync, the client shell, update validation, TTS selection, and reproducibility
+proofs. The inference path has been run end to end on a development machine and on a disposable
+AWS CPU-only VM. **Nothing has been measured on target hardware and nothing has been
+deployed.**
 
 What runs today is `enable-ai-detect`: hardware probing and automatic llama.cpp backend
 selection, the core of [WP2](docs/ROADMAP.md#wp2--inference-runtime-and-backend-matrix). It
 reports what it chose *and why it rejected everything else*, which is the part that matters
 when a hub makes the wrong choice somewhere nobody can reach it.
+`scripts/validate_benchmark_capture.py` is the guardrail for the remaining WP2 hardware work:
+before a target run enters the table, it checks that the probe is real rather than
+constructed and that the JSONL rows carry the full benchmark case set, model hash, server
+command, selector decision and machine state. `scripts/target_benchmark_capture_plan.py`
+prints the target-specific command sequence for the P40, MI50, RK3588 and Pi 5 runs.
 
 ```
-make test                    # 130 tests, no dependencies beyond pytest
+make test                    # 182 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
+make benchmark-plan          # print benchmark cases without contacting a model
+make target-benchmark-capture-plan TARGET=p40 MODEL_FILE=/path/model.gguf
+make benchmark-capture-validate PROBE=/path BENCHMARK=/path
+make target-benchmark-table  # print the WP2 target benchmark table
+make target-benchmark-doc    # rewrite docs/TARGET_BENCHMARKS.md from benchmark rows
 make request-admission-demo  # Quick / Think / Deep Think admission feedback
 make lora-text-demo          # local LoRa text queue and handoff proof
 make data-sync-demo          # local interrupted data-tier bundle exchange proof
@@ -166,7 +178,15 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md) | Third-party build checklist and proof-packet validation path |
 | [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) | Numbers we recorded ourselves, and the conditions they were recorded under |
 | [`docs/AWS_BENCHMARK.md`](docs/AWS_BENCHMARK.md) | Disposable EC2 runbook for the clean CPU-only control benchmark |
+| [`scripts/validate_benchmark_capture.py`](scripts/validate_benchmark_capture.py) | WP2 validator for real probe plus benchmark JSONL captures |
+| [`scripts/target_benchmark_capture_plan.py`](scripts/target_benchmark_capture_plan.py) | WP2 per-target command plan for replacing constructed fixtures with measured rows |
+| [`scripts/mesh_hardware_capture_plan.py`](scripts/mesh_hardware_capture_plan.py) | WP4 field capture plans for the real LoRa and interrupted data-link runs |
+| [`scripts/validate_mesh_hardware_capture.py`](scripts/validate_mesh_hardware_capture.py) | WP4 validator for saved real-radio and interrupted-link evidence |
+| [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py) | WP1 Debian hub OS image build command and build-record writer |
+| [`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py) | WP1 signed USB update apply proof for local images |
 | [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py) | Local validator for signed WP1 OS update bundles |
+| [`scripts/simulate_slot_rollback.py`](scripts/simulate_slot_rollback.py) | WP1 A/B slot state machine and rollback decision simulation |
+| [`scripts/reproducibility_proof_capture_plan.py`](scripts/reproducibility_proof_capture_plan.py) | WP6 second-machine runbook for producing an independent proof packet |
 | [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py) | Local validator for WP6 reproducibility proof packets |
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
 | [`tools/enable_ai_content`](tools/enable_ai_content) | Content-pack indexing, local citation retrieval, and grounded answer requests |

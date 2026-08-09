@@ -10,8 +10,8 @@ deployment tiers**: a busy development Mac and a clean AWS CPU-only VM. Nothing 
 anything about a Tesla P40, an Instinct MI50, an RK3588 or a Raspberry Pi 5.
 
 The live WP2 target matrix is in [TARGET_BENCHMARKS.md](TARGET_BENCHMARKS.md) and can be
-regenerated with `python3 scripts/target_benchmark_table.py`. It includes the target rows even
-when the measurement is still missing, so the open hardware work is visible in one place.
+regenerated with `make target-benchmark-doc`. It includes the target rows even when the
+measurement is still missing, so the open hardware work is visible in one place.
 
 What it does establish is that the pipeline the whole project rests on — one quantised GGUF, a
 backend chosen automatically, an OpenAI-compatible endpoint served locally with no network —
@@ -299,11 +299,13 @@ python3 scripts/benchmark_endpoint.py 8081 --model qwen3-1.7b-q8_0 \
 ```
 
 For review before a model is running, `make benchmark-plan` prints the exact prompt cases and
-the selector decision that will be recorded. Real benchmark rows require the GGUF path and the
-exact server command so the JSONL includes the model file, SHA-256, command line, selector
-decision, probe result, machine state and timings. `scripts/measure_endpoint.py` remains as
-the by-hand transcript tool used for the rows already in this file; new WP2 rows should use
-the JSONL harness so every row is self-contained.
+the selector decision that will be recorded. For a real target capture, use
+`make target-benchmark-capture-plan TARGET=p40 MODEL_FILE=/path/model.gguf` to print the
+probe, benchmark, validation and table-refresh commands. Real benchmark rows require the GGUF
+path and the exact server command so the JSONL includes the model file, SHA-256, command line,
+selector decision, probe result, machine state and timings. `scripts/measure_endpoint.py`
+remains as the by-hand transcript tool used for the rows already in this file; new WP2 rows
+should use the JSONL harness so every row is self-contained.
 
 ## Still owed
 

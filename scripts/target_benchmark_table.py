@@ -58,6 +58,40 @@ TARGETS = (
 )
 
 
+def markdown_document(rows):
+    return """# Target Benchmark Table
+
+Status is generated from selector probes and benchmark JSONL:
+
+```
+python3 scripts/target_benchmark_table.py --document
+```
+
+Constructed fixtures describe what the selector would choose. They are not measurements.
+Only rows backed by `enable-ai/benchmark-row/1` JSONL count as measured, because those rows
+carry the model SHA-256, server command line, probe result, machine state and timings.
+
+{table}
+
+The x86 row is a clean CPU-only control on AWS `c6i.xlarge`, not donated target hardware.
+It stays in the table because it exercises the same harness and provides the first real
+CPU-only baseline. The P40, MI50, RK3588 and Pi 5 rows remain open until real machines replace
+their constructed fixtures and produce JSONL with the same benchmark cases.
+
+For a target-specific capture plan:
+
+```
+python3 scripts/target_benchmark_capture_plan.py p40 --model-file models/Qwen3-8B-Q4_K_M.gguf
+```
+
+To audit the remaining capture queue:
+
+```
+make target-benchmark-capture-status
+```
+""".format(table=markdown_table(rows))
+
+
 def _read_rows(path):
     if path is None:
         return []
@@ -195,12 +229,18 @@ def markdown_table(rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="emit the summary rows as JSON")
+    parser.add_argument("--document", action="store_true", help="emit the full Markdown document")
+    parser.add_argument("--write", help="write the full Markdown document to this path")
     args = parser.parse_args(argv)
 
     rows = table_rows()
-    if args.json:
+    if args.write:
+        Path(args.write).write_text(markdown_document(rows), encoding="utf-8")
+    elif args.json:
         json.dump(rows, sys.stdout, indent=2)
         sys.stdout.write("\n")
+    elif args.document:
+        print(markdown_document(rows))
     else:
         print(markdown_table(rows))
     return 0
