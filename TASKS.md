@@ -56,6 +56,11 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 - [x] WP3: Default text-to-speech decision: select a reviewed Piper voice and record a
       repeatable local benchmark.
 
+- [x] WP5: First concrete client device class install notes for Android/Termux
+      ([`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md)).
+- [x] WP5: Second concrete client device class install notes for Linux laptops
+      ([`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md)).
+
 ## Later
 
 - [x] WP1: Minimal Debian image plan with A/B rollback design

@@ -95,14 +95,23 @@ default so slow links can update one answer record incrementally, but it only re
 saved text rather than treating every token as a UI event. That is the e-ink-friendly part of
 this first shell: network churn and display churn are separated.
 
-## Next Device Step
+## Device Install Notes
 
-Wrap the same spool in three installable clients:
+The first concrete device class is a standard Android phone or Android e-ink reader running
+Termux. The install notes are in
+[`CLIENT_ANDROID_TERMUX.md`](CLIENT_ANDROID_TERMUX.md). They cover source-checkout setup,
+local offline queue verification, and hub sync over Wi-Fi.
 
-- an Android e-ink reader shell using the local filesystem spool,
+The second concrete device class is a Linux laptop or desktop. The install notes are in
+[`CLIENT_LINUX_LAPTOP.md`](CLIENT_LINUX_LAPTOP.md). They cover source-checkout setup,
+local offline queue verification, and hub sync by local name or numeric address.
+
+## Next Device Steps
+
+Wrap the same spool in the remaining installable client:
+
 - a jailbroken Kobo or Kindle launcher,
-- a phone or laptop browser/desktop wrapper.
 
-Each wrapper should use `enable-ai-client status` for low-refresh queue state, call
+The wrapper should use `enable-ai-client status` for low-refresh queue state, call
 `enable-ai-client sync` opportunistically when Wi-Fi is present, and show `partial_answer`
 when a stream fails after producing useful text.

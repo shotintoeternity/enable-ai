@@ -103,6 +103,10 @@ queued to local disk before hub contact, synced to an OpenAI-compatible chat-com
 endpoint, retried after failed sends, and partial streamed answers are kept when a link drops
 mid-response.
 
+[`CLIENT_ANDROID_TERMUX.md`](CLIENT_ANDROID_TERMUX.md) records the first concrete device
+install path: a standard Android phone or Android e-ink reader running Termux from a source
+checkout, with local queue verification and hub sync commands.
+
 No hardware is designed at this tier.
 
 **Done when:** the client works on at least three device classes — one Android e-ink reader,

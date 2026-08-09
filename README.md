@@ -74,7 +74,10 @@ The first WP5 client shell now exists as `enable-ai-client`, documented in
 [`docs/CLIENT.md`](docs/CLIENT.md). It queues prompts to local disk before contacting the hub,
 syncs them to an OpenAI-compatible `/v1/chat/completions` endpoint, retries failed sends, and
 keeps partial streamed answers when a link drops mid-response. It is a portable shell, not
-the final Android/e-ink/Kobo/Kindle app.
+the final Android/e-ink/Kobo/Kindle app. The first concrete device install notes are for
+Android phones and Android e-ink readers running Termux, in
+[`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md). The second are for Linux
+laptops and desktops, in [`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md).
 
 The first WP6 reproducibility path now exists as [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md)
 and `scripts/validate_reproducibility_proof.py`: a third-party builder checklist plus a
@@ -200,6 +203,8 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/SYNC.md`](docs/SYNC.md) | Store-and-forward sync design for intermittent hub links |
 | [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md) | Local LoRa text queue proof of concept |
 | [`docs/CLIENT.md`](docs/CLIENT.md) | Offline-first client shell and OpenAI-compatible hub sync |
+| [`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md) | Android/Termux client install notes |
+| [`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md) | Linux laptop client install notes |
 | [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md) | Quick / Think / Deep Think aliases, settings, and admission feedback |
 | [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md) | Third-party build checklist and proof-packet validation path |
 | [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) | Numbers we recorded ourselves, and the conditions they were recorded under |
