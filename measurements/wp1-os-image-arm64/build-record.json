@@ -1,0 +1,76 @@
+{
+  "architecture": "arm64",
+  "artifacts": {
+    "build_record": "enable-ai-hub-os-2026.08.09-arm64.build.json",
+    "command_log": "enable-ai-hub-os-2026.08.09-arm64.build.log",
+    "image": "enable-ai-hub-os-2026.08.09-arm64.img",
+    "image_sha256": "enable-ai-hub-os-2026.08.09-arm64.img.sha256"
+  },
+  "boot": {
+    "active_root_label": "root_a",
+    "firmware": "UEFI",
+    "grub_target": "arm64-efi"
+  },
+  "built_on": {
+    "machine": "aarch64",
+    "python": "3.10.12",
+    "system": "Linux"
+  },
+  "command_log": "enable-ai-hub-os-2026.08.09-arm64.build.log",
+  "debian_mirror": "https://deb.debian.org/debian",
+  "debian_release": "bookworm",
+  "image_sha256": "3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c",
+  "image_size_mib": 4096,
+  "partition_table": "gpt",
+  "partitions": [
+    {
+      "filesystem": "vfat",
+      "label": "EAIBOOT",
+      "name": "boot",
+      "size_mib": 128,
+      "start_mib": 1
+    },
+    {
+      "filesystem": "ext4",
+      "label": "root_a",
+      "name": "root_a",
+      "size_mib": 1536,
+      "start_mib": 129
+    },
+    {
+      "filesystem": "ext4",
+      "label": "root_b",
+      "name": "root_b",
+      "size_mib": 1536,
+      "start_mib": 1665
+    },
+    {
+      "filesystem": "ext4",
+      "label": "state",
+      "name": "state",
+      "size_mib": 256,
+      "start_mib": 3201
+    },
+    {
+      "filesystem": "ext4",
+      "label": "library",
+      "name": "library",
+      "size_mib": 512,
+      "start_mib": 3457
+    }
+  ],
+  "required_tools": [
+    "debootstrap",
+    "grub-mkstandalone",
+    "mkfs.ext4",
+    "mkfs.vfat",
+    "mcopy",
+    "mmd",
+    "parted",
+    "truncate",
+    "dd"
+  ],
+  "schema": "enable-ai/os-image-build/1",
+  "status": "built-not-boot-tested",
+  "version": "2026.08.09"
+}

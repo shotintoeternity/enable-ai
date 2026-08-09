@@ -164,9 +164,37 @@ client-shell-demo: venv
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_client.cli show \
 		--spool .demo/client-shell req-001
 
+os-image-plan:
+	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)
+	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
+	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)" --plan-only
+
+os-image-build:
+	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)
+	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
+	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)"
+
 update-bundle-validate: venv
 	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)
 	$(BIN)/python scripts/validate_update_bundle.py "$(BUNDLE)"
+
+usb-update-image-apply: venv
+	@test -n "$(IMAGE)" || (echo "IMAGE=/path/to/hub.img is required" >&2; exit 2)
+	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)
+	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
+	@test -n "$(LOG)" || (echo "LOG=/path/to/apply-log.json is required" >&2; exit 2)
+	cmd="$(BIN)/python scripts/apply_update_bundle_to_image.py --image $(IMAGE) --bundle $(BUNDLE) --architecture $(ARCH) --output-log $(LOG)"; \
+	if [ -n "$(PUBLIC_KEY)" ]; then cmd="$$cmd --public-key $(PUBLIC_KEY)"; fi; \
+	if [ -n "$(BUILD_RECORD)" ]; then cmd="$$cmd --build-record $(BUILD_RECORD)"; fi; \
+	if [ -n "$(SLOT_STATE)" ]; then cmd="$$cmd --slot-state-out $(SLOT_STATE)"; fi; \
+	if [ -n "$(APPLIED_AT)" ]; then cmd="$$cmd --applied-at $(APPLIED_AT)"; fi; \
+	$$cmd
+
+slot-rollback-simulate:
+	$(PYTHON) scripts/simulate_slot_rollback.py $(SCENARIO)
+
+reproducibility-proof-capture-plan:
+	$(PYTHON) scripts/reproducibility_proof_capture_plan.py
 
 reproducibility-proof-validate: venv
 	@test -n "$(PROOF)" || (echo "PROOF=/path/to/proof.json is required" >&2; exit 2)

@@ -1,0 +1,85 @@
+{
+  "applied_at": "2026-08-09T00:00:00Z",
+  "bundle": {
+    "architecture": "arm64",
+    "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+    "path": ".demo/wp1-usb-update-local-image/usb/enable-ai-update",
+    "root_artifact": "root.img",
+    "root_sha256": "7cdad08c59f78bdef50f97d6d01c98d0a0e1930808472084e089971356fd8790",
+    "root_size_bytes": 52,
+    "signatures_checked": true,
+    "version": "2026.08.09-local-proof"
+  },
+  "command": "python3 scripts/apply_update_bundle_to_image.py --image .demo/wp1-usb-update-local-image/hub.img --bundle .demo/wp1-usb-update-local-image/usb/enable-ai-update --architecture arm64 --output-log measurements/wp1-usb-update-local-image/apply-log.json --public-key .demo/wp1-usb-update-local-image/update-signing.pub --build-record .demo/wp1-usb-update-local-image/build-record.json --slot-state-out measurements/wp1-usb-update-local-image/slot-state.json --applied-at 2026-08-09T00:00:00Z",
+  "command_log": [
+    {
+      "architecture": "arm64",
+      "bundle": ".demo/wp1-usb-update-local-image/usb/enable-ai-update",
+      "signatures_checked": true,
+      "status": "passed",
+      "step": "validate-bundle"
+    },
+    {
+      "active_slot": "a",
+      "partition": "root_b",
+      "status": "passed",
+      "step": "select-inactive-slot",
+      "target_slot": "b"
+    },
+    {
+      "bytes_written": 52,
+      "offset_bytes": 2097152,
+      "path": "root.img",
+      "sha256": "7cdad08c59f78bdef50f97d6d01c98d0a0e1930808472084e089971356fd8790",
+      "status": "passed",
+      "step": "write-root-artifact"
+    },
+    {
+      "sidecar": "measurements/wp1-usb-update-local-image/slot-state.json",
+      "status": "passed",
+      "step": "stage-slot-state",
+      "written_to_image": false
+    }
+  ],
+  "host": {
+    "machine": "arm64",
+    "python": "3.14.6",
+    "system": "Darwin"
+  },
+  "image": {
+    "path": ".demo/wp1-usb-update-local-image/hub.img",
+    "sha256_after": "847be5433ab917b6ebe5ffb0478a1f39f166766c6afd85790dddc763a05eeeb8",
+    "sha256_before": "bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8",
+    "size_bytes": 4194304
+  },
+  "schema": "enable-ai/os-update-apply-log/1",
+  "slot_state_written_to_image": false,
+  "staged_slot_state": {
+    "active": "a",
+    "attempts_remaining": {
+      "a": 0,
+      "b": 2
+    },
+    "boot_candidate": "b",
+    "good": {
+      "a": true,
+      "b": false
+    },
+    "last_update": {
+      "applied_at": "2026-08-09T00:00:00Z",
+      "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+      "status": "installed",
+      "target_slot": "b",
+      "version": "2026.08.09-local-proof"
+    },
+    "schema": "enable-ai/os-slot-state/1"
+  },
+  "status": "installed-waiting-for-reboot",
+  "target": {
+    "active_slot": "a",
+    "offset_bytes": 2097152,
+    "partition": "root_b",
+    "slot_size_bytes": 1048576,
+    "target_slot": "b"
+  }
+}

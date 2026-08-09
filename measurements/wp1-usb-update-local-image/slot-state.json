@@ -1,0 +1,20 @@
+{
+  "active": "a",
+  "attempts_remaining": {
+    "a": 0,
+    "b": 2
+  },
+  "boot_candidate": "b",
+  "good": {
+    "a": true,
+    "b": false
+  },
+  "last_update": {
+    "applied_at": "2026-08-09T00:00:00Z",
+    "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+    "status": "installed",
+    "target_slot": "b",
+    "version": "2026.08.09-local-proof"
+  },
+  "schema": "enable-ai/os-slot-state/1"
+}

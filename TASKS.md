@@ -60,9 +60,23 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 
 - [x] WP1: Minimal Debian image plan with A/B rollback design
       ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md)).
+- [x] WP1: First ARM64 Debian image artifact from [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md),
+      built with [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)
+      and recorded in [`measurements/wp1-os-image-arm64/build-record.json`](measurements/wp1-os-image-arm64/build-record.json)
+      with command log [`measurements/wp1-os-image-arm64/build.log`](measurements/wp1-os-image-arm64/build.log).
 - [x] WP1: USB update package format and signature verification path
       ([`docs/UPDATE_BUNDLES.md`](docs/UPDATE_BUNDLES.md),
       [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py)).
+- [x] WP1: Apply a signed USB update bundle to a local image and record the command log
+      ([`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py),
+      `make usb-update-image-apply`,
+      `measurements/wp1-usb-update-local-image/apply-log.json`).
+- [x] WP1: Local A/B slot state machine and rollback simulation covering promotion, health
+      failure and exhausted boot attempts, with the staged state pinned byte-identical to the
+      state the USB installer writes
+      ([`scripts/simulate_slot_rollback.py`](scripts/simulate_slot_rollback.py),
+      `make slot-rollback-simulate`,
+      `measurements/wp1-ab-rollback-simulation/rollback-simulation.json`).
 - [x] WP5: User-selectable Quick / Think / Deep Think request modes with admission feedback.
 - [x] WP4: Store-and-forward sync design for intermittent links
       ([`docs/SYNC.md`](docs/SYNC.md)).

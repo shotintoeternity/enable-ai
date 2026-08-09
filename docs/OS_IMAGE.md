@@ -1,6 +1,8 @@
 # Hub OS Image Plan
 
-Status as of 7 August 2026: implementation plan. No flashable image has been built yet.
+Status as of 9 August 2026: implementation plan, first ARM64 image artifact,
+a local signed USB update apply proof, and a local A/B slot state-machine rollback simulation.
+The image has been built locally and checksum-verified, but it has not yet been boot-tested.
 
 This is the first WP1 artifact: the minimal Debian image shape and the A/B rollback design
 that future image-building scripts must implement. The plan is intentionally conservative:
@@ -157,12 +159,61 @@ Everything else is opt-in through content packs or deployment configuration.
 
 ## Build Artifacts
 
-Future WP1 build scripts must produce these files for each architecture:
+[`scripts/build_os_image_artifact.py`](../scripts/build_os_image_artifact.py) is the first
+concrete build command. It builds the real image only on a Linux builder with the required
+Debian image tools available; on other machines it can still print the exact plan without
+claiming an artifact was produced:
+
+```text
+make os-image-plan VERSION=2026.08.09 ARCH=arm64
+```
+
+A real build runs:
+
+```text
+sudo python3 scripts/build_os_image_artifact.py \
+  --version 2026.08.09 \
+  --architecture arm64 \
+  --output-dir dist \
+  --work-dir .build/os-image-arm64
+```
+
+The script follows the partition layout above, debootstraps Debian `bookworm`, installs a
+Debian kernel and initramfs, writes a UEFI GRUB boot artifact that starts `root_a` read-only,
+creates empty `root_b`, `state`, and `library` partitions, and publishes a build record with
+the command log and image SHA-256.
+
+The first local artifact was built on 9 August 2026 for ARM64 through a Docker-hosted Linux
+builder. The image itself is local build output and is not committed to git, but the build
+record and command log are committed as
+[`measurements/wp1-os-image-arm64/build-record.json`](../measurements/wp1-os-image-arm64/build-record.json)
+and [`measurements/wp1-os-image-arm64/build.log`](../measurements/wp1-os-image-arm64/build.log):
+
+```text
+dist/enable-ai-hub-os-2026.08.09-arm64.img
+dist/enable-ai-hub-os-2026.08.09-arm64.img.sha256
+dist/enable-ai-hub-os-2026.08.09-arm64.build.json
+dist/enable-ai-hub-os-2026.08.09-arm64.build.log
+```
+
+The SHA-256 recorded in `dist/enable-ai-hub-os-2026.08.09-arm64.img.sha256` is:
+
+```text
+3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c
+```
+
+`shasum -a 256 -c` passed, and `parted` reported the expected GPT layout with `boot`,
+`root_a`, `root_b`, `state`, and `library` partitions. The build record status remains
+`built-not-boot-tested` until the image has started in a VM or on ARM hardware.
+
+WP1 build scripts must produce these files for each architecture:
 
 ```text
 dist/
   enable-ai-hub-os-<version>-<arch>.img
   enable-ai-hub-os-<version>-<arch>.img.sha256
+  enable-ai-hub-os-<version>-<arch>.build.json
+  enable-ai-hub-os-<version>-<arch>.build.log
   enable-ai-hub-os-<version>-<arch>.img.sig
   enable-ai-hub-update-<version>-<arch>.tar
   enable-ai-hub-update-<version>-<arch>.tar.sha256
@@ -170,7 +221,87 @@ dist/
 ```
 
 The full disk image is for initial flashing. The update bundle is for A/B updates and USB
-delivery. Both are signed and both publish hashes.
+delivery. Both publish hashes; release images and bundles must also be signed.
+
+## Local USB Update Apply Proof
+
+[`scripts/apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py)
+implements the first install-stage proof for the USB path. It uses
+[`scripts/validate_update_bundle.py`](../scripts/validate_update_bundle.py) first, optionally
+verifies detached OpenSSL signatures, writes `root.img` into the inactive root slot of a
+local disk image, and records the candidate slot state that the bootloader/userspace handoff
+must persist on a real hub.
+
+The proof command shape is:
+
+```text
+make usb-update-image-apply \
+  IMAGE=.demo/wp1-usb-update-local-image/hub.img \
+  BUNDLE=.demo/wp1-usb-update-local-image/usb/enable-ai-update \
+  ARCH=arm64 \
+  PUBLIC_KEY=.demo/wp1-usb-update-local-image/update-signing.pub \
+  BUILD_RECORD=.demo/wp1-usb-update-local-image/build-record.json \
+  LOG=measurements/wp1-usb-update-local-image/apply-log.json \
+  SLOT_STATE=measurements/wp1-usb-update-local-image/slot-state.json \
+  APPLIED_AT=2026-08-09T00:00:00Z
+```
+
+The recorded proof is
+[`measurements/wp1-usb-update-local-image/apply-log.json`](../measurements/wp1-usb-update-local-image/apply-log.json).
+It shows the signed bundle was validated before any image write, the root artifact was copied
+to `root_b`, and slot B was staged with two boot attempts. On this macOS development machine
+the ext4 `state` partition is not edited in-place; the staged state is recorded as
+[`measurements/wp1-usb-update-local-image/slot-state.json`](../measurements/wp1-usb-update-local-image/slot-state.json)
+until the updater is run inside a Linux VM or on hub hardware.
+
+## Local A/B Rollback Simulation
+
+[`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py) is the first
+executable form of the boot flow above. Until this slice it existed only as the prose in this
+document: nothing in the repository read a slot state record, decremented a boot attempt, or
+chose a rollback target.
+
+```text
+make slot-rollback-simulate
+make slot-rollback-simulate SCENARIO=health-failure
+```
+
+The simulator stages a candidate into the inactive slot, charges a boot attempt before each
+boot rather than after it, applies the first health-check result, and then either promotes the
+candidate or returns to the previous good slot. It refuses transitions the design forbids:
+
+- Staging a candidate into the slot that is currently active.
+- Selecting a slot that is neither marked good nor the current boot candidate.
+- Marking the last known-good slot bad, which would leave the hub with nothing to boot.
+- Treating a failed health check on the active slot as a rollback when there is no candidate
+  to roll back from.
+- Slot state with a negative attempt counter, a missing slot entry, or an active slot that is
+  not marked good.
+
+The state it stages is asserted in the test suite to be byte-identical to the state
+[`scripts/apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py) writes
+after a real bundle install, so the two write paths cannot drift apart. The simulator also
+loads the recorded installer sidecar
+[`measurements/wp1-usb-update-local-image/slot-state.json`](../measurements/wp1-usb-update-local-image/slot-state.json)
+as a starting state.
+
+The three recorded transcripts are
+[`measurements/wp1-ab-rollback-simulation/rollback-simulation.json`](../measurements/wp1-ab-rollback-simulation/rollback-simulation.json)
+and their rendered form
+[`measurements/wp1-ab-rollback-simulation/rollback-simulation.md`](../measurements/wp1-ab-rollback-simulation/rollback-simulation.md):
+
+| Scenario | Boots | Result |
+|---|---|---|
+| `healthy-update` | candidate passes its health check | slot B promoted to active, slot A stays good |
+| `health-failure` | candidate boots, health check fails | slot B marked bad, slot A stays active |
+| `boot-failure` | candidate never reaches the health check twice | attempts reach zero, slot A stays active |
+
+This is a state-machine transcript, not a boot test. It proves the rollback decision logic and
+nothing about a kernel. The bootloader half is still missing from the build script, which
+writes a single static `root_a` GRUB entry with no `root_b` menu entry, no `grubenv` candidate
+selection, and no attempt-counter decrement, and the shipped
+`enable-ai-firstboot-health` script still only writes a timestamp instead of reading and
+updating slot state. Both remain open WP1 work.
 
 ## Verification Plan
 

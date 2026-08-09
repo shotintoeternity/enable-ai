@@ -79,7 +79,24 @@ the final Android/e-ink/Kobo/Kindle app.
 The first WP6 reproducibility path now exists as [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md)
 and `scripts/validate_reproducibility_proof.py`: a third-party builder checklist plus a
 machine-checkable proof packet for source commits, command logs, artifact hashes, hub smoke
-tests and upstream status. It is the evidence format, not a completed independent build.
+tests and upstream status. `scripts/reproducibility_proof_capture_plan.py` prints the
+second-machine runbook and evidence paths for producing that packet. It is the evidence
+format and capture plan, not a completed independent build.
+
+WP1 now has a concrete image build command in
+[`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py). The first ARM64
+Debian/UEFI/A-B disk image artifact was built locally as
+`dist/enable-ai-hub-os-2026.08.09-arm64.img` with SHA-256
+`3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c`. The image is ignored
+build output, but the build record and command log are committed in
+[`measurements/wp1-os-image-arm64/`](measurements/wp1-os-image-arm64/). It is not boot-tested
+yet. The first signed USB update install-stage proof is recorded in
+[`measurements/wp1-usb-update-local-image/apply-log.json`](measurements/wp1-usb-update-local-image/apply-log.json).
+`scripts/simulate_slot_rollback.py` makes the A/B boot flow executable — staging a candidate,
+charging a boot attempt before each boot, promoting a healthy candidate, and returning to the
+previous good slot when the candidate fails its health check or never reaches it — with
+transcripts in [`measurements/wp1-ab-rollback-simulation/`](measurements/wp1-ab-rollback-simulation/).
+That is the rollback decision logic, not a booted image.
 
 Four things the code has already changed in this specification, all by contradicting it:
 

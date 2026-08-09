@@ -16,7 +16,13 @@ with published signatures.
 
 **Partly done.** [`OS_IMAGE.md`](OS_IMAGE.md) records the first implementation-level plan:
 partition layout, immutable root slots, slot state, boot health checks, rollback triggers, and
-the USB update handoff. No image has been built yet.
+the USB update handoff. `scripts/build_os_image_artifact.py` has produced the first local
+ARM64 Debian UEFI disk image artifact, checksum and GPT layout verified.
+`scripts/apply_update_bundle_to_image.py` has applied a signed USB update bundle to a local
+image fixture and recorded the install command log. `scripts/simulate_slot_rollback.py` turns
+the A/B boot flow into executable logic and records transcripts for promotion, health failure
+and exhausted boot attempts, which is the decision layer rather than the boot layer. The image
+has not been boot-tested yet.
 
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.

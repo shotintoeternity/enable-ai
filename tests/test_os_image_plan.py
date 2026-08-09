@@ -10,7 +10,8 @@ TASKS = ROOT / "TASKS.md"
 def test_os_image_plan_records_ab_rollback_design():
     plan = PLAN.read_text(encoding="utf-8")
 
-    assert "Status as of 7 August 2026: implementation plan" in plan
+    assert "Status as of 9 August 2026: implementation plan, first ARM64 image artifact" in plan
+    assert "signed USB update apply proof" in plan
     assert "| `root_a`" in plan
     assert "| `root_b`" in plan
     assert "boot_candidate" in plan

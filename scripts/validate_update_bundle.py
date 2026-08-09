@@ -30,11 +30,17 @@ class DirectoryBundle:
     def __init__(self, root):
         self.root = Path(root)
 
+    def open(self, path):
+        return (self.root / path).open("rb")
+
     def read_bytes(self, path):
         return (self.root / path).read_bytes()
 
     def exists(self, path):
         return (self.root / path).is_file()
+
+    def size(self, path):
+        return (self.root / path).stat().st_size
 
     def materialize(self, paths):
         return None
@@ -58,8 +64,21 @@ class TarBundle:
             raise FileNotFoundError(path)
         return extracted.read()
 
+    def open(self, path):
+        if path not in self.members:
+            raise FileNotFoundError(path)
+        extracted = self.tar.extractfile(self.members[path])
+        if extracted is None:
+            raise FileNotFoundError(path)
+        return extracted
+
     def exists(self, path):
         return path in self.members
+
+    def size(self, path):
+        if path not in self.members:
+            raise FileNotFoundError(path)
+        return self.members[path].size
 
     def materialize(self, paths):
         tempdir = tempfile.TemporaryDirectory()
