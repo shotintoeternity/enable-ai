@@ -17,18 +17,24 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 - [x] WP3: Minimal local index over one ZIM or ebook fixture.
 - [x] WP3: Retrieval response path that returns citations a reader can open.
 - [x] WP3: Grounded answer request path over retrieved local citations.
-- [ ] WP3: Harden retrieval with stopword filtering, overlapping chunks and a second fixture.
-- [ ] WP3: Add no-source-found response path that refuses model generation.
-- [ ] WP3: Default text-to-speech decision: resolve Piper licence restriction or benchmark
-      Kokoro-82M as the replacement.
+- [x] WP3: Harden retrieval with stopword filtering, overlapping chunks and a second fixture.
+- [x] WP3: Add no-source-found response path that refuses model generation.
+- [x] WP3: Default text-to-speech decision: select a reviewed Piper voice and record a
+      repeatable local benchmark.
 
 ## Later
 
-- [ ] WP1: Minimal Debian image plan with A/B rollback design.
-- [ ] WP1: USB update package format and signature verification path.
-- [ ] WP5: User-selectable Quick / Think / Deep Think request modes with admission feedback.
-- [ ] WP4: Store-and-forward sync design for intermittent links.
-- [ ] WP4: LoRa text-tier proof of concept.
+- [x] WP1: Minimal Debian image plan with A/B rollback design
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md)).
+- [x] WP1: USB update package format and signature verification path
+      ([`docs/UPDATE_BUNDLES.md`](docs/UPDATE_BUNDLES.md),
+      [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py)).
+- [x] WP5: User-selectable Quick / Think / Deep Think request modes with admission feedback.
+- [x] WP4: Store-and-forward sync design for intermittent links
+      ([`docs/SYNC.md`](docs/SYNC.md)).
+- [x] WP4: LoRa text-tier proof of concept
+      ([`docs/LORA_TEXT.md`](docs/LORA_TEXT.md),
+      `enable-ai-mesh lora-enqueue`, `make lora-text-demo`).
 - [ ] WP5: Offline-first client shell against the OpenAI-compatible hub endpoint.
 - [ ] WP6: Third-party build checklist and reproducibility proof.
 

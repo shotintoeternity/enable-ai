@@ -31,6 +31,9 @@ workaround for one.
 
 Images are signed, and signatures are published alongside them.
 
+The first implementation-level plan is [`OS_IMAGE.md`](OS_IMAGE.md): partition layout, slot
+state, boot health checks, rollback triggers, and the USB update handoff.
+
 ### Inference runtime
 
 [llama.cpp](https://github.com/ggml-org/llama.cpp) is the primary runtime, with Vulkan, ROCm,
@@ -62,7 +65,7 @@ it excluded.
 | Qwen3 4B / 8B | Primary tutor and assistant, strong multilingual coverage | Apache-2.0 |
 | Qwen3 1.7B | Lowest memory footprint tier | Apache-2.0 |
 | Whisper small / base, via whisper.cpp | Speech to text — matters enormously for low-literacy users | MIT, code and weights |
-| Text to speech | Runs on CPU. **No licence-clean default yet** — Piper's engine relicensed to GPL-3.0 and carries a research-only restriction; Kokoro-82M is the Apache-2.0 candidate. Resolved in WP3. | unsettled |
+| Piper with `en_US-ljspeech-medium` | Text to speech. Voice-specific default: first CPU benchmark is faster than real time, and additional Piper voices require per-voice licence review before they enter the default image. | GPL-3.0 runtime, MIT voice repository, public-domain source dataset per voice model card |
 
 Gemma 3n was the low-memory tier until 6 August 2026 and is no longer a default: it is open
 weights under Google's own terms, not an open source licence, and it cannot be handed to a
@@ -91,6 +94,10 @@ OpenAI-compatible clients get the same choice through model aliases that map to 
 with different request settings, for example `qwen3-4b-quick` and `qwen3-4b-think`. The hub
 may also accept Qwen's `/think` and `/no_think` prompt controls, but aliases are the stable
 API because they let the runtime apply admission and queueing policy before generation starts.
+
+The first implementation slice is [`REQUEST_MODES.md`](REQUEST_MODES.md) and
+`enable-ai-runtime admit`: a deterministic admission decision over the boot-time selection,
+current available memory, queue pressure and the requested mode.
 
 Thinking requests are more expensive work, not a different model. The serving layer should
 therefore expose their expected wait honestly, deprioritise them under load, and reject or
@@ -155,7 +162,9 @@ Two tiers, bridged behind one messaging model:
 
 Store-and-forward, delay-tolerant routing sits on top, so messages and content survive
 intermittent links and hop between hubs as devices move. Content and model updates propagate
-hub-to-hub opportunistically: a single connected hub eventually updates a whole valley.
+hub-to-hub opportunistically: a single connected hub eventually updates a whole valley. The
+first WP4 design is [`SYNC.md`](SYNC.md): bundle manifests, content-addressed blocks,
+resumable peer exchange, a local filesystem spool, and a LoRa text queue.
 
 ## Privacy
 

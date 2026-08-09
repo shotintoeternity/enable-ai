@@ -1,0 +1,135 @@
+{
+  "machine_state": {
+    "load_1": 4.9,
+    "load_15": 30.97,
+    "load_5": 17.76,
+    "low_power_mode": "1",
+    "os": "darwin",
+    "power_source": "battery",
+    "process_count": null,
+    "swap_used_bytes": 6856313405
+  },
+  "model": {
+    "config_file": {
+      "file": "en_US-ljspeech-medium.onnx.json",
+      "path": "measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx.json",
+      "sha256": "141d612cc0a95ed7efc1ca936b845c2364967f2e9217c5dbfcf69fc4d6c65860",
+      "size_bytes": 4972
+    },
+    "model_card": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD",
+    "model_file": {
+      "file": "en_US-ljspeech-medium.onnx",
+      "path": "measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx",
+      "sha256": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22",
+      "size_bytes": 63531379
+    },
+    "name": "en_US-ljspeech-medium",
+    "source": "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium"
+  },
+  "notes": "Development Mac local CPU/ONNX run; Piper voice artifacts downloaded from rhasspy/piper-voices main on 2026-08-07.",
+  "probe": {
+    "accelerators": [],
+    "cpu": {
+      "cores": 10,
+      "flags": [
+        "neon",
+        "i8mm",
+        "dotprod"
+      ],
+      "model": "Apple M4"
+    },
+    "host": {
+      "arch": "arm64",
+      "kernel": "25.2.0",
+      "model": "Mac16,12",
+      "os": "darwin"
+    },
+    "libraries": {
+      "libcuda": false,
+      "librocm": false,
+      "libvulkan": false,
+      "metal": true
+    },
+    "memory": {
+      "available_bytes": 0,
+      "total_bytes": 25769803776
+    },
+    "npu": null,
+    "rocm": {
+      "targets": [],
+      "version": null
+    },
+    "schema": "enable-ai/probe/1"
+  },
+  "python": {
+    "implementation": "CPython",
+    "version": "3.14.6"
+  },
+  "recorded_at": "2026-08-07T22:15:19.247003+00:00",
+  "request": {
+    "measured_runs": 3,
+    "text": "The hub can read local answers aloud without an internet connection. This benchmark checks whether the default voice is fast enough for ordinary tutoring.",
+    "text_chars": 154,
+    "warmup_runs": 1
+  },
+  "runs": [
+    {
+      "audio_seconds": 8.684263,
+      "audio_seconds_per_wall_second": 3.978505,
+      "chars_per_wall_second": 70.551721,
+      "real_time_factor": 0.251351,
+      "run": 1,
+      "sample_rate": 22050,
+      "samples": 191488,
+      "wall_seconds": 2.182796
+    },
+    {
+      "audio_seconds": 8.602993,
+      "audio_seconds_per_wall_second": 3.9647,
+      "chars_per_wall_second": 70.971086,
+      "real_time_factor": 0.252226,
+      "run": 2,
+      "sample_rate": 22050,
+      "samples": 189696,
+      "wall_seconds": 2.169898
+    },
+    {
+      "audio_seconds": 8.475283,
+      "audio_seconds_per_wall_second": 3.20198,
+      "chars_per_wall_second": 58.181533,
+      "real_time_factor": 0.312307,
+      "run": 3,
+      "sample_rate": 22050,
+      "samples": 186880,
+      "wall_seconds": 2.646888
+    }
+  ],
+  "runtime": {
+    "command_line": "scripts/benchmark_piper_onnx.py --model-file measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx --config-file measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx.json --output measurements/piper-en-us-ljspeech-medium/piper-en-us-ljspeech-medium-dev-mac-onnx.json --notes Development Mac local CPU/ONNX run; Piper voice artifacts downloaded from rhasspy/piper-voices main on 2026-08-07.",
+    "name": "piper",
+    "package_versions": {
+      "onnxruntime": "1.28.0",
+      "piper-tts": "1.6.0"
+    }
+  },
+  "schema": "enable-ai/tts-benchmark/1",
+  "summary": {
+    "average_audio_seconds_per_wall_second": 3.715062,
+    "average_real_time_factor": 0.271961,
+    "passes_real_time": true
+  },
+  "voice": {
+    "language": {
+      "code": "en_US",
+      "country_english": "United States",
+      "family": "en",
+      "name_english": "English",
+      "name_native": "English",
+      "region": "US"
+    },
+    "name": "en_US-ljspeech-medium",
+    "phoneme_type": "espeak",
+    "quality": "medium",
+    "sample_rate": 22050
+  }
+}

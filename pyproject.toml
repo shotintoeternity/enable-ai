@@ -17,9 +17,12 @@ dependencies = []
 [project.scripts]
 enable-ai-detect = "enable_ai_detect.cli:main"
 enable-ai-content = "enable_ai_content.cli:main"
+enable-ai-runtime = "enable_ai_runtime.cli:main"
+enable-ai-mesh = "enable_ai_mesh.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+tts = ["piper-tts>=1.6"]
 
 [tool.setuptools.packages.find]
 where = ["tools"]

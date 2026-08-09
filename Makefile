@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-table content-demo aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-table content-demo request-admission-demo lora-text-demo update-bundle-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -13,6 +13,10 @@ help:
 	@echo "make benchmark-plan - print the benchmark cases without contacting a model"
 	@echo "make target-benchmark-table - print the WP2 target benchmark table"
 	@echo "make content-demo - build and query the demo content-pack index"
+	@echo "make request-admission-demo - show Quick / Think / Deep Think admission decisions"
+	@echo "make lora-text-demo - queue, hand off and receive one LoRa text message locally"
+	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
+	@echo "make tts-benchmark - run Piper ONNX TTS benchmark if artifacts are present"
 	@echo "make aws-benchmark-instances - list disposable AWS benchmark VMs"
 	@echo "make clean   - remove the venv and caches"
 
@@ -56,6 +60,43 @@ content-demo: venv
 		"fever headache rash"
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli answer examples/content-packs/demo-public-domain/index.json \
 		"what should I ask a fever patient?" --model qwen3-4b-quick --limit 1
+
+request-admission-demo: venv
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_runtime.cli admit --from tests/fixtures/hub_b_p40.json \
+		--mode quick --available-gib 24
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_runtime.cli admit --from tests/fixtures/hub_b_p40.json \
+		--mode deep-think --available-gib 24 --queued-cost 3
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_runtime.cli admit --from tests/fixtures/hub_a_pi5.json \
+		--mode quick --available-gib 1
+
+lora-text-demo: venv
+	rm -rf .demo/lora-text
+	mkdir -p .demo/lora-text
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-enqueue \
+		--spool .demo/lora-text/hub-a --from hub-a --to client-1 \
+		--message-id hub-a-000001 --created-at 2026-08-08T00:00:00Z \
+		--body "Bring workbook 2 tomorrow"
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-status \
+		--spool .demo/lora-text/hub-a --now 2026-08-08T00:00:30Z
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-handoff \
+		--spool .demo/lora-text/hub-a --radio-out .demo/lora-text/radio.jsonl \
+		--radio-id jsonl-radio --now 2026-08-08T00:01:00Z
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-receive \
+		--spool .demo/lora-text/client-1 --radio-in .demo/lora-text/radio.jsonl \
+		--received-at 2026-08-08T00:02:00Z
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-status \
+		--spool .demo/lora-text/client-1 --now 2026-08-08T00:02:30Z
+
+update-bundle-validate: venv
+	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)
+	$(BIN)/python scripts/validate_update_bundle.py "$(BUNDLE)"
+
+tts-benchmark: venv
+	$(BIN)/pip install --quiet -e '.[tts]'
+	$(BIN)/python scripts/benchmark_piper_onnx.py \
+		--model-file measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx \
+		--config-file measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx.json \
+		--output measurements/piper-en-us-ljspeech-medium/piper-en-us-ljspeech-medium-dev-mac-onnx.json
 
 aws-benchmark-instances:
 	scripts/aws_cpu_benchmark_instance.sh list

@@ -20,9 +20,11 @@ reports what it chose *and why it rejected everything else*, which is the part t
 when a hub makes the wrong choice somewhere nobody can reach it.
 
 ```
-make test      # 68 tests, no dependencies beyond pytest
-make detect    # what this machine would run
-make matrix    # what every machine in the supported matrix would run
+make test                    # 105 tests, no dependencies beyond pytest
+make detect                  # what this machine would run
+make matrix                  # what every machine in the supported matrix would run
+make request-admission-demo  # Quick / Think / Deep Think admission feedback
+make lora-text-demo          # local LoRa text queue and handoff proof
 ```
 
 On 6 August the model it selects was served for the first time: `llama-server` on Metal, one
@@ -31,6 +33,18 @@ clean x86_64 CPU-only control run. The detector's choice and the runtime's own b
 agreed in both cases. Every number and every caveat is in
 [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) — including that the machine was busy enough to
 change the answer by 2×, which is a finding rather than an apology.
+
+The first WP5 runtime/client contract now exists as `enable-ai-runtime admit`: it takes the
+selected backend/model tier plus current memory and queue state, then returns whether a Quick,
+Think or Deep Think request is admitted, downgraded, or rejected before generation starts.
+The policy and demo command are in [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md).
+
+The first WP4 mesh/sync contract now exists as [`docs/SYNC.md`](docs/SYNC.md): content and
+update bundles are split into hashed blocks, kept in a filesystem spool, resumed by requesting
+only missing blocks, and kept separate from the LoRa text-message queue. The first local LoRa
+text-tier proof is `enable-ai-mesh`, documented in [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md);
+it queues short text while offline and marks it sent only after an explicit radio handoff.
+No data-tier mesh prototype has been built yet, and no LoRa message has crossed real hardware.
 
 Four things the code has already changed in this specification, all by contradicting it:
 
@@ -123,15 +137,24 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | Path | Contents |
 |---|---|
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design: hubs, runtime, library, retrieval, mesh, updates |
+| [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md) | Minimal Debian image plan, A/B slot state, rollback, and USB update flow |
+| [`docs/UPDATE_BUNDLES.md`](docs/UPDATE_BUNDLES.md) | OS update bundle manifest, USB layout, and signature validation path |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
+| [`docs/TTS.md`](docs/TTS.md) | Default Piper voice decision, per-voice licence check and benchmark |
 | [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) | Content-pack manifest format and required upstream licence records |
 | [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) | Minimal local index and openable citation response path |
+| [`docs/SYNC.md`](docs/SYNC.md) | Store-and-forward sync design for intermittent hub links |
+| [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md) | Local LoRa text queue proof of concept |
+| [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md) | Quick / Think / Deep Think aliases, settings, and admission feedback |
 | [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) | Numbers we recorded ourselves, and the conditions they were recorded under |
 | [`docs/AWS_BENCHMARK.md`](docs/AWS_BENCHMARK.md) | Disposable EC2 runbook for the clean CPU-only control benchmark |
+| [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py) | Local validator for signed WP1 OS update bundles |
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |
-| [`tools/enable_ai_content`](tools/enable_ai_content) | Content-pack indexing and local citation retrieval |
+| [`tools/enable_ai_content`](tools/enable_ai_content) | Content-pack indexing, local citation retrieval, and grounded answer requests |
+| [`tools/enable_ai_runtime`](tools/enable_ai_runtime) | Runtime request-mode admission and user-facing downgrade/reject decisions |
+| [`tools/enable_ai_mesh`](tools/enable_ai_mesh) | Local LoRa text-tier queue and radio handoff proof |
 | [`tests/fixtures`](tests/fixtures) | One probe result per supported machine, and what each selects |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to help, and what would help most right now |
 
@@ -144,7 +167,9 @@ licences, recorded per content pack.
 "Open source end to end" is a claim, so [`docs/LICENSING.md`](docs/LICENSING.md) checks it
 per component: the test a component must pass to enter the default image, what each one is
 licensed under, and what that test excluded. It excluded two models we had listed, and it
-found that our text-to-speech engine had relicensed underneath us.
+found that our text-to-speech engine had relicensed underneath us. [`docs/TTS.md`](docs/TTS.md)
+records the corrected decision: Piper is the runtime, but only the reviewed
+`en_US-ljspeech-medium` voice enters the default image.
 
 ## Built on
 

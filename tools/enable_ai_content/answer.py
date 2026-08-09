@@ -6,14 +6,14 @@ import json
 import time
 import urllib.request
 
+from enable_ai_runtime.admission import MODE_PROFILES, request_settings_for_mode
+
 from . import GROUNDED_ANSWER_SCHEMA
 from .index import retrieval_response
 
-MODE_DEFAULTS = {
-    "quick": {"max_tokens": 512, "thinking": False},
-    "think": {"max_tokens": 1024, "thinking": True},
-    "deep-think": {"max_tokens": 2048, "thinking": True},
-}
+NO_SOURCE_FOUND_MESSAGE = (
+    "The local library does not contain enough information to answer that question."
+)
 
 
 def _context_block(retrieval):
@@ -28,10 +28,10 @@ def _context_block(retrieval):
 
 
 def request_body(query, retrieval, model, mode="quick", max_tokens=None):
-    if mode not in MODE_DEFAULTS:
+    if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")
 
-    defaults = MODE_DEFAULTS[mode]
+    settings = request_settings_for_mode(mode)
     body = {
         "model": model,
         "messages": [
@@ -52,12 +52,12 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None):
                 ),
             },
         ],
-        "max_tokens": max_tokens or defaults["max_tokens"],
+        "max_tokens": max_tokens or settings["max_tokens"],
         "temperature": 0.2,
         "stream": False,
     }
-    if not defaults["thinking"]:
-        body["chat_template_kwargs"] = {"enable_thinking": False}
+    if "chat_template_kwargs" in settings:
+        body["chat_template_kwargs"] = settings["chat_template_kwargs"]
     return body
 
 
@@ -89,13 +89,29 @@ def grounded_answer(
     max_tokens=None,
 ):
     retrieval = retrieval_response(index, query, limit=limit)
-    body = request_body(query, retrieval, model, mode=mode, max_tokens=max_tokens)
     citations = [hit["citation"] for hit in retrieval["hits"]]
+    if not citations:
+        return {
+            "schema": GROUNDED_ANSWER_SCHEMA,
+            "query": query,
+            "mode": mode,
+            "model": model,
+            "status": "no_source_found",
+            "retrieval": retrieval,
+            "citations": [],
+            "request": None,
+            "answer": NO_SOURCE_FOUND_MESSAGE,
+            "model_response": None,
+            "wall_seconds": None,
+        }
+
+    body = request_body(query, retrieval, model, mode=mode, max_tokens=max_tokens)
     result = {
         "schema": GROUNDED_ANSWER_SCHEMA,
         "query": query,
         "mode": mode,
         "model": model,
+        "status": "ready",
         "retrieval": retrieval,
         "citations": citations,
         "request": body,

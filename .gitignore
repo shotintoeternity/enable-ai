@@ -24,6 +24,7 @@ dist/
 # Model weights and content archives — never commit these, they are distributed
 # by torrent and direct download, not through git.
 *.gguf
+*.onnx
 *.zim
 *.bin
 

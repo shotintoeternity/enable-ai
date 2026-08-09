@@ -18,6 +18,52 @@ from . import CONTENT_INDEX_SCHEMA, RETRIEVAL_RESPONSE_SCHEMA
 
 TOKEN = re.compile(r"[a-z0-9]+")
 TEXT_MEDIA_TYPES = {"text/markdown", "text/plain"}
+CHUNK_TOKEN_LIMIT = 120
+CHUNK_TOKEN_OVERLAP = 30
+STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "can",
+    "does",
+    "for",
+    "from",
+    "has",
+    "have",
+    "how",
+    "if",
+    "in",
+    "is",
+    "it",
+    "many",
+    "more",
+    "not",
+    "of",
+    "on",
+    "or",
+    "should",
+    "so",
+    "that",
+    "the",
+    "there",
+    "this",
+    "to",
+    "was",
+    "were",
+    "what",
+    "when",
+    "where",
+    "whether",
+    "which",
+    "who",
+    "why",
+    "with",
+}
 
 
 class ContentPackError(ValueError):
@@ -47,6 +93,59 @@ def tokens(text):
     return TOKEN.findall(text.lower())
 
 
+def index_tokens(text):
+    return [
+        term
+        for term in tokens(text)
+        if term not in STOPWORDS and (len(term) > 1 or term.isdigit())
+    ]
+
+
+def _token_count(text):
+    return len(tokens(text))
+
+
+def _line_windows(section_lines, max_tokens, overlap_tokens):
+    total = sum(_token_count(line) for _, line in section_lines)
+    if total <= max_tokens:
+        yield section_lines
+        return
+
+    line_counts = [_token_count(line) for _, line in section_lines]
+    start = 0
+    while start < len(section_lines):
+        end = start
+        window_tokens = 0
+        while end < len(section_lines) and (
+            window_tokens == 0 or window_tokens + line_counts[end] <= max_tokens
+        ):
+            window_tokens += line_counts[end]
+            end += 1
+
+        yield section_lines[start:end]
+
+        if end >= len(section_lines):
+            break
+
+        overlap = 0
+        next_start = end
+        while next_start > start and overlap < overlap_tokens:
+            next_start -= 1
+            overlap += line_counts[next_start]
+
+        start = end if next_start == start else next_start
+
+
+def _trim_window(window):
+    start = 0
+    end = len(window)
+    while start < end and not window[start][1].strip():
+        start += 1
+    while end > start and not window[end - 1][1].strip():
+        end -= 1
+    return window[start:end]
+
+
 def _section_chunks(lines):
     starts = [i for i, line in enumerate(lines) if line.startswith("#")]
     if not starts:
@@ -57,9 +156,17 @@ def _section_chunks(lines):
         while end > start and not lines[end].strip():
             end -= 1
         title = lines[start].lstrip("#").strip() or "Untitled"
-        text = "\n".join(line.rstrip() for line in lines[start : end + 1]).strip()
-        if text:
-            yield title, start + 1, end + 1, text
+        section_lines = [
+            (line_number, lines[line_number - 1])
+            for line_number in range(start + 1, end + 2)
+        ]
+        for window_number, window in enumerate(
+            _line_windows(section_lines, CHUNK_TOKEN_LIMIT, CHUNK_TOKEN_OVERLAP), start=1
+        ):
+            trimmed = _trim_window(window)
+            text = "\n".join(line.rstrip() for _, line in trimmed).strip()
+            if text:
+                yield title, window_number, trimmed[0][0], trimmed[-1][0], text
 
 
 def _verify_artifact(path, artifact):
@@ -91,10 +198,10 @@ def build_index(pack_root, manifest_path=None, built_at=None):
             path = pack_root / artifact["path"]
             _verify_artifact(path, artifact)
             lines = path.read_text(encoding="utf-8").splitlines()
-            for chunk_number, (section, line_start, line_end, text) in enumerate(
+            for chunk_number, (section, window_number, line_start, line_end, text) in enumerate(
                 _section_chunks(lines), start=1
             ):
-                term_counts = Counter(tokens(text))
+                term_counts = Counter(index_tokens(text))
                 chunks.append(
                     {
                         "id": f"{content['id']}:{artifact_number}:{chunk_number}",
@@ -107,6 +214,12 @@ def build_index(pack_root, manifest_path=None, built_at=None):
                         "line_start": line_start,
                         "line_end": line_end,
                         "text": text,
+                        "chunk": {
+                            "number": chunk_number,
+                            "section_window": window_number,
+                            "max_tokens": CHUNK_TOKEN_LIMIT,
+                            "overlap_tokens": CHUNK_TOKEN_OVERLAP,
+                        },
                         "term_counts": dict(sorted(term_counts.items())),
                     }
                 )
@@ -135,14 +248,17 @@ def _idf(index, term):
 
 
 def search(index, query, limit=3):
-    query_terms = tokens(query)
+    query_terms = Counter(index_tokens(query))
     if not query_terms:
         return []
 
     scored = []
     for chunk in index["chunks"]:
         counts = chunk["term_counts"]
-        score = sum(counts.get(term, 0) * _idf(index, term) for term in query_terms)
+        score = sum(
+            query_count * counts.get(term, 0) * _idf(index, term)
+            for term, query_count in query_terms.items()
+        )
         if score > 0:
             scored.append((score, chunk))
 

@@ -22,6 +22,11 @@ def test_build_index_chunks_markdown_sections_with_line_citations():
         "Clean Water",
         "Fever Checklist",
         "Garden Notes",
+        "Community Health Notes",
+        "Oral Rehydration",
+        "Mosquito Control",
+        "Long Clinic Queue Notes",
+        "Long Clinic Queue Notes",
     ]
 
     fever = index["chunks"][2]
@@ -29,12 +34,35 @@ def test_build_index_chunks_markdown_sections_with_line_citations():
     assert fever["line_start"] == 9
     assert fever["line_end"] == 13
     assert fever["term_counts"]["fever"] == 2
+    assert "whether" not in fever["term_counts"]
+
+
+def test_long_sections_are_split_into_overlapping_line_windows():
+    index = build_index(PACK, built_at="test")
+    queue_chunks = [
+        chunk for chunk in index["chunks"] if chunk["section"] == "Long Clinic Queue Notes"
+    ]
+
+    assert len(queue_chunks) == 2
+    assert queue_chunks[0]["line_start"] == 17
+    assert queue_chunks[0]["line_end"] == 27
+    assert queue_chunks[0]["chunk"]["section_window"] == 1
+    assert queue_chunks[1]["line_start"] == 26
+    assert queue_chunks[1]["line_end"] == 33
+    assert queue_chunks[1]["chunk"]["section_window"] == 2
+    assert queue_chunks[1]["line_start"] <= queue_chunks[0]["line_end"]
+
+
+def test_stopwords_are_ignored_when_indexing_and_searching():
+    index = build_index(PACK, built_at="test")
+
+    assert retrieval_response(index, "the and should whether how what", limit=3)["hits"] == []
 
 
 def test_retrieval_response_returns_openable_citations():
     index = build_index(PACK, built_at="test")
 
-    response = retrieval_response(index, "fever headache rash", limit=2)
+    response = retrieval_response(index, "headache rash", limit=2)
 
     assert response["schema"] == RETRIEVAL_RESPONSE_SCHEMA
     assert response["pack"] == {"id": "demo-public-domain", "version": "0.1.0"}
@@ -50,6 +78,28 @@ def test_retrieval_response_returns_openable_citations():
         "open": "content/example-public-domain-reader.md#L9-L13",
     }
     assert "danger sign" in hit["text"]
+
+
+def test_retrieval_searches_the_second_fixture():
+    index = build_index(PACK, built_at="test")
+
+    response = retrieval_response(
+        index, "clinic queue routine registration private names", limit=2
+    )
+
+    assert [hit["chunk_id"] for hit in response["hits"]] == [
+        "community-health-notes:1:4",
+        "community-health-notes:1:5",
+    ]
+    assert response["hits"][0]["citation"] == {
+        "id": "C1",
+        "title": "Community Health Notes",
+        "section": "Long Clinic Queue Notes",
+        "path": "content/community-health-notes.md",
+        "line_start": 17,
+        "line_end": 27,
+        "open": "content/community-health-notes.md#L17-L27",
+    }
 
 
 def test_committed_demo_index_matches_builder_output(tmp_path):

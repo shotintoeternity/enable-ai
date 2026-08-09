@@ -17,7 +17,7 @@ The machine-checkable schema is
 [`schemas/content-pack-manifest.schema.json`](../schemas/content-pack-manifest.schema.json).
 A constructed example lives at
 [`examples/content-packs/demo-public-domain/manifest.json`](../examples/content-packs/demo-public-domain/manifest.json).
-That fixture now includes one markdown ebook and a generated local index at
+That fixture now includes two markdown records and a generated local index at
 [`examples/content-packs/demo-public-domain/index.json`](../examples/content-packs/demo-public-domain/index.json).
 
 ## Required Shape
@@ -65,5 +65,6 @@ from first principles while standing next to a bad link.
 - Fixtures must say they are fixtures in `pack.notes` or the content `licence.notes`; do not
   let an example look like a shipped archive.
 
-The first retrieval slice supports markdown and plain-text artifacts. It builds section-level
-chunks and returns line-span citations; see [`RETRIEVAL.md`](RETRIEVAL.md).
+The first retrieval slice supports markdown and plain-text artifacts. It builds heading-based
+chunks, splits long sections with overlap, filters stopwords, and returns line-span
+citations; see [`RETRIEVAL.md`](RETRIEVAL.md).

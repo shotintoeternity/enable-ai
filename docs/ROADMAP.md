@@ -13,6 +13,10 @@ rolls back on the next boot without a technician present. Delta update packaging
 USB-stick update path treated as a first-class channel rather than a fallback. Signed images
 with published signatures.
 
+**Partly done.** [`OS_IMAGE.md`](OS_IMAGE.md) records the first implementation-level plan:
+partition layout, immutable root slots, slot state, boot health checks, rollback triggers, and
+the USB update handoff. No image has been built yet.
+
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.
 
@@ -47,10 +51,10 @@ Local indexing of ZIM archives, ebooks and course material. Retrieval served to 
 context, with the cited source surfaced in the interface so a reader can open it. Content-pack
 build tooling with per-pack upstream licence records.
 
-Also carries the open text-to-speech question. The licence review on 6 August 2026 found Piper
-relicensed to GPL-3.0 and restricted to personal and research use, so the project has no
-licence-clean default voice — resolve the restriction with upstream, or adopt Kokoro-82M and
-measure what its narrower language coverage costs. See [`LICENSING.md`](LICENSING.md).
+Also carried the open text-to-speech question. The licence review on 6 August 2026 found Piper
+relicensed to GPL-3.0 and pushed licensing down to per-voice `MODEL_CARD` files, so WP3
+settled on Piper only with a reviewed default voice: `en_US-ljspeech-medium`. The voice
+licence check and first CPU/ONNX benchmark are recorded in [`TTS.md`](TTS.md).
 
 **Done when:** the toolchain produces a content pack, a model answer on the hub cites a
 document the reader can open from that answer, and a default TTS voice exists that passes the
@@ -61,6 +65,14 @@ four conditions in `LICENSING.md`.
 Meshtastic/LoRa text tier, 802.11s/batman-adv data tier, store-and-forward delay-tolerant
 routing, and opportunistic hub-to-hub sync of content and model updates.
 
+**Partly done.** [`SYNC.md`](SYNC.md) records the store-and-forward design: bundle manifests,
+content-addressed blocks, a filesystem spool, resumable peer exchange, LoRa text queues, and
+the verification cases the first prototype must pass. [`LORA_TEXT.md`](LORA_TEXT.md) and
+`enable-ai-mesh` implement the first local LoRa text-tier proof: queue short text while
+offline, mark it sent only after radio handoff, receive into an inbox, deduplicate by
+`message_id`, and reject bulk payloads. No data-tier mesh prototype has been built yet, and
+the LoRa path has not crossed real hardware.
+
 **Done when:** two hubs sync a library over a deliberately intermittent link, resuming rather
 than restarting, and a message crosses the LoRa tier to a client with no Wi-Fi.
 
@@ -68,6 +80,12 @@ than restarting, and a message crosses the LoRa tier to a client with no Wi-Fi.
 
 An offline-first client against the hub's OpenAI-compatible endpoint, tuned for e-ink refresh
 behaviour and links that drop mid-response. Documented install procedures per device class.
+
+**Partly done.** [`REQUEST_MODES.md`](REQUEST_MODES.md) records the first client/runtime
+contract: Quick, Think and Deep Think modes, stable model aliases, request settings, and
+admission feedback. `enable-ai-runtime admit` can be run against a saved hardware selection
+and live memory/queue state to return an admitted, downgraded or rejected decision before a
+generation starts.
 
 No hardware is designed at this tier.
 

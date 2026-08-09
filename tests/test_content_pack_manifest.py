@@ -42,6 +42,10 @@ def test_example_content_pack_manifest_has_required_provenance():
     assert manifest["schema"] == "enable-ai/content-pack-manifest/1"
     assert manifest["pack"]["id"] == "demo-public-domain"
     assert manifest["pack"]["notes"].startswith("Fixture only.")
+    assert [content["id"] for content in manifest["contents"]] == [
+        "example-public-domain-reader",
+        "community-health-notes",
+    ]
 
     content = manifest["contents"][0]
     assert content["upstream"]["source_url"].startswith("https://")
@@ -63,5 +67,17 @@ def test_example_content_pack_manifest_has_required_provenance():
             "media_type": "text/markdown",
             "size_bytes": 718,
             "sha256": "ee42882d5bb6afdb3f5bbd7493a127063e938012495fb310d3f269e440dd5512",
+        }
+    ]
+
+    second = manifest["contents"][1]
+    assert second["upstream"]["version"] == "fixture"
+    assert second["licence"]["notes"].startswith("Constructed licence record")
+    assert second["artifacts"] == [
+        {
+            "path": "content/community-health-notes.md",
+            "media_type": "text/markdown",
+            "size_bytes": 1855,
+            "sha256": "1dd2416aa297ddca186102f1dbf224ed2b2ec74d423e7a98c5187b6c1b56ae57",
         }
     ]

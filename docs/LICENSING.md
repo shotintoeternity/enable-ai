@@ -3,9 +3,9 @@
 The project claims to be open source end to end. This document is where that claim is checked
 rather than asserted, component by component.
 
-All entries were verified against the upstream source on **6 August 2026**. Licences change —
-one of them changed under us, see Piper below — so each row carries the date it was last
-checked and re-checking is part of preparing a release.
+Entries are verified against upstream sources, and each row carries the date it was last
+checked. Licences change — one of them changed under us, see Piper below — so re-checking is
+part of preparing a release.
 
 ## The test a component has to pass
 
@@ -36,7 +36,8 @@ terms can run Gemma on their own hub. The image we hand them cannot make that ch
 | [Gemma 3n E2B / E4B](https://huggingface.co/google/gemma-3n-E2B-it) | Was the low-memory tier | Gemma Terms of Use | **No — see below** | 2026-08-06 |
 | Llama 3.2 3B | Was a fallback | Llama Community Licence | **No** — same objections as Gemma | 2026-08-06 |
 | [Whisper small / base](https://github.com/openai/whisper) | Speech to text | MIT — code *and* weights | **Yes** | 2026-08-06 |
-| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Text to speech, candidate default | Apache-2.0, weights and voices | Candidate — WP3 | 2026-08-06 |
+| Piper `en_US-ljspeech-medium` | Text to speech default | GPL-3.0 runtime, MIT voice repository, public-domain source dataset per voice model card | **Yes** — see [`TTS.md`](TTS.md) | 2026-08-07 |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Text to speech alternative | Apache-2.0, weights and voices | Candidate | 2026-08-07 |
 
 ### Why Gemma 3n is out of the default image
 
@@ -106,7 +107,7 @@ than merely point at an artifact. Until it is done the smallest tier is a plan, 
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) | Text to speech | GPL-3.0 — **relicensed, see below** | 2026-08-06 |
 | This repository | Specification, tooling, images | Apache-2.0 | 2026-08-06 |
 
-### Piper: two problems, one of them new
+### Piper: runtime is fine, voices are per-artifact
 
 Piper moved. It now lives at `OHF-Voice/piper1-gpl` under the **Open Home Foundation**, and it
 is **GPL-3.0**, not the MIT licence the earlier `rhasspy/piper` carried. Every document in this
@@ -115,26 +116,17 @@ repository that listed Piper was written against the old licence.
 GPL-3.0 by itself is fine. It is OSI-approved, and shipping a GPL binary in a Debian-based
 image is ordinary practice. It is a distribution obligation to track, not a blocker.
 
-The second problem is the blocker. Upstream's own voice documentation states that Piper "is
-intended for personal use and text to speech research only", and that "some voices may have
-restrictive licenses" with the terms living in per-voice `MODEL_CARD` files. A field-of-use
-restriction fails condition 3, and per-voice terms mean the licence has to be resolved one
-voice at a time rather than once for the engine.
+The voice repository is the part that needed a WP3 decision. Upstream's own voice
+documentation says every voice has a `MODEL_CARD` and that some voices may have restrictive
+licences, so the licence has to be resolved one voice at a time rather than once for the
+engine.
 
-So Piper is **not** a settled default, and the previous documents were wrong to imply it was.
-Two things have to happen in WP3, and both are now on the work package rather than assumed:
-
-- Resolve the restriction — read the actual `COPYING` and per-voice `MODEL_CARD` terms rather
-  than the summary line, and ask upstream what "personal use and research only" is meant to
-  bind, since it sits oddly beside a GPL-3.0 engine.
-- Evaluate [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) as the default instead.
-  Apache-2.0 covers its weights and its voices, which resolves the per-voice problem outright.
-  It is untested here and its language coverage is narrower than Piper's roughly thirty
-  voices — that trade is the thing to measure, not to guess at.
-
-Until one of those lands, the honest statement is that the project has no licence-clean
-default TTS voice. It is written down here rather than left as an assumption that only fails
-when a partner asks.
+So Piper is **not** a settled default as a whole. The WP3 decision is narrower: ship Piper
+with the exact
+`en_US-ljspeech-medium` voice reviewed in [`TTS.md`](TTS.md). That voice's model card names
+the LJ Speech dataset and a public-domain licence, and the first CPU/ONNX benchmark is faster
+than real time on the development Mac. Other Piper voices need their own review before they
+enter the default image.
 
 ## Content
 

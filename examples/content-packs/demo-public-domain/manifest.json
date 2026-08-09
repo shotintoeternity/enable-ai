@@ -52,6 +52,44 @@
           "sha256": "ee42882d5bb6afdb3f5bbd7493a127063e938012495fb310d3f269e440dd5512"
         }
       ]
+    },
+    {
+      "id": "community-health-notes",
+      "title": "Community Health Notes",
+      "kind": "reference",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "health",
+        "fixture"
+      ],
+      "upstream": {
+        "name": "Example public-domain source",
+        "homepage": "https://example.org/",
+        "source_url": "https://example.org/community-health-notes.txt",
+        "version": "fixture",
+        "retrieved_at": "2026-08-07"
+      },
+      "licence": {
+        "expression": "Public-Domain",
+        "name": "Public domain",
+        "url": "https://example.org/licence",
+        "checked_at": "2026-08-07",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Constructed licence record used only to exercise the manifest fields."
+      },
+      "artifacts": [
+        {
+          "path": "content/community-health-notes.md",
+          "media_type": "text/markdown",
+          "size_bytes": 1855,
+          "sha256": "1dd2416aa297ddca186102f1dbf224ed2b2ec74d423e7a98c5187b6c1b56ae57"
+        }
+      ]
     }
   ]
 }

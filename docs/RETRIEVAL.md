@@ -3,8 +3,8 @@
 The first retrieval path is deliberately small: build a JSON index from one content-pack
 manifest, then search it lexically and return passages with citations a reader can open.
 
-It has no embeddings, no database, and no model call yet. That is intentional. The first
-contract to prove is that local content can be traced back to a local source.
+It has no embeddings and no database. That is intentional. The first contract to prove is
+that local content can be traced back to a local source.
 
 ## Demo
 
@@ -44,15 +44,27 @@ Each hit includes:
 - `citation.open`: a path-plus-line anchor such as
   `content/example-public-domain-reader.md#L9-L13`.
 
+## Indexing
+
+Markdown and plain-text artifacts are split by headings. Short sections remain one chunk.
+Long sections are split into whole-line windows capped at 120 tokens with a 30-token overlap,
+so nearby context is not lost at a boundary and every citation still points at real local
+lines.
+
+The index stores lexical term counts after filtering common English stopwords. The same
+filter is applied to queries, so a query made only of words such as `the`, `should`, and
+`whether` returns no hits instead of ranking whatever section happens to contain the most
+grammar.
+
 ## Current Limits
 
 - Markdown and plain text only.
 - Lexical scoring only; no embeddings or semantic ranking.
 - Citations use line spans, not EPUB CFIs or ZIM article URLs.
-- The retriever returns grounded context, not a generated answer.
+- Stopword filtering is English-only.
 
 Those limits are useful right now. They keep WP3 focused on provenance and openable citations
-before the model is invited back into the room.
+before adding heavier ranking machinery.
 
 ## Grounded Answer
 
@@ -94,6 +106,10 @@ It includes:
 `quick` mode disables Qwen3 thinking for that request. `think` and `deep-think` leave thinking
 enabled and use larger token caps. The user-facing mode choice lives above this CLI, but the
 wire contract is now explicit.
+
+If retrieval finds no local sources, the answer path returns `status: no_source_found`,
+`request: null`, an empty citation list, and the refusal text without calling the model
+endpoint. Generated answers start only from retrieved local citations.
 
 ## AWS Smoke Test
 
