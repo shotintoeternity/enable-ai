@@ -1,0 +1,338 @@
+[
+  {
+    "active_slot": "b",
+    "boot_outcomes": [
+      "pass"
+    ],
+    "bundle": {
+      "applied_at": "2026-08-09T00:00:00Z",
+      "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+      "version": "2026.08.09-local-proof"
+    },
+    "description": "The candidate slot boots and passes its first health check.",
+    "events": [
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 2
+        },
+        "detail": "update enable-ai-hub-os-2026.08.09-local-usb-proof installed into slot b with 2 boot attempts",
+        "slot": "b",
+        "status": "installed-waiting-for-reboot",
+        "step": "stage-candidate"
+      },
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 1
+        },
+        "detail": "bootloader starts the candidate slot b",
+        "role": "candidate",
+        "slot": "b",
+        "status": "selected",
+        "step": "select-slot"
+      },
+      {
+        "detail": "health check passed, slot b is now active",
+        "slot": "b",
+        "status": "promoted",
+        "step": "health-check"
+      }
+    ],
+    "final_state": {
+      "active": "b",
+      "attempts_remaining": {
+        "a": 0,
+        "b": 0
+      },
+      "boot_candidate": null,
+      "good": {
+        "a": true,
+        "b": true
+      },
+      "last_update": {
+        "applied_at": "2026-08-09T00:00:00Z",
+        "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+        "status": "promoted",
+        "target_slot": "b",
+        "version": "2026.08.09-local-proof"
+      },
+      "schema": "enable-ai/os-slot-state/1"
+    },
+    "final_status": "promoted",
+    "good_slots": [
+      "a",
+      "b"
+    ],
+    "initial_state": {
+      "active": "a",
+      "attempts_remaining": {
+        "a": 0,
+        "b": 0
+      },
+      "boot_candidate": null,
+      "good": {
+        "a": true,
+        "b": false
+      },
+      "last_update": null,
+      "schema": "enable-ai/os-slot-state/1"
+    },
+    "invariants_enforced": [
+      "the hub always keeps at least one slot marked good",
+      "a boot attempt is decremented before the kernel starts, not after",
+      "a slot that is neither good nor the current boot candidate is never selected",
+      "promotion clears boot_candidate and moves active to the promoted slot",
+      "rollback marks the candidate bad and leaves the previous good slot active"
+    ],
+    "scenario": "healthy-update",
+    "schema": "enable-ai/os-rollback-simulation/1",
+    "simulation": true,
+    "title": "Healthy update",
+    "verification_row": "Healthy update"
+  },
+  {
+    "active_slot": "a",
+    "boot_outcomes": [
+      "fail",
+      "pass"
+    ],
+    "bundle": {
+      "applied_at": "2026-08-09T00:00:00Z",
+      "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+      "version": "2026.08.09-local-proof"
+    },
+    "description": "The candidate slot boots but fails its first health check, so userspace marks it bad and the next boot returns to the previous good slot.",
+    "events": [
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 2
+        },
+        "detail": "update enable-ai-hub-os-2026.08.09-local-usb-proof installed into slot b with 2 boot attempts",
+        "slot": "b",
+        "status": "installed-waiting-for-reboot",
+        "step": "stage-candidate"
+      },
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 1
+        },
+        "detail": "bootloader starts the candidate slot b",
+        "role": "candidate",
+        "slot": "b",
+        "status": "selected",
+        "step": "select-slot"
+      },
+      {
+        "detail": "health check failed, slot b marked bad and a kept active",
+        "fallback_slot": "a",
+        "slot": "b",
+        "status": "rolled-back",
+        "step": "health-check"
+      },
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "detail": "bootloader starts the active slot a",
+        "role": "active",
+        "slot": "a",
+        "status": "selected",
+        "step": "select-slot"
+      },
+      {
+        "detail": "health check passed on the previous good slot a",
+        "slot": "a",
+        "status": "passed",
+        "step": "health-check"
+      }
+    ],
+    "final_state": {
+      "active": "a",
+      "attempts_remaining": {
+        "a": 0,
+        "b": 0
+      },
+      "boot_candidate": null,
+      "good": {
+        "a": true,
+        "b": false
+      },
+      "last_update": {
+        "applied_at": "2026-08-09T00:00:00Z",
+        "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+        "status": "rolled-back",
+        "target_slot": "b",
+        "version": "2026.08.09-local-proof"
+      },
+      "schema": "enable-ai/os-slot-state/1"
+    },
+    "final_status": "rolled-back",
+    "good_slots": [
+      "a"
+    ],
+    "initial_state": {
+      "active": "a",
+      "attempts_remaining": {
+        "a": 0,
+        "b": 0
+      },
+      "boot_candidate": null,
+      "good": {
+        "a": true,
+        "b": false
+      },
+      "last_update": null,
+      "schema": "enable-ai/os-slot-state/1"
+    },
+    "invariants_enforced": [
+      "the hub always keeps at least one slot marked good",
+      "a boot attempt is decremented before the kernel starts, not after",
+      "a slot that is neither good nor the current boot candidate is never selected",
+      "promotion clears boot_candidate and moves active to the promoted slot",
+      "rollback marks the candidate bad and leaves the previous good slot active"
+    ],
+    "scenario": "health-failure",
+    "schema": "enable-ai/os-rollback-simulation/1",
+    "simulation": true,
+    "title": "Health failure",
+    "verification_row": "Health failure"
+  },
+  {
+    "active_slot": "a",
+    "boot_outcomes": [
+      "no-boot",
+      "no-boot",
+      "pass"
+    ],
+    "bundle": {
+      "applied_at": "2026-08-09T00:00:00Z",
+      "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+      "version": "2026.08.09-local-proof"
+    },
+    "description": "The candidate slot never reaches the health check, so the bootloader attempt counter reaches zero and the next boot returns to the previous good slot.",
+    "events": [
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 2
+        },
+        "detail": "update enable-ai-hub-os-2026.08.09-local-usb-proof installed into slot b with 2 boot attempts",
+        "slot": "b",
+        "status": "installed-waiting-for-reboot",
+        "step": "stage-candidate"
+      },
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 1
+        },
+        "detail": "bootloader starts the candidate slot b",
+        "role": "candidate",
+        "slot": "b",
+        "status": "selected",
+        "step": "select-slot"
+      },
+      {
+        "detail": "slot b never reached enable-ai-firstboot-health.service",
+        "slot": "b",
+        "status": "no-health-mark",
+        "step": "boot-timeout"
+      },
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "detail": "bootloader starts the candidate slot b",
+        "role": "candidate",
+        "slot": "b",
+        "status": "selected",
+        "step": "select-slot"
+      },
+      {
+        "detail": "slot b never reached enable-ai-firstboot-health.service",
+        "slot": "b",
+        "status": "no-health-mark",
+        "step": "boot-timeout"
+      },
+      {
+        "detail": "slot b used every boot attempt without a health mark",
+        "fallback_slot": "a",
+        "slot": "b",
+        "status": "rolled-back",
+        "step": "exhaust-boot-attempts"
+      },
+      {
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "detail": "bootloader starts the active slot a",
+        "role": "active",
+        "slot": "a",
+        "status": "selected",
+        "step": "select-slot"
+      },
+      {
+        "detail": "health check passed on the previous good slot a",
+        "slot": "a",
+        "status": "passed",
+        "step": "health-check"
+      }
+    ],
+    "final_state": {
+      "active": "a",
+      "attempts_remaining": {
+        "a": 0,
+        "b": 0
+      },
+      "boot_candidate": null,
+      "good": {
+        "a": true,
+        "b": false
+      },
+      "last_update": {
+        "applied_at": "2026-08-09T00:00:00Z",
+        "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+        "status": "rolled-back",
+        "target_slot": "b",
+        "version": "2026.08.09-local-proof"
+      },
+      "schema": "enable-ai/os-slot-state/1"
+    },
+    "final_status": "rolled-back",
+    "good_slots": [
+      "a"
+    ],
+    "initial_state": {
+      "active": "a",
+      "attempts_remaining": {
+        "a": 0,
+        "b": 0
+      },
+      "boot_candidate": null,
+      "good": {
+        "a": true,
+        "b": false
+      },
+      "last_update": null,
+      "schema": "enable-ai/os-slot-state/1"
+    },
+    "invariants_enforced": [
+      "the hub always keeps at least one slot marked good",
+      "a boot attempt is decremented before the kernel starts, not after",
+      "a slot that is neither good nor the current boot candidate is never selected",
+      "promotion clears boot_candidate and moves active to the promoted slot",
+      "rollback marks the candidate bad and leaves the previous good slot active"
+    ],
+    "scenario": "boot-failure",
+    "schema": "enable-ai/os-rollback-simulation/1",
+    "simulation": true,
+    "title": "Boot failure",
+    "verification_row": "Boot failure"
+  }
+]

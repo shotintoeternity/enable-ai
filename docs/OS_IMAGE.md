@@ -58,12 +58,20 @@ The `state` partition stores one machine-readable slot record:
   "good": {"a": true, "b": false},
   "attempts_remaining": {"a": 0, "b": 0},
   "last_update": {
-    "bundle_id": "enable-ai-hub-os-2026.08.07",
+    "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+    "version": "2026.08.09-local-proof",
     "target_slot": "b",
-    "status": "installed"
+    "status": "installed",
+    "applied_at": "2026-08-09T00:00:00Z"
   }
 }
 ```
+
+`last_update` is `null` on a freshly built image and carries the record above once an update
+has been installed. Its `status` moves `installed` → `promoted` when the candidate passes its
+first health check, and `installed` → `rolled-back` when it does not. The operator-facing
+result reported by the updater uses the longer form `installed-waiting-for-reboot` for a
+candidate that is staged but has not yet booted.
 
 The bootloader also stores the active slot and attempt counter in its native environment, so
 rollback can happen even if userspace never starts. Userspace mirrors that state into the
@@ -321,3 +329,14 @@ hub and one ARM hub:
 The deliberately corrupted update in the roadmap maps to the `Corrupt root image`,
 `Boot failure`, and `Health failure` rows above. All three cases must be exercised because
 they fail at different layers.
+
+Where each row stands locally:
+
+- `Corrupt root image` is proved at the install layer.
+  [`scripts/validate_update_bundle.py`](../scripts/validate_update_bundle.py) rejects a bad
+  hash, a missing signature, a foreign architecture and a path-traversing member, and the
+  installer leaves the inactive slot bytes untouched when it does.
+- `Healthy update`, `Boot failure` and `Health failure` are simulated at the slot state-machine
+  layer by [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py).
+- No row is proved at the boot layer. Every row in this table still needs a booted image on a
+  VM and on hub hardware before WP1 can be called done.
