@@ -17,6 +17,7 @@ node_modules/
 # Build output and images
 build/
 dist/
+measurements/wp1-os-image-boot-test/work/
 .demo/
 *.img
 *.img.xz

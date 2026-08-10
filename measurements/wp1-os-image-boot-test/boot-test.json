@@ -1,0 +1,122 @@
+{
+  "emulated": true,
+  "host": {
+    "machine": "arm64",
+    "python": "3.14.6",
+    "system": "Darwin"
+  },
+  "image": "enable-ai-hub-os-2026.08.09-arm64.img",
+  "image_sha256": "3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c",
+  "machine": "qemu-system-aarch64 -machine virt -cpu cortex-a72",
+  "runs": [
+    {
+      "booted_to_userspace": false,
+      "elapsed_seconds": 120.2,
+      "failures": [
+        "GRUB could not resolve the root_a filesystem label",
+        "GRUB never loaded a kernel",
+        "GRUB exhausted every boot entry"
+      ],
+      "grub_interaction": {
+        "commands_issued": [],
+        "entered_grub_shell": false,
+        "reason": null
+      },
+      "mode": "as-built",
+      "qemu_command": [
+        "/opt/homebrew/bin/qemu-system-aarch64",
+        "-machine",
+        "virt",
+        "-cpu",
+        "cortex-a72",
+        "-m",
+        "2048",
+        "-smp",
+        "2",
+        "-drive",
+        "if=pflash,format=raw,readonly=on,file=measurements/wp1-os-image-boot-test/work/as-built/edk2-code.fd",
+        "-drive",
+        "if=pflash,format=raw,file=measurements/wp1-os-image-boot-test/work/as-built/edk2-vars.fd",
+        "-drive",
+        "if=none,file=measurements/wp1-os-image-boot-test/work/as-built/overlay.qcow2,format=qcow2,id=hd0",
+        "-device",
+        "virtio-blk-pci,drive=hd0",
+        "-display",
+        "none",
+        "-serial",
+        "stdio",
+        "-no-reboot"
+      ],
+      "serial_log": "serial-as-built.log",
+      "stages_reached": {
+        "grub_started": true,
+        "health_unit_ran": false,
+        "kernel_started": false,
+        "login_prompt": false,
+        "uefi_firmware": true,
+        "userspace_started": false
+      }
+    },
+    {
+      "booted_to_userspace": false,
+      "elapsed_seconds": 131.9,
+      "failures": [
+        "the state partition did not mount",
+        "the library partition did not mount",
+        "the ESP did not mount",
+        "systemd dropped to emergency mode instead of rolling back",
+        "the emergency shell is unreachable: the root account is locked"
+      ],
+      "grub_interaction": {
+        "commands_issued": [
+          "insmod part_gpt",
+          "insmod ext2",
+          "insmod search_label",
+          "insmod linux",
+          "search --no-floppy --label root_a --set=root",
+          "linux /boot/vmlinuz-6.1.0-50-arm64 root=LABEL=root_a ro quiet",
+          "initrd /boot/initrd.img-6.1.0-50-arm64",
+          "boot"
+        ],
+        "entered_grub_shell": true,
+        "reason": null
+      },
+      "mode": "grub-modules",
+      "qemu_command": [
+        "/opt/homebrew/bin/qemu-system-aarch64",
+        "-machine",
+        "virt",
+        "-cpu",
+        "cortex-a72",
+        "-m",
+        "2048",
+        "-smp",
+        "2",
+        "-drive",
+        "if=pflash,format=raw,readonly=on,file=measurements/wp1-os-image-boot-test/work/grub-modules/edk2-code.fd",
+        "-drive",
+        "if=pflash,format=raw,file=measurements/wp1-os-image-boot-test/work/grub-modules/edk2-vars.fd",
+        "-drive",
+        "if=none,file=measurements/wp1-os-image-boot-test/work/grub-modules/overlay.qcow2,format=qcow2,id=hd0",
+        "-device",
+        "virtio-blk-pci,drive=hd0",
+        "-display",
+        "none",
+        "-serial",
+        "stdio",
+        "-no-reboot"
+      ],
+      "serial_log": "serial-grub-modules.log",
+      "stages_reached": {
+        "grub_started": true,
+        "health_unit_ran": false,
+        "kernel_started": true,
+        "login_prompt": false,
+        "uefi_firmware": true,
+        "userspace_started": true
+      }
+    }
+  ],
+  "schema": "enable-ai/os-image-boot-test/1",
+  "sha256_matches_build_record": true
+}

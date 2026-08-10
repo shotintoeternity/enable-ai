@@ -2,7 +2,8 @@
 
 Status as of 9 August 2026: implementation plan, first ARM64 image artifact,
 a local signed USB update apply proof, and a local A/B slot state-machine rollback simulation.
-The image has been built locally and checksum-verified, but it has not yet been boot-tested.
+The image has now been boot-tested under emulation and **it does not boot**. The findings and
+the evidence are in [Boot test results](#boot-test-results) below.
 
 This is the first WP1 artifact: the minimal Debian image shape and the A/B rollback design
 that future image-building scripts must implement. The plan is intentionally conservative:
@@ -311,6 +312,54 @@ selection, and no attempt-counter decrement, and the shipped
 `enable-ai-firstboot-health` script still only writes a timestamp instead of reading and
 updating slot state. Both remain open WP1 work.
 
+## Boot Test Results
+
+[`scripts/boot_test_os_image.py`](../scripts/boot_test_os_image.py) (`make os-image-boot-test`)
+boots the image artifact under `qemu-system-aarch64 -machine virt` with edk2 UEFI firmware and
+records the serial console. qemu runs against a qcow2 overlay, so the artifact keeps the
+sha256 in its build record; the script refuses to run if it does not.
+
+Evidence: [`measurements/wp1-os-image-boot-test/`](../measurements/wp1-os-image-boot-test/).
+
+The first run of `enable-ai-hub-os-2026.08.09-arm64.img` found four defects stacked behind one
+another. Each was only visible once the one before it was worked around.
+
+| # | Defect | Where it stops |
+|---|---|---|
+| 1 | GRUB never loads `part_gpt`/`ext2`, so `search --label root_a` finds nothing | Bootloader. No kernel is ever loaded. |
+| 2 | `/boot/efi` does not exist in the root slot | `boot-efi.mount` fails, taking `local-fs.target` with it |
+| 3 | `/state` and `/library` do not exist in the shipped root slot | `state.mount` and `library.mount` fail |
+| 4 | A failed mount drops to emergency mode, and the root account is locked | Unrecoverable: no rollback, and `sulogin` refuses the operator |
+
+Defect 1 is what the `as-built` run hits, and it is fatal on its own: GRUB draws its menu,
+then reports `no such device: root_a` and exhausts every entry. `grub-mkstandalone` embeds the
+modules in `BOOTAA64.EFI` but does not activate them, and a GRUB command line confirms it --
+`ls` shows only `(hd0)` with no partitions, and after `insmod part_gpt` and `insmod ext2` the
+identical `search --no-floppy --label root_a` resolves to `hd0,gpt2`. The build script now
+writes those `insmod` lines into `grub.cfg`.
+
+The `grub-modules` run loads the two modules by hand and boots the same artifact past GRUB, so
+defects 2-4 are what the image does once a kernel is running. The kernel starts, the initramfs
+mounts `root_a` read-only, systemd starts -- and then all three data mounts fail because their
+mount points are missing from the read-only root. The partitions themselves are correct:
+`blkid` inside the guest lists all five with the expected labels, types and UUIDs.
+
+Defect 3 is a discrepancy between the artifact and the source that built it. The committed
+build script does create `/state` and `/library`, and `mkfs.ext4 -d` was measured inside the
+guest to copy empty directories, so a rebuild from current source will contain them. The
+shipped image does not, which means it was not built from the committed script. `/boot/efi`
+was genuinely missing from the script and has been added.
+
+Defect 4 is the design finding rather than a build bug. A hub whose data partition fails to
+mount does not roll back to the previous good slot -- it parks at an emergency prompt that
+nobody can log into, which is the exact outcome the A/B design in this document exists to
+prevent. The `Boot failure` and `Health failure` rollback triggers above assume a failure the
+bootloader or the health check can observe; a failed `local-fs.target` is neither.
+
+What the emulated run does not establish: qemu `virt` with edk2 is not a Raspberry Pi 5 or an
+RK3588 board, neither of which boots through this firmware path. It proves the image is
+internally consistent enough to boot, not that it boots on hub hardware.
+
 ## Verification Plan
 
 The first flashable implementation is not done until these tests pass on at least one x86-64
@@ -339,4 +388,6 @@ Where each row stands locally:
 - `Healthy update`, `Boot failure` and `Health failure` are simulated at the slot state-machine
   layer by [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py).
 - No row is proved at the boot layer. Every row in this table still needs a booted image on a
-  VM and on hub hardware before WP1 can be called done.
+  VM and on hub hardware before WP1 can be called done. The first emulated boot attempt is
+  recorded in [Boot test results](#boot-test-results); the image did not boot, so no row
+  advanced.

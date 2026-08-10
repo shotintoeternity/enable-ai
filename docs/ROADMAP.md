@@ -21,8 +21,17 @@ ARM64 Debian UEFI disk image artifact, checksum and GPT layout verified.
 `scripts/apply_update_bundle_to_image.py` has applied a signed USB update bundle to a local
 image fixture and recorded the install command log. `scripts/simulate_slot_rollback.py` turns
 the A/B boot flow into executable logic and records transcripts for promotion, health failure
-and exhausted boot attempts, which is the decision layer rather than the boot layer. The image
-has not been boot-tested yet.
+and exhausted boot attempts, which is the decision layer rather than the boot layer.
+
+`scripts/boot_test_os_image.py` has now boot-tested the image under qemu, and **the image does
+not boot**. GRUB never activates the modules it needs, so `search --label root_a` fails before
+any kernel loads. Loading those modules by hand gets the same artifact to a running kernel and
+to systemd, where all three data mounts fail because their mount points are missing from the
+read-only root, and the system parks in an emergency shell with the root account locked rather
+than rolling back. Two of the four defects are fixed in the build script; the artifact needs a
+rebuild on a Linux host to carry the fix, and the emergency-mode path is a gap in the rollback
+design rather than a build bug. Findings and serial transcripts are in [`OS_IMAGE.md`](OS_IMAGE.md)
+and `measurements/wp1-os-image-boot-test/`.
 
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.

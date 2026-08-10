@@ -162,8 +162,12 @@ def _debootstrap_arch(architecture):
 
 
 def _write_os_files(rootfs, version):
+    # Mount points must exist in the immutable root: it is mounted read-only, so a missing
+    # directory is not something the running system can create. Every fstab entry below needs
+    # its target here, /boot/efi included.
     (rootfs / "state").mkdir(parents=True, exist_ok=True)
     (rootfs / "library").mkdir(parents=True, exist_ok=True)
+    (rootfs / "boot/efi").mkdir(parents=True, exist_ok=True)
     _write_text(rootfs / "etc/hostname", "enable-ai-hub\n")
     _write_text(rootfs / "etc/enable-ai/os-version", version + "\n")
     _write_text(
@@ -252,6 +256,13 @@ def _build_grub_efi(work_dir, architecture, kernel_name, initrd_name, log):
         grub_cfg,
         "\n".join(
             [
+                # grub-mkstandalone embeds these modules but does not activate them, so a
+                # config that only calls `search` fails with "no such device" before it can
+                # read a partition table or an ext4 slot. Load them explicitly first.
+                "insmod part_gpt",
+                "insmod ext2",
+                "insmod search_label",
+                "insmod linux",
                 "set timeout=1",
                 "set default=0",
                 "menuentry 'Enable AI Hub OS root A' {",

@@ -24,8 +24,18 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
       fixture.
 - [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
-- [ ] WP1: Boot-test the ARM64 image in a VM, then exercise the boot-failure and health-failure
-      rollback rows on a real candidate slot rather than in the state-machine simulation.
+- [ ] WP1: Rebuild the ARM64 image on a Linux host so it carries the GRUB `insmod` and
+      `/boot/efi` fixes, then re-run `make os-image-boot-test` and confirm it reaches a login
+      prompt with `/state` and `/library` mounted.
+- [ ] WP1: Implement the bootloader half of the A/B design in
+      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py): a `root_b`
+      menu entry, `grubenv` candidate selection, and the attempt-counter decrement. Without it
+      the boot-failure and health-failure rollback rows cannot be exercised on a real candidate
+      slot, only in the state-machine simulation.
+- [ ] WP1: Decide what a failed `local-fs.target` should do. The boot test found that a hub
+      whose data partition will not mount drops to an emergency shell with the root account
+      locked instead of rolling back, which no rollback trigger in
+      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md) currently covers.
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
@@ -79,6 +89,12 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       ([`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py),
       `make usb-update-image-apply`,
       `measurements/wp1-usb-update-local-image/apply-log.json`).
+- [x] WP1: Boot-test the ARM64 image artifact under qemu/UEFI and record the serial
+      transcripts. The image does not boot; four stacked defects are described in
+      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md)
+      ([`scripts/boot_test_os_image.py`](scripts/boot_test_os_image.py),
+      `make os-image-boot-test`,
+      [`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/)).
 - [x] WP1: Local A/B slot state machine and rollback simulation covering promotion, health
       failure and exhausted boot attempts, with the staged state pinned byte-identical to the
       state the USB installer writes
