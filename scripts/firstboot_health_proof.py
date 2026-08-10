@@ -56,6 +56,27 @@ ALL_MOUNTS = tuple(MOUNTINFO_LINES)
 
 SCENARIOS = (
     {
+        "id": "fresh-flash",
+        "title": "Fresh flash",
+        "verification_row": "Fresh flash",
+        "description": (
+            "A hub flashed and booted for the first time. The state partition is empty, so there "
+            "is no record to read; the check starts from the template in the root slot, finds the "
+            "boot healthy, and seeds the record. This is also every ordinary boot afterwards: no "
+            "candidate, nothing new for the bootloader, so the environment block is left alone."
+        ),
+        "staged_candidate": False,
+        "staged_record": False,
+        "grub_charged_attempts": 0,
+        "grub_cleared_candidate": False,
+        "booted_slot": "a",
+        "mounts": ALL_MOUNTS,
+        "expect_exit": 0,
+        "expect_status": "passed",
+        "expect_active": "a",
+        "expect_commands": (),
+    },
+    {
         "id": "healthy-update",
         "title": "Healthy update",
         "verification_row": "Healthy update",
@@ -194,10 +215,11 @@ def stage_hub(directory, scenario):
         directory / build_os_image_artifact.SLOT_STATE_TEMPLATE,
         json.dumps(build_os_image_artifact.initial_slot_state(), indent=2, sort_keys=True) + "\n",
     )
-    _write(
-        directory / build_os_image_artifact.SLOT_STATE_RECORD,
-        json.dumps(state, indent=2, sort_keys=True) + "\n",
-    )
+    if scenario.get("staged_record", True):
+        _write(
+            directory / build_os_image_artifact.SLOT_STATE_RECORD,
+            json.dumps(state, indent=2, sort_keys=True) + "\n",
+        )
     grubenv = directory / hub_firstboot_health.GRUBENV
     grubenv.parent.mkdir(parents=True, exist_ok=True)
     grubenv.write_bytes(build_os_image_artifact.grub_environment_block(environment))
@@ -264,9 +286,10 @@ def run_scenario(scenario_id, work_dir, now=DEFAULT_NOW):
         )
     report = json.loads(completed.stdout)
 
-    record = json.loads(
-        (directory / build_os_image_artifact.SLOT_STATE_RECORD).read_text(encoding="utf-8")
-    )
+    record_path = directory / build_os_image_artifact.SLOT_STATE_RECORD
+    # A hub with an empty state partition has no record until this check writes one. That the
+    # file exists afterwards is part of what the fresh-flash scenario proves.
+    record = json.loads(record_path.read_text(encoding="utf-8"))
     block = (directory / hub_firstboot_health.GRUBENV).read_bytes()
     result = {
         "scenario": scenario["id"],
@@ -274,6 +297,7 @@ def run_scenario(scenario_id, work_dir, now=DEFAULT_NOW):
         "verification_row": scenario["verification_row"],
         "description": scenario["description"],
         "staged_slot_state": state,
+        "record_staged": scenario.get("staged_record", True),
         "bootloader_environment_before": environment,
         "booted_slot": scenario["booted_slot"],
         "mounted": list(scenario["mounts"]),

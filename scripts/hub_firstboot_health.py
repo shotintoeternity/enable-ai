@@ -448,8 +448,18 @@ def _remount(mount_binary, target, mode):
 
 
 def _write_environment_block(state, options):
-    """Remount the ESP read-write for exactly as long as the write takes."""
+    """Remount the ESP read-write for exactly as long as the write takes, and only if needed.
+
+    This runs on every boot, and most boots have nothing to tell the bootloader: no candidate was
+    staged, so the block already says what it should. Comparing first means the common case never
+    opens a read-write window on the ESP at all.
+    """
     path = os.path.join(options.root, GRUBENV)
+    block = grub_environment_block(grub_environment(state))
+    if os.path.isfile(path) and os.path.getsize(path) == GRUBENV_SIZE:
+        with open(path, "rb") as handle:
+            if handle.read() == block:
+                return "unchanged"
     remounted = False
     if options.remount_esp:
         _remount(options.mount_binary, ESP_MOUNT, "rw")
@@ -459,6 +469,7 @@ def _write_environment_block(state, options):
     finally:
         if remounted:
             _remount(options.mount_binary, ESP_MOUNT, "ro")
+    return "written"
 
 
 def commit(state, options, events):
@@ -474,21 +485,17 @@ def commit(state, options, events):
     as the block, and a decision that cannot write either must still be reported and rebooted:
     the attempt counter is what finally resolves it, and it only counts down across boots.
     """
+    def _record():
+        write_json(os.path.join(options.root, STATE_RECORD), state)
+        return "written"
+
     failures = []
-    for step, detail, write in (
-        (
-            "write-slot-state",
-            "slot state recorded in /" + STATE_RECORD,
-            lambda: write_json(os.path.join(options.root, STATE_RECORD), state),
-        ),
-        (
-            "write-environment-block",
-            "bootloader state written to /" + GRUBENV,
-            lambda: _write_environment_block(state, options),
-        ),
+    for step, target, write in (
+        ("write-slot-state", STATE_RECORD, _record),
+        ("write-environment-block", GRUBENV, lambda: _write_environment_block(state, options)),
     ):
         try:
-            write()
+            status = write()
         except (HealthError, OSError, subprocess.CalledProcessError) as exc:
             failures.append(step)
             events.append(
@@ -503,9 +510,13 @@ def commit(state, options, events):
             events.append(
                 {
                     "step": step,
-                    "status": "written",
+                    "status": status,
                     "slot": state["active"],
-                    "detail": detail,
+                    "detail": (
+                        "/" + target + " already says this"
+                        if status == "unchanged"
+                        else "written to /" + target
+                    ),
                 }
             )
     return failures

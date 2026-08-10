@@ -310,14 +310,32 @@ def test_a_write_that_fails_is_reported_and_does_not_stop_the_other_one(tmp_path
     (tmp_path / health.STATE_RECORD).mkdir(parents=True)
     options = argparse.Namespace(root=str(tmp_path), remount_esp=False, mount_binary="/bin/mount")
     events = []
+    promoted, _ = health.record_health(simulator.stage_candidate(state), "b", True)
 
-    failures = health.commit(state, options, events)
+    failures = health.commit(promoted, options, events)
 
     assert failures == ["write-slot-state"]
     assert [event["status"] for event in events] == ["unwritable", "written"]
     assert health.parse_grub_environment(grubenv.read_bytes().decode("ascii")) == (
-        health.grub_environment(state)
+        health.grub_environment(promoted)
     )
+
+
+def test_the_esp_is_left_alone_when_the_block_already_says_the_right_thing(tmp_path):
+    # This runs on every boot, and most boots have nothing new for the bootloader. Comparing
+    # first means the common case never opens a read-write window on the ESP.
+    state = simulator.initial_state()
+    grubenv = tmp_path / health.GRUBENV
+    grubenv.parent.mkdir(parents=True)
+    grubenv.write_bytes(health.grub_environment_block(health.grub_environment(state)))
+    options = argparse.Namespace(
+        root=str(tmp_path), remount_esp=True, mount_binary="/nonexistent/mount"
+    )
+    events = []
+
+    # A mount binary that does not exist proves the remount was never attempted.
+    assert health.commit(state, options, events) == []
+    assert events[1]["status"] == "unchanged"
 
 
 def test_the_record_is_replaced_atomically(tmp_path):
@@ -344,6 +362,21 @@ def test_the_staged_hub_ends_where_the_simulator_says_it_should(scenarios, scena
     # The strongest pin available without a boot: the state the real program writes to a real
     # file equals the state the simulated state machine predicts for the same scenario.
     assert scenarios[scenario]["slot_state_after"] == simulator.simulate(simulated)["final_state"]
+
+
+def test_a_freshly_flashed_hub_seeds_its_record_and_leaves_the_bootloader_alone(scenarios):
+    result = scenarios["fresh-flash"]
+
+    assert result["record_staged"] is False
+    assert result["exit_code"] == 0
+    assert result["report"]["status"] == "passed"
+    # The state partition was empty, so the record came from the template in the root slot.
+    assert result["slot_state_after"] == builder.initial_slot_state()
+    # Nothing new for the bootloader, so the ESP is never remounted read-write.
+    assert result["commands_run"] == []
+    steps = {event["step"]: event["status"] for event in result["report"]["events"]}
+    assert steps["write-slot-state"] == "written"
+    assert steps["write-environment-block"] == "unchanged"
 
 
 def test_a_healthy_candidate_is_promoted_in_both_representations(scenarios):

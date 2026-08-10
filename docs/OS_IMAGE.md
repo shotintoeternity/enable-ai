@@ -547,6 +547,12 @@ The block is overwritten in place and never grown, exactly as GRUB does it. A bl
 missing or not 1024 bytes is reported rather than repaired: GRUB reads it before any of this runs,
 so minting a fresh one here would hide a damaged ESP behind an apparently working boot.
 
+The check runs on every boot, not only the first, because there is no way to know in advance which
+boot is a candidate's. Most boots have nothing new to tell the bootloader, so the block is compared
+before it is written and an identical one is left alone. That is the difference between opening a
+read-write window on the ESP once per update and once per boot, and the transcript records which
+happened: the `fresh-flash` row writes only the record.
+
 ### The interpreter
 
 This is Python, so the image needs one. `python3-minimal` is not enough -- it ships no `json`,
@@ -572,6 +578,7 @@ and [`measurements/wp1-firstboot-health/firstboot-health.md`](../measurements/wp
 
 | Scenario | Result |
 |---|---|
+| `fresh-flash` | empty `state` partition: the record is seeded from the template, the block is left alone, exit 0 |
 | `healthy-update` | slot B promoted in both representations, exit 0 |
 | `health-failure` | slot B marked bad, slot A kept active, ESP remounted, `reboot` called, exit 1 |
 | `boot-failure` | the bootloader's own rollback mirrored into the record, slot A healthy, exit 0 |
@@ -729,6 +736,9 @@ Where each row stands locally:
   installer leaves the inactive slot bytes untouched when it does.
 - `Healthy update`, `Boot failure` and `Health failure` are simulated at the slot state-machine
   layer by [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py).
+- `Fresh flash` is exercised at the userspace layer only: a hub with an empty `state` partition
+  seeds its record from the template in the root slot and marks slot A good. Whether it boots at
+  all is the row's other half, and that is still open.
 - The same three rows are exercised at the userspace layer by
   [`scripts/hub_firstboot_health.py`](../scripts/hub_firstboot_health.py), which is the code the
   hub runs rather than a model of it. It promotes, rolls back, mirrors the bootloader's own
