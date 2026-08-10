@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "TASKS.md"
@@ -102,6 +104,122 @@ def test_a_failed_data_mount_reaches_the_health_check_instead_of_emergency_mode(
     assert "test -d /library" not in health
     for target in ("/boot/efi", "/state", "/library"):
         assert f"mountpoint -q {target}" in health
+
+
+APPLY_SPEC = importlib.util.spec_from_file_location(
+    "apply_update_bundle_to_image", ROOT / "scripts/apply_update_bundle_to_image.py"
+)
+apply_update_bundle_to_image = importlib.util.module_from_spec(APPLY_SPEC)
+assert APPLY_SPEC.loader is not None
+APPLY_SPEC.loader.exec_module(apply_update_bundle_to_image)
+
+
+def _config():
+    return build_os_image_artifact.grub_config(
+        "vmlinuz-6.1.0-50-arm64", "initrd.img-6.1.0-50-arm64"
+    )
+
+
+def test_grub_environment_block_is_the_fixed_size_grub_rewrites_in_place():
+    block = build_os_image_artifact.grub_environment_block(
+        build_os_image_artifact.grub_environment(build_os_image_artifact.initial_slot_state())
+    )
+
+    assert len(block) == 1024
+    assert block.startswith(b"# GRUB Environment Block\n")
+    assert block.rstrip(b"#").endswith(b"\n")
+    text = block.decode("ascii")
+    assert "active_slot=a" in text
+    assert "boot_candidate=\n" in text
+    assert "attempts_a=0" in text and "attempts_b=0" in text
+
+
+def test_grub_environment_block_refuses_to_overflow():
+    oversized = {f"key_{index}": "x" * 32 for index in range(64)}
+
+    with pytest.raises(build_os_image_artifact.BuildError, match="1024-byte"):
+        build_os_image_artifact.grub_environment_block(oversized)
+
+
+def test_grub_environment_mirrors_the_state_the_installer_stages():
+    # The bootloader and the JSON record are two views of one state. This is the seam where
+    # they could drift, so it is pinned against the installer's own staged state.
+    staged = apply_update_bundle_to_image._staged_slot_state(
+        "a",
+        "b",
+        {"bundle_id": "id", "version": "1", "target_slot": "b"},
+        "2026-08-09T00:00:00Z",
+    )
+
+    environment = build_os_image_artifact.grub_environment(staged)
+
+    assert environment["active_slot"] == "a"
+    assert environment["boot_candidate"] == "b"
+    assert environment["attempts_b"] == "2"
+    assert environment["attempts_a"] == "0"
+    # GRUB decrements with a comparison ladder, so a staged counter above its ceiling would
+    # silently clamp to zero and roll back on the candidate's first boot.
+    assert staged["attempts_remaining"]["b"] <= build_os_image_artifact.MAX_BOOT_ATTEMPTS
+
+
+def test_grub_config_boots_either_slot():
+    config = _config()
+
+    assert "menuentry 'Enable AI Hub OS root A' --id slot_a {" in config
+    assert "menuentry 'Enable AI Hub OS root B' --id slot_b {" in config
+    assert "search --no-floppy --label root_b --set=root" in config
+    assert "linux /vmlinuz root=LABEL=root_b ro quiet" in config
+    assert 'set default="slot_$selected"' in config
+
+
+def test_grub_config_reads_its_environment_from_the_esp_not_the_memdisk():
+    config = _config()
+
+    # grub-mkstandalone puts this config in a memdisk, so $prefix cannot hold writable state.
+    assert "insmod loadenv" in config
+    assert "insmod fat" in config
+    assert "search --no-floppy --label EAIBOOT --set=envdev" in config
+    assert "load_env --file ($envdev)/grubenv" in config
+    commands = [line for line in config.splitlines() if not line.strip().startswith("#")]
+    assert not [line for line in commands if "$prefix" in line]
+
+
+def test_grub_config_charges_a_boot_attempt_before_the_kernel_starts():
+    config = _config()
+
+    saves = config.index("save_env --file ($envdev)/grubenv attempts_a")
+    assert saves < config.index("linux /")
+    assert "set selected=a" in config and "set selected=b" in config
+
+
+def test_grub_config_rolls_back_a_candidate_that_used_every_attempt():
+    config = _config()
+
+    for slot in ("a", "b"):
+        exhausted = config.index(f'if [ "$attempts_{slot}" = "0" ]; then')
+        cleared = config.index("set boot_candidate=\n", exhausted)
+        assert cleared > exhausted
+        assert "save_env --file ($envdev)/grubenv boot_candidate" in config[exhausted:]
+
+
+def test_decrement_ladder_covers_every_countable_attempt():
+    ladder = "\n".join(build_os_image_artifact._decrement_ladder("attempts_a", ""))
+
+    for value in range(2, build_os_image_artifact.MAX_BOOT_ATTEMPTS + 1):
+        assert f'[ "$attempts_a" = "{value}" ]; then\n  set attempts_a={value - 1}' in ladder
+    # Anything else, including a counter above the ceiling, fails toward rollback.
+    assert ladder.endswith("else\n  set attempts_a=0\nfi")
+
+
+def test_build_writes_the_config_and_the_environment_block_together(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_os_image_artifact, "_run", lambda *args, **kwargs: None)
+
+    build_os_image_artifact._build_grub_efi(
+        tmp_path, "arm64", "vmlinuz-6.1.0-50-arm64", "initrd.img-6.1.0-50-arm64", None
+    )
+
+    assert "menuentry 'Enable AI Hub OS root B'" in (tmp_path / "grub.cfg").read_text()
+    assert len((tmp_path / "grubenv").read_bytes()) == 1024
 
 
 def test_wp1_os_image_artifact_is_recorded_with_build_path():

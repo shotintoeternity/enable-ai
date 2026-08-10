@@ -190,9 +190,10 @@ sudo python3 scripts/build_os_image_artifact.py \
 ```
 
 The script follows the partition layout above, debootstraps Debian `bookworm`, installs a
-Debian kernel and initramfs, writes a UEFI GRUB boot artifact that starts `root_a` read-only,
-creates empty `root_b`, `state`, and `library` partitions, and publishes a build record with
-the command log and image SHA-256.
+Debian kernel and initramfs, writes a UEFI GRUB boot artifact and the environment block
+described in [Bootloader A/B implementation](#bootloader-ab-implementation), creates empty
+`root_b`, `state`, and `library` partitions, and publishes a build record with the command log
+and image SHA-256.
 
 The first local artifact was built on 9 August 2026 for ARM64 through a Docker-hosted Linux
 builder. The image itself is local build output and is not committed to git, but the build
@@ -308,11 +309,109 @@ and their rendered form
 | `boot-failure` | candidate never reaches the health check twice | attempts reach zero, slot A stays active |
 
 This is a state-machine transcript, not a boot test. It proves the rollback decision logic and
-nothing about a kernel. The bootloader half is still missing from the build script, which
-writes a single static `root_a` GRUB entry with no `root_b` menu entry, no `grubenv` candidate
-selection, and no attempt-counter decrement, and the shipped
-`enable-ai-firstboot-health` script still only writes a timestamp instead of reading and
-updating slot state. Both remain open WP1 work.
+nothing about a kernel.
+
+## Bootloader A/B Implementation
+
+The simulator decides; GRUB is what carries the decision across a reboot. Until this slice the
+build script wrote one static `root_a` menu entry, so steps 1, 2 and 7 of the boot flow above
+existed only as prose. [`scripts/build_os_image_artifact.py`](../scripts/build_os_image_artifact.py)
+now generates the config that implements them.
+
+The bootloader's state lives in a GRUB environment block on the ESP:
+
+```text
+EAIBOOT:/grubenv
+```
+
+It has to be there rather than under `$prefix`. `grub-mkstandalone` packs the config into a
+memdisk, so `$prefix` at run time is a read-only RAM image with nothing writable behind it. The
+config finds the ESP the same way it finds a root slot, by label:
+
+```text
+search --no-floppy --label EAIBOOT --set=envdev
+load_env --file ($envdev)/grubenv active_slot boot_candidate attempts_a attempts_b
+```
+
+Every variable is given a default before `load_env` runs, so a hub with a missing or unreadable
+environment block boots slot A rather than nothing.
+
+### Environment block and slot state
+
+The environment block and `/var/lib/enable-ai/slot-state.json` are two views of one state. The
+projection is a single function, `grub_environment()`, so the two cannot drift silently:
+
+| `grubenv` key | Slot state field | Notes |
+|---|---|---|
+| `active_slot` | `active` | `a` or `b` |
+| `boot_candidate` | `boot_candidate` | empty string for JSON `null` |
+| `attempts_a` | `attempts_remaining.a` | decimal string |
+| `attempts_b` | `attempts_remaining.b` | decimal string |
+
+`good` is not projected. GRUB never needs it: the active slot is good by construction, and a
+candidate is selected by `boot_candidate` plus a live attempt counter. Keeping it out of the
+bootloader's copy means there is no second place for it to be wrong.
+
+The block is a fixed 1024 bytes -- a header line, the entries, then `#` padding -- because GRUB
+rewrites it in place. The build writes those bytes directly rather than shelling out to
+`grub-editenv`, which keeps the format testable on a machine that has no GRUB installed.
+
+### Selecting and charging a slot
+
+```text
+set selected="$active_slot"
+if [ "$boot_candidate" = "a" ]; then
+  if [ "$attempts_a" = "0" ]; then
+    set boot_candidate=
+    save_env --file ($envdev)/grubenv boot_candidate
+  else
+    ...decrement attempts_a...
+    save_env --file ($envdev)/grubenv attempts_a
+    set selected=a
+  fi
+elif [ "$boot_candidate" = "b" ]; then
+  ...
+fi
+```
+
+The attempt is charged and saved before the kernel starts, matching the invariant the simulator
+enforces. A candidate that hangs after this point has still spent the attempt; a hub that loses
+power between `save_env` and the kernel has also spent it, which is the safe direction. The
+exhausted branch clears `boot_candidate` and falls through to the active slot: that is the
+`Boot failure` rollback, done by the bootloader alone with no userspace involved.
+
+The decrement is a comparison ladder rather than arithmetic because GRUB script has no
+arithmetic. That needs a ceiling, `MAX_BOOT_ATTEMPTS = 3`; the installer stages 2. A counter
+above the ceiling clamps to `0`, so an out-of-range value rolls back instead of granting a
+candidate unlimited boots.
+
+### Both slots
+
+There are now two menu entries, `slot_a` and `slot_b`, each finding its own root by label and
+selected by id from `$selected`. Each prefers the `/vmlinuz` and `/initrd.img` symlinks Debian
+maintains at the root of the slot, falling back to the kernel filename this build installed:
+
+```text
+if [ -f /vmlinuz -a -f /initrd.img ]; then
+  linux /vmlinuz root=LABEL=root_b ro quiet
+  initrd /initrd.img
+else
+  linux /boot/vmlinuz-<version> root=LABEL=root_b ro quiet
+  initrd /boot/initrd.img-<version>
+fi
+```
+
+The symlinks matter for slot B specifically: a candidate arrives from an update bundle and its
+kernel version is not this build's, so a hardcoded filename would boot the update only when the
+kernel had not changed. The fallback keeps a slot without the symlinks bootable.
+
+What this does not do yet. The bootloader half is now in the build script; the userspace half is
+not. `enable-ai-firstboot-health` still writes a timestamp instead of promoting the slot,
+clearing `boot_candidate` and mirroring the result back into both representations, and
+[`scripts/apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py) records
+the staged state as JSON without writing the matching environment block. Both are open WP1 work
+in [`TASKS.md`](../TASKS.md). None of this has been booted: it is proved by the test suite and by
+reading the generated config, and the artifact that would carry it has not been built.
 
 ## Boot Test Results
 

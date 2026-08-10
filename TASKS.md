@@ -27,11 +27,11 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP1: Rebuild the ARM64 image on a Linux host so it carries the GRUB `insmod` and
       `/boot/efi` fixes, then re-run `make os-image-boot-test` and confirm it reaches a login
       prompt with `/state` and `/library` mounted.
-- [ ] WP1: Implement the bootloader half of the A/B design in
-      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py): a `root_b`
-      menu entry, `grubenv` candidate selection, and the attempt-counter decrement. Without it
-      the boot-failure and health-failure rollback rows cannot be exercised on a real candidate
-      slot, only in the state-machine simulation.
+- [ ] WP1: Implement the userspace half of the A/B design. The bootloader now selects a
+      candidate and charges its attempts, but `enable-ai-firstboot-health` still writes a
+      timestamp instead of promoting the slot and clearing `boot_candidate`, and
+      [`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py)
+      stages slot state as JSON without writing the matching `grubenv` block.
 - [ ] WP1: Make the local maintenance console reachable. The image ships with no root password
       and no operator account, so any boot that still diverts to `emergency.target` is
       unrecoverable, and the degraded outcome decided in
@@ -89,6 +89,12 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       ([`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py),
       `make usb-update-image-apply`,
       `measurements/wp1-usb-update-local-image/apply-log.json`).
+- [x] WP1: Bootloader half of the A/B design: a `root_b` menu entry, `grubenv` candidate
+      selection from the ESP, and the attempt-counter decrement charged before the kernel
+      starts, with the environment block projected from the same slot state record the
+      installer writes
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#bootloader-ab-implementation),
+      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)).
 - [x] WP1: Decide what a failed `local-fs.target` should do: route it into the existing health
       check rather than add a rollback trigger. `/boot/efi`, `/state` and `/library` mount
       `nofail` so a mount failure no longer stops the boot, and the health check reads the

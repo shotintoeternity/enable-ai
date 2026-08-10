@@ -54,6 +54,17 @@ PARTITIONS = [
 ]
 IMAGE_SIZE_MIB = 4096
 
+# The GRUB environment block is a fixed 1024-byte file: a header line, one key=value line per
+# entry, and `#` padding. GRUB rewrites it in place, which is why the size is fixed and why the
+# build writes it directly instead of depending on grub-editenv being installed on the builder.
+GRUBENV_NAME = "grubenv"
+GRUBENV_HEADER = "# GRUB Environment Block\n"
+GRUBENV_SIZE = 1024
+# GRUB script has no arithmetic, so the attempt decrement is a comparison ladder and needs a
+# known ceiling. The installer stages 2; a counter above the ceiling clamps to 0, which fails
+# toward rollback rather than toward booting a candidate forever.
+MAX_BOOT_ATTEMPTS = 3
+
 REQUIRED_TOOLS = (
     "debootstrap",
     "grub-mkstandalone",
@@ -132,6 +143,8 @@ def build_plan(version, architecture, release=DEFAULT_DEBIAN_RELEASE, mirror=DEF
             "firmware": "UEFI",
             "grub_target": "arm64-efi" if architecture == "arm64" else "x86_64-efi",
             "active_root_label": "root_a",
+            "environment_block": f"EAIBOOT:/{GRUBENV_NAME}",
+            "max_boot_attempts": MAX_BOOT_ATTEMPTS,
         },
     }
 
@@ -159,6 +172,141 @@ def _grub_target(architecture):
 
 def _debootstrap_arch(architecture):
     return "amd64" if architecture == "x86_64" else architecture
+
+
+def initial_slot_state():
+    """The slot state a freshly built image carries: slot A active, no candidate staged."""
+    return {
+        "schema": STATE_SCHEMA,
+        "active": "a",
+        "boot_candidate": None,
+        "good": {"a": True, "b": False},
+        "attempts_remaining": {"a": 0, "b": 0},
+        "last_update": None,
+    }
+
+
+def grub_environment(slot_state):
+    """Project the slot state record onto the keys the bootloader reads and writes.
+
+    The JSON record is the audit trail; this is the bootloader's working copy. `good` is not
+    projected because GRUB never needs it: the active slot is good by construction, and a
+    candidate is selected by ``boot_candidate`` plus a live attempt counter, not by ``good``.
+    """
+    candidate = slot_state["boot_candidate"]
+    attempts = slot_state["attempts_remaining"]
+    return {
+        "active_slot": slot_state["active"],
+        "boot_candidate": "" if candidate is None else candidate,
+        "attempts_a": str(attempts["a"]),
+        "attempts_b": str(attempts["b"]),
+    }
+
+
+def grub_environment_block(environment):
+    """Render the fixed-size GRUB environment block GRUB rewrites in place."""
+    block = GRUBENV_HEADER + "".join(f"{key}={value}\n" for key, value in environment.items())
+    if len(block) > GRUBENV_SIZE:
+        raise BuildError("grub environment does not fit in a 1024-byte environment block")
+    return (block + "#" * (GRUBENV_SIZE - len(block))).encode("ascii")
+
+
+def _decrement_ladder(variable, indent):
+    """GRUB script has no arithmetic, so decrementing a small counter is a comparison ladder."""
+    lines = []
+    for value in range(MAX_BOOT_ATTEMPTS, 1, -1):
+        keyword = "if" if value == MAX_BOOT_ATTEMPTS else "elif"
+        lines.append(f'{indent}{keyword} [ "${variable}" = "{value}" ]; then')
+        lines.append(f"{indent}  set {variable}={value - 1}")
+    lines.append(f"{indent}else")
+    lines.append(f"{indent}  set {variable}=0")
+    lines.append(f"{indent}fi")
+    return lines
+
+
+def _candidate_branch(slot, keyword):
+    """The bootloader half of the boot flow for one candidate slot."""
+    env = f"($envdev)/{GRUBENV_NAME}"
+    return [
+        f'{keyword} [ "$boot_candidate" = "{slot}" ]; then',
+        f'  if [ "$attempts_{slot}" = "0" ]; then',
+        "    # Every attempt was spent without userspace marking the slot good. Clear the",
+        "    # candidate and fall through to the active slot: this is the boot-failure rollback.",
+        "    set boot_candidate=",
+        f"    save_env --file {env} boot_candidate",
+        "  else",
+        "    # Charge the attempt before the kernel starts, so a hub that hangs after this",
+        "    # point has still spent it. Save immediately: a crash must not refund it.",
+        *_decrement_ladder(f"attempts_{slot}", "    "),
+        f"    save_env --file {env} attempts_{slot}",
+        f"    set selected={slot}",
+        "  fi",
+    ]
+
+
+def _menu_entry(slot, kernel_name, initrd_name):
+    label = f"root_{slot}"
+    return [
+        f"menuentry 'Enable AI Hub OS root {slot.upper()}' --id slot_{slot} {{",
+        f"  search --no-floppy --label {label} --set=root",
+        # /vmlinuz and /initrd.img are symlinks Debian maintains at the root of the slot, so
+        # this entry survives a candidate whose kernel version differs from this build's. The
+        # fallback is the kernel this build actually installed, for a slot without the symlinks.
+        "  if [ -f /vmlinuz -a -f /initrd.img ]; then",
+        f"    linux /vmlinuz root=LABEL={label} ro quiet",
+        "    initrd /initrd.img",
+        "  else",
+        f"    linux /boot/{kernel_name} root=LABEL={label} ro quiet",
+        f"    initrd /boot/{initrd_name}",
+        "  fi",
+        "}",
+    ]
+
+
+def grub_config(kernel_name, initrd_name):
+    """The A/B boot flow from docs/OS_IMAGE.md, as a GRUB config."""
+    env = f"($envdev)/{GRUBENV_NAME}"
+    lines = [
+        "# Generated by scripts/build_os_image_artifact.py. Do not edit on the hub: the",
+        "# bootloader's mutable state lives in the environment block, not in this file.",
+        "",
+        # grub-mkstandalone embeds these modules but does not activate them, so a config that
+        # only calls `search` fails with "no such device" before it can read a partition table
+        # or an ext4 slot. Load them explicitly first.
+        "insmod part_gpt",
+        "insmod fat",
+        "insmod ext2",
+        "insmod search_label",
+        "insmod loadenv",
+        "insmod linux",
+        "",
+        "# grub-mkstandalone embeds this config in a memdisk, so $prefix is not a real",
+        "# filesystem and cannot hold state GRUB has to write back. The environment block",
+        "# lives on the ESP instead, which is why it is found by label rather than by prefix.",
+        "search --no-floppy --label EAIBOOT --set=envdev",
+        "set active_slot=a",
+        "set boot_candidate=",
+        "set attempts_a=0",
+        "set attempts_b=0",
+        'if [ -n "$envdev" ]; then',
+        f"  load_env --file {env} active_slot boot_candidate attempts_a attempts_b",
+        "fi",
+        "",
+        "# Select the candidate when one is staged and still has attempts, otherwise the",
+        "# active slot. A slot that is neither is never selected.",
+        'set selected="$active_slot"',
+        *_candidate_branch("a", "if"),
+        *_candidate_branch("b", "elif"),
+        "fi",
+        "",
+        'set default="slot_$selected"',
+        "set timeout=1",
+        "",
+        *_menu_entry("a", kernel_name, initrd_name),
+        *_menu_entry("b", kernel_name, initrd_name),
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def _write_os_files(rootfs, version):
@@ -236,19 +384,7 @@ def _write_os_files(rootfs, version):
         service_link.symlink_to("../enable-ai-firstboot-health.service")
     _write_text(
         rootfs / "var/lib/enable-ai/slot-state.json",
-        json.dumps(
-            {
-                "schema": STATE_SCHEMA,
-                "active": "a",
-                "boot_candidate": None,
-                "good": {"a": True, "b": False},
-                "attempts_remaining": {"a": 0, "b": 0},
-                "last_update": None,
-            },
-            indent=2,
-            sort_keys=True,
-        )
-        + "\n",
+        json.dumps(initial_slot_state(), indent=2, sort_keys=True) + "\n",
     )
 
 
@@ -263,27 +399,9 @@ def _kernel_paths(rootfs):
 
 def _build_grub_efi(work_dir, architecture, kernel_name, initrd_name, log):
     grub_cfg = work_dir / "grub.cfg"
-    _write_text(
-        grub_cfg,
-        "\n".join(
-            [
-                # grub-mkstandalone embeds these modules but does not activate them, so a
-                # config that only calls `search` fails with "no such device" before it can
-                # read a partition table or an ext4 slot. Load them explicitly first.
-                "insmod part_gpt",
-                "insmod ext2",
-                "insmod search_label",
-                "insmod linux",
-                "set timeout=1",
-                "set default=0",
-                "menuentry 'Enable AI Hub OS root A' {",
-                "  search --no-floppy --label root_a --set=root",
-                f"  linux /boot/{kernel_name} root=LABEL=root_a ro quiet",
-                f"  initrd /boot/{initrd_name}",
-                "}",
-                "",
-            ]
-        ),
+    _write_text(grub_cfg, grub_config(kernel_name, initrd_name))
+    (work_dir / GRUBENV_NAME).write_bytes(
+        grub_environment_block(grub_environment(initial_slot_state()))
     )
     efi = work_dir / "BOOTAA64.EFI" if architecture == "arm64" else work_dir / "BOOTX64.EFI"
     _run(
@@ -311,6 +429,9 @@ def _make_filesystems(work_dir, rootfs, architecture, log):
     _run(["mmd", "-i", esp, "::/EFI"], log)
     _run(["mmd", "-i", esp, "::/EFI/BOOT"], log)
     _run(["mcopy", "-i", esp, efi, "::/EFI/BOOT/" + efi.name], log)
+    # The environment block sits at the ESP root, where the config finds it by label. GRUB
+    # rewrites it in place, so it is copied whole and never grown.
+    _run(["mcopy", "-i", esp, work_dir / GRUBENV_NAME, "::/" + GRUBENV_NAME], log)
     images["boot"] = esp
 
     for partition in PARTITIONS[1:]:

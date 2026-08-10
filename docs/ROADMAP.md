@@ -35,6 +35,13 @@ the boot and instead fails the health check, which is a rollback trigger the des
 had. Findings and serial transcripts are in [`OS_IMAGE.md`](OS_IMAGE.md) and
 `measurements/wp1-os-image-boot-test/`.
 
+The build script also now generates the bootloader half of the A/B design rather than one
+static `root_a` entry: a menu entry per slot, candidate selection from a GRUB environment block
+on the ESP, and the attempt-counter decrement charged before the kernel starts, so an update
+that never reaches its health check rolls back with no userspace involved. The userspace half
+is still open -- nothing yet promotes a slot or mirrors the result back -- and none of it has
+been booted.
+
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.
 
