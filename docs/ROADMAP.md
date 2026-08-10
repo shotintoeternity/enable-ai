@@ -47,7 +47,13 @@ the bootloader made on its own, and writes both the slot state record and the ma
 environment block. `scripts/apply_update_bundle_to_image.py` now stages both representations
 too, because a candidate the bootloader does not know about is not staged at all. Transcripts
 from running the real program against a staged hub are in
-`measurements/wp1-firstboot-health/`. None of it has been booted.
+`measurements/wp1-firstboot-health/`.
+
+The image also has a reachable local maintenance console, which every degraded outcome in the
+design assumed and none of them had: `console=` arguments on each kernel line, a `getty@tty1`
+for a hub with a screen, and a root credential the build must be given before it will run. The
+boot test's fourth defect was an emergency prompt with a locked root account; that half is now
+answered. None of it has been booted.
 
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.

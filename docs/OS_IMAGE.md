@@ -1,11 +1,11 @@
 # Hub OS Image Plan
 
 Status as of 10 August 2026: implementation plan, first ARM64 image artifact,
-a local signed USB update apply proof, a local A/B slot state-machine rollback simulation, and
-both halves of the A/B implementation -- the bootloader's and userspace's. The image has now
-been boot-tested under emulation and **it does not boot**. The findings and the evidence are in
-[Boot test results](#boot-test-results) below. The shipped artifact predates every fix since,
-so nothing described here has been proved by a boot.
+a local signed USB update apply proof, a local A/B slot state-machine rollback simulation, both
+halves of the A/B implementation -- the bootloader's and userspace's -- and a reachable local
+maintenance console. The image has now been boot-tested under emulation and **it does not
+boot**. The findings and the evidence are in [Boot test results](#boot-test-results) below. The
+shipped artifact predates every fix since, so nothing described here has been proved by a boot.
 
 This is the first WP1 artifact: the minimal Debian image shape and the A/B rollback design
 that future image-building scripts must implement. The plan is intentionally conservative:
@@ -185,7 +185,8 @@ The minimal image starts with:
 - Update service for signed bundles and USB scans.
 - Mesh services: Wi-Fi access point, batman-adv/802.11s where configured, and Meshtastic
   bridge where hardware is present.
-- Local maintenance shell over keyboard/display or serial console.
+- Local maintenance shell over keyboard/display or serial console; see
+  [Local maintenance console](#local-maintenance-console).
 
 Everything else is opt-in through content packs or deployment configuration.
 
@@ -206,15 +207,21 @@ A real build runs:
 sudo python3 scripts/build_os_image_artifact.py \
   --version 2026.08.09 \
   --architecture arm64 \
+  --root-password-hash-file /run/enable-ai-root-hash \
   --output-dir dist \
   --work-dir .build/os-image-arm64
 ```
 
 The script follows the partition layout above, debootstraps Debian `bookworm`, installs a
 Debian kernel and initramfs, writes a UEFI GRUB boot artifact and the environment block
-described in [Bootloader A/B implementation](#bootloader-ab-implementation), creates empty
-`root_b`, `state`, and `library` partitions, and publishes a build record with the command log
-and image SHA-256.
+described in [Bootloader A/B implementation](#bootloader-ab-implementation), gives root the
+console credential described in [Local maintenance console](#local-maintenance-console), creates
+empty `root_b`, `state`, and `library` partitions, and publishes a build record with the command
+log and image SHA-256.
+
+The credential has no default, so the build refuses to run without one; see that section for
+where the hash comes from. `make os-image-plan` is unaffected -- printing the plan needs no
+credential.
 
 The first local artifact was built on 9 August 2026 for ARM64 through a Docker-hosted Linux
 builder. The image itself is local build output and is not committed to git, but the build
@@ -448,12 +455,14 @@ GRUB itself parses the generated config. The rendered `grub.cfg` was checked aga
 2.06 rather than only against string assertions in the test suite:
 
 ```text
-python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('b','scripts/build_os_image_artifact.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.grub_config('vmlinuz-6.1.0-50-arm64','initrd.img-6.1.0-50-arm64'))" > grub.cfg
+python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('b','scripts/build_os_image_artifact.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.grub_config('vmlinuz-6.1.0-50-arm64','initrd.img-6.1.0-50-arm64','arm64'))" > grub.cfg
 docker run --rm -i debian:bookworm sh -c 'apt-get update -qq && apt-get install -y -qq grub-common && cat > /tmp/grub.cfg && grub-script-check --verbose /tmp/grub.cfg'
 ```
 
-`grub-script-check` accepted it. That is a syntax check, not an execution: it says GRUB can parse
-every line, not that the selection logic behaves. The one construct it cannot vouch for, `-a` in
+`grub-script-check` accepted it, and accepted it again after
+[Local maintenance console](#local-maintenance-console) added `console=` arguments to every
+kernel line. That is a syntax check, not an execution: it says GRUB can parse every line, not
+that the selection logic behaves. The one construct it cannot vouch for, `-a` in
 `[ -f /vmlinuz -a -f /initrd.img ]`, was confirmed against `grub-core/commands/test.c` in the GRUB
 2.06 release tarball, which handles `-a` and `-o`.
 
@@ -640,7 +649,9 @@ nobody can log into, which is the exact outcome the A/B design in this document 
 prevent. The `Boot failure` and `Health failure` rollback triggers above assume a failure the
 bootloader or the health check can observe; a failed `local-fs.target` is neither. The
 decision that resolves it is [Failed data mounts](#failed-data-mounts-must-reach-the-health-check)
-below.
+below. That decision keeps a data-mount failure out of emergency mode; it does not make an
+emergency prompt reached some other way any more answerable, and the locked root account is the
+half that does. [Local maintenance console](#local-maintenance-console) is that half.
 
 What the emulated run does not establish: qemu `virt` with edk2 is not a Raspberry Pi 5 or an
 RK3588 board, neither of which boots through this firmware path. It proves the image is
@@ -696,11 +707,11 @@ a health failure on the active slot as a rollback. What that hub owes its operat
 not an emergency prompt -- the failed unit is diagnosable over the local maintenance console,
 and `library` and `state` are exactly where the diagnosis has to happen.
 
-That console is not yet built. The image ships with no root password and no operator account, so
-any boot that does still divert to `emergency.target` -- for a reason other than a data mount --
-remains as unrecoverable as the boot test found it. Making the local maintenance console
-reachable is open WP1 work tracked in [`TASKS.md`](../TASKS.md), and is a requirement for a
-release image rather than something a `nofail` flag can fix.
+That console is built in [Local maintenance console](#local-maintenance-console) below. Until
+that slice the image shipped with no root password and no getty on the console it boots on, so
+the login this row promises did not exist, and any boot that did still divert to
+`emergency.target` -- for a reason other than a data mount -- was as unrecoverable as the boot
+test found it.
 
 Both halves of this are in the build script but not in any artifact yet. The `nofail` mounts are
 proved by reading `/etc/fstab`, and the mount-table check is proved by the transcripts in
@@ -708,6 +719,153 @@ proved by reading `/etc/fstab`, and the mount-table check is proved by the trans
 the second row of the table above and its `health-failure` row is the first. Neither is proved by
 a boot; the rebuilt image still has to start before the `Health failure` row of the verification
 plan can move.
+
+## Local Maintenance Console
+
+Every degraded outcome this document describes ends by handing the hub to a person. The
+disk-fault row above leaves a failed health unit for an operator to diagnose; defect 4 of the
+boot test parks at an emergency prompt. Both assume a login, and the image had none: `getty.target`
+started nothing on the console the hub boots on, and debootstrap leaves `root:*:` in
+`/etc/shadow`, which is not a hash, so `sulogin` answered the emergency prompt with *"the root
+account is locked"* and `login` would have refused a getty the same way.
+
+The console is three things, and all three have to be present or the other two are decoration.
+
+### A console the kernel and systemd agree on
+
+Every menu entry now ends with the same argument pair:
+
+```text
+linux /vmlinuz root=LABEL=root_a ro quiet console=tty1 console=ttyAMA0,115200
+```
+
+`tty1` comes first so a hub with a keyboard and a screen still sees kernel messages there. The
+serial device comes last because the last `console=` owns `/dev/console`, and that is what
+`systemd-getty-generator` reads to decide where to put a `serial-getty`. A headless hub, a hub
+whose screen is dead, and the qemu boot test all reach the same login through it.
+
+The device name is architecture-dependent -- `ttyAMA0` on arm64, `ttyS0` on x86-64 -- so
+`grub_config()` now takes the architecture rather than assuming one. An architecture with no
+entry in the table is refused rather than defaulted, because a wrong device name produces a
+kernel that boots and a console that never speaks.
+
+These are the qemu `virt` and PC serial names. A Raspberry Pi 5 or an RK3588 board does not boot
+through this firmware path at all, so its console argument is part of that board's bring-up, not
+proved here.
+
+### A getty on the screen
+
+Debian ships `getty.target.wants/getty-static.service`, which starts `tty2`-`tty6` and skips
+`tty1`; the preset that would enable `getty@tty1` never runs inside a debootstrap chroot. The
+build writes the symlink `systemctl enable getty@tty1.service` writes:
+
+```text
+/etc/systemd/system/getty.target.wants/getty@tty1.service -> /lib/systemd/system/getty@.service
+```
+
+The serial half deliberately gets no symlink. `console=` already causes the generator to
+instantiate the right unit, and hardcoding a device here would add a permanently failing unit on
+every board whose serial port is named something else.
+
+### A credential
+
+`--root-password-hash-file` (or `--root-password-hash`) is required for a real build. There is no
+default and no fallback: an image nobody can log into is the defect this section exists to
+remove, so a build that was not given a credential fails before `debootstrap` starts rather than
+producing one.
+
+```text
+sudo python3 scripts/build_os_image_artifact.py \
+  --version 2026.08.09 \
+  --architecture arm64 \
+  --root-password-hash-file /run/enable-ai-root-hash \
+  --output-dir dist \
+  --work-dir .build/os-image-arm64
+```
+
+The hash is generated offline, on the builder, by whoever flashes the hub:
+
+```text
+openssl passwd -6                                  # sha512crypt, $6$
+mkpasswd -m yescrypt                               # yescrypt, $y$, from the whois package
+```
+
+macOS ships LibreSSL as `/usr/bin/openssl`, whose `passwd` has no `-6`. On a Mac either use a
+real OpenSSL or generate the hash where the image is built:
+
+```text
+docker run --rm -it debian:bookworm sh -c 'apt-get update -qq && apt-get install -y -qq whois && mkpasswd -m yescrypt'
+```
+
+Only those two schemes are accepted. The value is checked before it is written, and a plaintext
+password is refused by name: `/etc/shadow` would accept the string, the build would succeed, the
+image would look configured, and the console would reject every password the operator typed --
+the same unreachable console, only harder to diagnose. A value containing `:` or whitespace is
+refused for the blunter reason that it would corrupt the record.
+
+The file form is the one to use. It keeps the hash out of shell history and out of `ps` on a
+shared builder. The hash never reaches the build record either; what is recorded is that a
+credential was set and which scheme hashed it:
+
+```json
+"console": {
+  "kernel_arguments": "console=tty1 console=ttyAMA0,115200",
+  "root_login": "root-password-set",
+  "root_password_hash_scheme": "$6$",
+  "serial_baud": 115200,
+  "serial_device": "ttyAMA0",
+  "virtual_terminal_getty": "getty@tty1.service"
+}
+```
+
+The credential is written by editing root's field in `/etc/shadow` directly rather than by
+running `usermod` in the chroot. That is the same choice the environment block made against
+`grub-editenv`: the substitution is the part that has to be right, and doing it as a field
+replacement means the test suite checks the exact bytes on a machine with no Debian on it.
+
+### What this deliberately does not do
+
+**No operator account.** Root is the only account with a password. A `sudo`-capable operator
+account would need `useradd` and `sudo` in the chroot, neither of which is in the `minbase`
+variant, and root is what both failure paths actually need: `sulogin` accepts nothing else at an
+emergency prompt.
+
+**No passwordless escape hatch.** systemd's `SYSTEMD_SULOGIN_FORCE=1` would drop anyone at the
+console into a root shell with no password. It would make the emergency prompt reachable and make
+the credential above pointless, so it is not set.
+
+**The password cannot be changed on the hub.** `/etc/shadow` is in the read-only root slot, so
+`passwd` will fail on a running hub. Rotating the credential means a new image or an update
+bundle -- a consequence of the immutable root, not of this section. A hub whose credential must
+be rotated in place is a change to the image layout, not a change to the console.
+
+### What the console proves
+
+The bytes, not a boot. The shadow substitution, the refusals, the getty symlink and the console
+arguments are all asserted in
+[`tests/test_os_image_artifact.py`](../tests/test_os_image_artifact.py). Adding the console
+arguments changed the generated `grub.cfg`, which retires the GRUB check recorded under
+[Bootloader A/B implementation](#bootloader-ab-implementation), so that check was re-run against
+GRUB 2.06 on the new config and `grub-script-check` exited 0 again.
+
+The shadow line is checked against the library that will read it, not only against the test
+suite. The field the build writes was handed to Debian bookworm's own `libcrypt`, which is what
+`login` and `sulogin` verify a password through:
+
+```text
+field                    = $6$enableai$9ugOGIfppVMA0F0xfkSrrHe8...
+accepts correct password : True
+rejects wrong password   : False
+debootstrap * would match: False
+```
+
+The same check passes for a `$y$` yescrypt hash from `mkpasswd`. The last line is the defect
+this replaces: the `*` debootstrap leaves behind matches no password at all, which is why the
+boot test's emergency prompt had nothing to accept.
+
+Nothing here has been logged into. The boot test already looks for a `login:` prompt and already
+recognises *"the root account is locked"* as a failure; both are how this slice gets checked, and
+both need the rebuilt image from [`TASKS.md`](../TASKS.md) before they can say anything.
 
 ## Verification Plan
 
@@ -746,6 +904,10 @@ Where each row stands locally:
   [Userspace A/B implementation](#userspace-ab-implementation). The bootloader layer is
   [Bootloader A/B implementation](#bootloader-ab-implementation), checked against real GRUB but
   never executed.
+- Every row that ends with a person at the hub -- a failed candidate to diagnose, a disk fault
+  with nothing to roll back to -- now has a console to end at. What that console is, and what
+  about it is checked, is [Local maintenance console](#local-maintenance-console). No row moves
+  on it: a login prompt is proved by logging in.
 - No row is proved at the boot layer. Every row in this table still needs a booted image on a
   VM and on hub hardware before WP1 can be called done. The first emulated boot attempt is
   recorded in [Boot test results](#boot-test-results); the image did not boot, so no row

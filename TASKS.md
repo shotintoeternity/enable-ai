@@ -27,15 +27,14 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP1: Rebuild the ARM64 image on a Linux host, then re-run `make os-image-boot-test`. The
       shipped artifact predates every fix since: the GRUB `insmod` lines, the `/boot/efi` mount
       point, the `nofail` data mounts and their mount-table health check, the two-slot
-      `grub.cfg` with its `grubenv` block, and the userspace half of the A/B design with the
-      `python3` it needs. The rebuilt image should reach a login prompt with `/state` and
-      `/library` mounted, GRUB should default to slot A from the environment block rather than
-      from a hardcoded entry, and `enable-ai-firstboot-health.service` should succeed with a slot
-      state record on `/state`.
-- [ ] WP1: Make the local maintenance console reachable. The image ships with no root password
-      and no operator account, so any boot that still diverts to `emergency.target` is
-      unrecoverable, and the degraded outcome decided in
-      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md) assumes an operator can log in.
+      `grub.cfg` with its `grubenv` block, the userspace half of the A/B design with the
+      `python3` it needs, and the maintenance console -- the `console=` kernel arguments, the
+      `getty@tty1` symlink and the root credential. The rebuilt image should reach a login
+      prompt with `/state` and `/library` mounted, GRUB should default to slot A from the
+      environment block rather than from a hardcoded entry, and
+      `enable-ai-firstboot-health.service` should succeed with a slot state record on `/state`.
+      The build now needs `ROOT_PASSWORD_HASH_FILE`, and the boot test should no longer report
+      that the root account is locked.
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
@@ -104,6 +103,14 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       [`scripts/firstboot_health_proof.py`](scripts/firstboot_health_proof.py),
       `make firstboot-health-proof`,
       [`measurements/wp1-firstboot-health/firstboot-health.md`](measurements/wp1-firstboot-health/firstboot-health.md)).
+- [x] WP1: Make the local maintenance console reachable: `console=` arguments on every kernel
+      line so the kernel and `systemd-getty-generator` agree where the console is, a
+      `getty@tty1` on the screen the hub boots on, and a root credential the build must be given
+      before it will run, so `sulogin` at an emergency prompt and `login` at a getty both have
+      something to accept
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#local-maintenance-console),
+      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py),
+      `make os-image-build ... ROOT_PASSWORD_HASH_FILE=/path`).
 - [x] WP1: Decide what a failed `local-fs.target` should do: route it into the existing health
       check rather than add a rollback trigger. `/boot/efi`, `/state` and `/library` mount
       `nofail` so a mount failure no longer stops the boot, and the health check reads the

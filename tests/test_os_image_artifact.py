@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import subprocess
@@ -114,9 +115,9 @@ assert APPLY_SPEC.loader is not None
 APPLY_SPEC.loader.exec_module(apply_update_bundle_to_image)
 
 
-def _config():
+def _config(architecture="arm64"):
     return build_os_image_artifact.grub_config(
-        "vmlinuz-6.1.0-50-arm64", "initrd.img-6.1.0-50-arm64"
+        "vmlinuz-6.1.0-50-arm64", "initrd.img-6.1.0-50-arm64", architecture
     )
 
 
@@ -168,7 +169,7 @@ def test_grub_config_boots_either_slot():
     assert "menuentry 'Enable AI Hub OS root A' --id slot_a {" in config
     assert "menuentry 'Enable AI Hub OS root B' --id slot_b {" in config
     assert "search --no-floppy --label root_b --set=root" in config
-    assert "linux /vmlinuz root=LABEL=root_b ro quiet" in config
+    assert "linux /vmlinuz root=LABEL=root_b ro quiet " in config
     assert 'set default="slot_$selected"' in config
 
 
@@ -211,6 +212,109 @@ def test_decrement_ladder_covers_every_countable_attempt():
     assert ladder.endswith("else\n  set attempts_a=0\nfi")
 
 
+# --- the local maintenance console -------------------------------------------------------------
+
+
+def test_every_kernel_entry_puts_a_console_on_the_serial_port_and_the_screen():
+    for architecture, device in (("arm64", "ttyAMA0"), ("x86_64", "ttyS0"), ("amd64", "ttyS0")):
+        config = _config(architecture)
+        entries = [line.strip() for line in config.splitlines() if line.strip().startswith("linux ")]
+
+        assert len(entries) == 4  # two slots, each with a symlink entry and a filename fallback
+        for entry in entries:
+            # The serial console comes last, so it owns /dev/console: that is the one
+            # systemd-getty-generator turns into a login prompt on a headless hub.
+            assert entry.endswith(f"console=tty1 console={device},115200"), entry
+
+
+def test_an_architecture_with_no_known_serial_console_is_refused():
+    with pytest.raises(build_os_image_artifact.BuildError, match="serial console"):
+        build_os_image_artifact.grub_config("vmlinuz", "initrd.img", "riscv64")
+
+
+def test_the_root_account_is_given_a_password_the_emergency_prompt_accepts():
+    # The line debootstrap leaves behind: `*` is not a hash, so no password matches it, and
+    # sulogin reports "the root account is locked" -- what the boot test recorded.
+    debootstrapped = "root:*:20668:0:99999:7:::\ndaemon:*:20668:0:99999:7:::\n"
+
+    shadow = build_os_image_artifact.set_root_password(debootstrapped, "$6$abcdefgh$hashhash")
+
+    assert shadow.splitlines()[0] == "root:$6$abcdefgh$hashhash:20668:0:99999:7:::"
+    # Only root's field changes; every other account keeps the lock debootstrap gave it.
+    assert shadow.splitlines()[1] == "daemon:*:20668:0:99999:7:::"
+    assert shadow.endswith("\n")
+
+
+def test_a_plaintext_password_is_refused_rather_than_written_as_a_hash():
+    # /etc/shadow would accept this, and then match nothing the operator ever types.
+    with pytest.raises(build_os_image_artifact.BuildError, match="not a plaintext password"):
+        build_os_image_artifact.set_root_password("root:*:20668:0:99999:7:::\n", "hunter2")
+
+
+def test_a_hash_that_would_corrupt_the_shadow_line_is_refused():
+    with pytest.raises(build_os_image_artifact.BuildError, match="/etc/shadow cannot hold"):
+        build_os_image_artifact.set_root_password(
+            "root:*:20668:0:99999:7:::\n", "$6$salt$hash:0:0"
+        )
+
+
+def test_a_rootfs_with_no_root_entry_is_refused():
+    with pytest.raises(build_os_image_artifact.BuildError, match="no root entry"):
+        build_os_image_artifact.set_root_password("daemon:*:20668:0:99999:7:::\n", "$y$j9T$s$h")
+
+
+def test_the_build_refuses_to_produce_an_image_nobody_can_log_into():
+    parser_args = argparse.Namespace(root_password_hash=None, root_password_hash_file=None)
+
+    with pytest.raises(build_os_image_artifact.BuildError, match="unrecoverable"):
+        build_os_image_artifact.root_password_hash(parser_args)
+
+
+def test_the_credential_can_be_read_from_a_file_so_it_stays_out_of_ps(tmp_path):
+    hash_file = tmp_path / "root-password-hash"
+    hash_file.write_text("$y$j9T$salt$hash\n", encoding="utf-8")
+
+    value = build_os_image_artifact.root_password_hash(
+        argparse.Namespace(root_password_hash=None, root_password_hash_file=str(hash_file))
+    )
+
+    assert value == "$y$j9T$salt$hash"
+
+
+def test_the_image_enables_a_getty_on_the_screen_it_boots_on(tmp_path):
+    rootfs = tmp_path / "rootfs"
+
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09")
+
+    # Debian's getty.target.wants ships getty-static.service, which starts tty2-tty6 only, and
+    # the preset that would enable getty@tty1 does not run in a debootstrap chroot.
+    link = rootfs / "etc/systemd/system/getty.target.wants/getty@tty1.service"
+    assert link.is_symlink()
+    assert str(link.readlink()) == "/lib/systemd/system/getty@.service"
+
+
+def test_the_shadow_file_is_written_with_permissions_that_do_not_leak_the_hash(tmp_path):
+    rootfs = tmp_path / "rootfs"
+    (rootfs / "etc").mkdir(parents=True)
+    (rootfs / "etc/shadow").write_text("root:*:20668:0:99999:7:::\n", encoding="utf-8")
+
+    build_os_image_artifact._install_root_password(rootfs, "$6$abcdefgh$hashhash")
+
+    shadow = rootfs / "etc/shadow"
+    assert "root:$6$abcdefgh$hashhash:" in shadow.read_text(encoding="utf-8")
+    assert shadow.stat().st_mode & 0o777 == 0o640
+
+
+def test_the_plan_names_the_console_the_operator_gets():
+    plan = build_os_image_artifact.build_plan("2026.08.09", "arm64")
+
+    assert plan["console"]["kernel_arguments"] == "console=tty1 console=ttyAMA0,115200"
+    assert plan["console"]["serial_device"] == "ttyAMA0"
+    assert plan["console"]["virtual_terminal_getty"] == "getty@tty1.service"
+    # A build is given a credential or it does not run; there is no default password to leak.
+    assert plan["console"]["root_login"] == "root-password-hash-required"
+
+
 def test_build_writes_the_config_and_the_environment_block_together(tmp_path, monkeypatch):
     monkeypatch.setattr(build_os_image_artifact, "_run", lambda *args, **kwargs: None)
 
@@ -220,6 +324,22 @@ def test_build_writes_the_config_and_the_environment_block_together(tmp_path, mo
 
     assert "menuentry 'Enable AI Hub OS root B'" in (tmp_path / "grub.cfg").read_text()
     assert len((tmp_path / "grubenv").read_bytes()) == 1024
+
+
+def test_wp1_maintenance_console_is_recorded_with_the_decisions_behind_it():
+    tasks = TASKS.read_text(encoding="utf-8")
+    doc = DOC.read_text(encoding="utf-8")
+
+    assert "- [x] WP1: Make the local maintenance console reachable" in tasks
+    assert "## Local Maintenance Console" in doc
+    # The two commands an operator has to run, and the two refusals that keep a build from
+    # producing a console that looks configured and accepts nothing.
+    assert "openssl passwd -6" in doc
+    assert "mkpasswd -m yescrypt" in doc
+    assert "SYSTEMD_SULOGIN_FORCE" in doc
+    assert "read-only root slot, so\n`passwd` will fail on a running hub" in doc
+    # The doc's build command has to stay runnable: the credential is not optional.
+    assert "--root-password-hash-file /run/enable-ai-root-hash" in doc
 
 
 def test_wp1_os_image_artifact_is_recorded_with_build_path():

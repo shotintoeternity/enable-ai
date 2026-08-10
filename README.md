@@ -108,8 +108,14 @@ starts, and [`scripts/hub_firstboot_health.py`](scripts/hub_firstboot_health.py)
 into the image as `/usr/local/sbin/enable-ai-firstboot-health` — promotes the slot that passes
 its health check, rolls back the one that does not, and writes both the slot state record and
 the bootloader's copy of it. Transcripts from running that program against a staged hub are in
-[`measurements/wp1-firstboot-health/`](measurements/wp1-firstboot-health/). Still not a booted
-image: the shipped artifact predates every fix since the boot test.
+[`measurements/wp1-firstboot-health/`](measurements/wp1-firstboot-health/).
+
+The hub also has a local maintenance console now, which every degraded outcome in the design
+had been quietly assuming: `console=` arguments on each kernel line so the kernel and systemd
+agree where it is, a `getty@tty1` for a hub with a screen, and a root credential the build must
+be given before it will run — without which `sulogin` at an emergency prompt refuses the
+operator, as the boot test recorded. Still not a booted image: the shipped artifact predates
+every fix since the boot test.
 
 Four things the code has already changed in this specification, all by contradicting it:
 

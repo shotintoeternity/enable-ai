@@ -24,7 +24,7 @@ help:
 	@echo "make mesh-hardware-capture-validate PLAN=/path/plan.json - validate WP4 field evidence"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
 	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
-	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 - build the WP1 image on Linux"
+	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path - build the WP1 image on Linux"
 	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] - boot the WP1 image under qemu"
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
 	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
@@ -174,7 +174,9 @@ os-image-plan:
 os-image-build:
 	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)
 	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
-	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)"
+	@test -n "$(ROOT_PASSWORD_HASH_FILE)" || (echo "ROOT_PASSWORD_HASH_FILE=/path/to/hash is required: see docs/OS_IMAGE.md" >&2; exit 2)
+	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)" \
+		--root-password-hash-file "$(ROOT_PASSWORD_HASH_FILE)"
 
 os-image-boot-test:
 	$(PYTHON) scripts/boot_test_os_image.py $(if $(IMAGE),--image "$(IMAGE)") $(if $(MODE),--mode "$(MODE)")
