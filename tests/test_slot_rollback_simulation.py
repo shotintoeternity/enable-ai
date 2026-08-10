@@ -100,6 +100,15 @@ def test_staged_candidate_state_matches_the_usb_installer():
     assert simulated_state == installer_state
 
 
+def test_freshly_built_slot_state_matches_the_simulation_starting_state():
+    # The build script writes this record onto the image and the simulator starts from it, so
+    # the two are hand-maintained copies of one thing and could drift.
+    assert (
+        apply_update_bundle_to_image.build_os_image_artifact.initial_slot_state()
+        == simulate_slot_rollback.initial_state()
+    )
+
+
 def test_simulation_starts_from_the_recorded_installer_slot_state():
     recorded = ROOT / "measurements/wp1-usb-update-local-image/slot-state.json"
     state = simulate_slot_rollback.load_state(recorded)

@@ -61,8 +61,8 @@ GRUBENV_NAME = "grubenv"
 GRUBENV_HEADER = "# GRUB Environment Block\n"
 GRUBENV_SIZE = 1024
 # GRUB script has no arithmetic, so the attempt decrement is a comparison ladder and needs a
-# known ceiling. The installer stages 2; a counter above the ceiling clamps to 0, which fails
-# toward rollback rather than toward booting a candidate forever.
+# known ceiling. The installer stages 2. A counter above the ceiling drops straight to 0, so it
+# buys the candidate one more boot rather than an unbounded number of them.
 MAX_BOOT_ATTEMPTS = 3
 
 REQUIRED_TOOLS = (

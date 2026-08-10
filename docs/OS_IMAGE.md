@@ -381,9 +381,11 @@ exhausted branch clears `boot_candidate` and falls through to the active slot: t
 `Boot failure` rollback, done by the bootloader alone with no userspace involved.
 
 The decrement is a comparison ladder rather than arithmetic because GRUB script has no
-arithmetic. That needs a ceiling, `MAX_BOOT_ATTEMPTS = 3`; the installer stages 2. A counter
-above the ceiling clamps to `0`, so an out-of-range value rolls back instead of granting a
-candidate unlimited boots.
+arithmetic. That needs a ceiling, `MAX_BOOT_ATTEMPTS = 3`; the installer stages 2. Anything the
+ladder does not recognise -- a counter above the ceiling, or a corrupted value -- drops straight
+to `0`. That slot still boots once more, because the attempt is spent on the way in rather than
+refused at the door, and the boot after it rolls back. A garbled counter therefore costs one
+extra boot, not an unbounded number of them.
 
 ### Both slots
 
@@ -405,13 +407,28 @@ The symlinks matter for slot B specifically: a candidate arrives from an update 
 kernel version is not this build's, so a hardcoded filename would boot the update only when the
 kernel had not changed. The fallback keeps a slot without the symlinks bootable.
 
+### What is proved
+
+GRUB itself parses the generated config. The rendered `grub.cfg` was checked against real GRUB
+2.06 rather than only against string assertions in the test suite:
+
+```text
+python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('b','scripts/build_os_image_artifact.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.grub_config('vmlinuz-6.1.0-50-arm64','initrd.img-6.1.0-50-arm64'))" > grub.cfg
+docker run --rm -i debian:bookworm sh -c 'apt-get update -qq && apt-get install -y -qq grub-common && cat > /tmp/grub.cfg && grub-script-check --verbose /tmp/grub.cfg'
+```
+
+`grub-script-check` accepted it. That is a syntax check, not an execution: it says GRUB can parse
+every line, not that the selection logic behaves. The one construct it cannot vouch for, `-a` in
+`[ -f /vmlinuz -a -f /initrd.img ]`, was confirmed against `grub-core/commands/test.c` in the GRUB
+2.06 release tarball, which handles `-a` and `-o`.
+
 What this does not do yet. The bootloader half is now in the build script; the userspace half is
 not. `enable-ai-firstboot-health` still writes a timestamp instead of promoting the slot,
 clearing `boot_candidate` and mirroring the result back into both representations, and
 [`scripts/apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py) records
 the staged state as JSON without writing the matching environment block. Both are open WP1 work
-in [`TASKS.md`](../TASKS.md). None of this has been booted: it is proved by the test suite and by
-reading the generated config, and the artifact that would carry it has not been built.
+in [`TASKS.md`](../TASKS.md). Nothing here has been booted: no artifact carries this config yet,
+so no rollback row in the verification plan has moved.
 
 ## Boot Test Results
 

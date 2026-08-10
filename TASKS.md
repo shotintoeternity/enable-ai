@@ -24,9 +24,12 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
       fixture.
 - [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
-- [ ] WP1: Rebuild the ARM64 image on a Linux host so it carries the GRUB `insmod` and
-      `/boot/efi` fixes, then re-run `make os-image-boot-test` and confirm it reaches a login
-      prompt with `/state` and `/library` mounted.
+- [ ] WP1: Rebuild the ARM64 image on a Linux host, then re-run `make os-image-boot-test`. The
+      shipped artifact predates every fix since: the GRUB `insmod` lines, the `/boot/efi` mount
+      point, the `nofail` data mounts and their `mountpoint` health check, and the two-slot
+      `grub.cfg` with its `grubenv` block. The rebuilt image should reach a login prompt with
+      `/state` and `/library` mounted, and GRUB should default to slot A from the environment
+      block rather than from a hardcoded entry.
 - [ ] WP1: Implement the userspace half of the A/B design. The bootloader now selects a
       candidate and charges its attempts, but `enable-ai-firstboot-health` still writes a
       timestamp instead of promoting the slot and clearing `boot_candidate`, and
