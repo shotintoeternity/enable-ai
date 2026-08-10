@@ -28,10 +28,12 @@ not boot**. GRUB never activates the modules it needs, so `search --label root_a
 any kernel loads. Loading those modules by hand gets the same artifact to a running kernel and
 to systemd, where all three data mounts fail because their mount points are missing from the
 read-only root, and the system parks in an emergency shell with the root account locked rather
-than rolling back. Two of the four defects are fixed in the build script; the artifact needs a
-rebuild on a Linux host to carry the fix, and the emergency-mode path is a gap in the rollback
-design rather than a build bug. Findings and serial transcripts are in [`OS_IMAGE.md`](OS_IMAGE.md)
-and `measurements/wp1-os-image-boot-test/`.
+than rolling back. Three of the four defects are now fixed in the build script; the artifact
+needs a rebuild on a Linux host to carry the fixes. The fourth was a design gap rather than a
+build bug, and is now decided: the data mounts are `nofail`, so a mount failure no longer stops
+the boot and instead fails the health check, which is a rollback trigger the design already
+had. Findings and serial transcripts are in [`OS_IMAGE.md`](OS_IMAGE.md) and
+`measurements/wp1-os-image-boot-test/`.
 
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.

@@ -142,7 +142,9 @@ The hub rolls back when any of these conditions occur during a candidate boot:
 
 - Kernel does not start before the bootloader attempt counter reaches zero.
 - Root slot cannot be mounted read-only.
-- `state` or `library` partition is missing or fails filesystem checks.
+- `state` or `library` partition is missing or fails filesystem checks. These are `nofail`
+  mounts precisely so this trigger can fire; see
+  [Failed data mounts](#failed-data-mounts-must-reach-the-health-check).
 - Required services fail before the first health mark: local API, model service supervisor,
   content index service, and update service.
 - The health check cannot read model and content metadata from `library`.
@@ -354,11 +356,77 @@ Defect 4 is the design finding rather than a build bug. A hub whose data partiti
 mount does not roll back to the previous good slot -- it parks at an emergency prompt that
 nobody can log into, which is the exact outcome the A/B design in this document exists to
 prevent. The `Boot failure` and `Health failure` rollback triggers above assume a failure the
-bootloader or the health check can observe; a failed `local-fs.target` is neither.
+bootloader or the health check can observe; a failed `local-fs.target` is neither. The
+decision that resolves it is [Failed data mounts](#failed-data-mounts-must-reach-the-health-check)
+below.
 
 What the emulated run does not establish: qemu `virt` with edk2 is not a Raspberry Pi 5 or an
 RK3588 board, neither of which boots through this firmware path. It proves the image is
 internally consistent enough to boot, not that it boots on hub hardware.
+
+## Failed Data Mounts Must Reach the Health Check
+
+This is the decision for defect 4. A failed `local-fs.target` does not get a new rollback
+trigger. It gets routed into the one that already exists.
+
+The trigger list above already says a hub rolls back when the `state` or `library` partition
+"is missing or fails filesystem checks". That was never a policy gap. The gap was that a
+required mount which fails stops systemd before anything can act on the policy: `local-fs.target`
+fails, the boot diverts to `emergency.target`, and the health check that was supposed to notice
+never runs. The hub does not decide to stay on a broken slot -- it never gets as far as
+deciding.
+
+So `/boot/efi`, `/state` and `/library` are mounted `nofail`:
+
+```text
+LABEL=root_a / ext4 ro,errors=remount-ro 0 1
+LABEL=EAIBOOT /boot/efi vfat ro,nofail,x-systemd.before=local-fs.target 0 2
+LABEL=state /state ext4 rw,nofail,x-systemd.before=local-fs.target 0 2
+LABEL=library /library ext4 rw,nofail,x-systemd.before=local-fs.target 0 2
+```
+
+`nofail` on its own also drops the mount's ordering against `local-fs.target`, which would let
+`enable-ai-firstboot-health.service` run while the mount was still being attempted and fail a
+healthy hub. `x-systemd.before=local-fs.target` restores the ordering without restoring the
+requirement: the target waits for each mount job to finish, and carries on whether it succeeded
+or not.
+
+The root slot keeps no `nofail`. A root that will not mount is the initramfs's problem and is
+already covered by the bootloader attempt counter.
+
+The health check has to be the thing that notices, and the obvious check does not work. Every
+mount point exists as a real directory in the read-only root -- it has to, or nothing could
+mount on it -- so `test -d /state` passes on a hub whose `state` partition never mounted. The
+check reads the mount table instead:
+
+```sh
+mountpoint -q /boot/efi
+mountpoint -q /state
+mountpoint -q /library
+```
+
+A failure now lands on a path the design already describes:
+
+| Slot booted | Data mount fails | Outcome |
+|---|---|---|
+| Candidate | yes | Health check fails, `Health failure` rollback, next boot returns to the previous good slot |
+| Active, no candidate | yes | Nothing to roll back to. The hub reaches `multi-user.target` with a failed health unit and a usable local console |
+
+The second row is a disk or hardware fault, not a bad update, and rebooting into the other slot
+would not fix it. Rolling back is the wrong answer there; the simulator already refuses to treat
+a health failure on the active slot as a rollback. What that hub owes its operator is a login,
+not an emergency prompt -- the failed unit is diagnosable over the local maintenance console,
+and `library` and `state` are exactly where the diagnosis has to happen.
+
+That console is not yet built. The image ships with no root password and no operator account, so
+any boot that does still divert to `emergency.target` -- for a reason other than a data mount --
+remains as unrecoverable as the boot test found it. Making the local maintenance console
+reachable is open WP1 work tracked in [`TASKS.md`](../TASKS.md), and is a requirement for a
+release image rather than something a `nofail` flag can fix.
+
+Both halves of this are in the build script but not in any artifact yet. They are proved by the
+test suite and by reading `grub.cfg` and `/etc/fstab`, not by a boot; the rebuilt image still has
+to be booted before the `Health failure` row can move.
 
 ## Verification Plan
 

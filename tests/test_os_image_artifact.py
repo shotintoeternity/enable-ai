@@ -70,13 +70,38 @@ def test_os_image_builder_writes_boot_mount_and_health_files(tmp_path):
     assert (rootfs / "state").is_dir()
     assert (rootfs / "library").is_dir()
     fstab = (rootfs / "etc/fstab").read_text(encoding="utf-8")
-    assert "LABEL=state /state ext4 rw 0 2" in fstab
-    assert "LABEL=library /library ext4 rw 0 2" in fstab
+    assert "LABEL=state /state ext4 rw,nofail,x-systemd.before=local-fs.target 0 2" in fstab
+    assert "LABEL=library /library ext4 rw,nofail,x-systemd.before=local-fs.target 0 2" in fstab
     health = rootfs / "usr/local/sbin/enable-ai-firstboot-health"
     assert health.stat().st_mode & 0o111
     enabled = rootfs / "etc/systemd/system/multi-user.target.wants/enable-ai-firstboot-health.service"
     assert enabled.is_symlink()
     assert enabled.readlink() == Path("../enable-ai-firstboot-health.service")
+
+
+def test_a_failed_data_mount_reaches_the_health_check_instead_of_emergency_mode(tmp_path):
+    rootfs = tmp_path / "rootfs"
+
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09")
+
+    fstab = (rootfs / "etc/fstab").read_text(encoding="utf-8")
+    # The root slot stays required: a root that will not mount is the bootloader's problem.
+    assert "LABEL=root_a / ext4 ro,errors=remount-ro 0 1" in fstab
+    for line in fstab.splitlines():
+        if not line or line.split()[1] == "/":
+            continue
+        options = line.split()[3]
+        assert "nofail" in options, line
+        # nofail alone unorders the mount from local-fs.target, which would let the health
+        # check run before the mount was even attempted.
+        assert "x-systemd.before=local-fs.target" in options, line
+
+    health = (rootfs / "usr/local/sbin/enable-ai-firstboot-health").read_text(encoding="utf-8")
+    # Every mount point exists in the read-only root, so `test -d` passes on an unmounted hub.
+    assert "test -d /state" not in health
+    assert "test -d /library" not in health
+    for target in ("/boot/efi", "/state", "/library"):
+        assert f"mountpoint -q {target}" in health
 
 
 def test_wp1_os_image_artifact_is_recorded_with_build_path():

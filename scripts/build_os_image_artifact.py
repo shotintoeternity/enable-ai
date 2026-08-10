@@ -170,14 +170,20 @@ def _write_os_files(rootfs, version):
     (rootfs / "boot/efi").mkdir(parents=True, exist_ok=True)
     _write_text(rootfs / "etc/hostname", "enable-ai-hub\n")
     _write_text(rootfs / "etc/enable-ai/os-version", version + "\n")
+    # `nofail` keeps a data mount failure out of local-fs.target. A required mount that fails
+    # stops the boot at an emergency shell, which is the one outcome the A/B design exists to
+    # prevent: no rollback trigger can observe it. `nofail` alone would also drop the ordering
+    # against local-fs.target, so the health check could run before the mount was attempted;
+    # x-systemd.before puts that ordering back without making the mount required.
+    data_mount_options = "nofail,x-systemd.before=local-fs.target"
     _write_text(
         rootfs / "etc/fstab",
         "\n".join(
             [
                 "LABEL=root_a / ext4 ro,errors=remount-ro 0 1",
-                "LABEL=EAIBOOT /boot/efi vfat ro 0 2",
-                "LABEL=state /state ext4 rw 0 2",
-                "LABEL=library /library ext4 rw 0 2",
+                f"LABEL=EAIBOOT /boot/efi vfat ro,{data_mount_options} 0 2",
+                f"LABEL=state /state ext4 rw,{data_mount_options} 0 2",
+                f"LABEL=library /library ext4 rw,{data_mount_options} 0 2",
                 "",
             ]
         ),
@@ -208,9 +214,14 @@ def _write_os_files(rootfs, version):
             [
                 "#!/bin/sh",
                 "set -eu",
+                "# The data mounts are nofail, so a mount failure arrives here instead of",
+                "# stopping the boot. That makes this check the only thing that notices: the",
+                "# mount points exist in the read-only root whether or not anything mounted",
+                "# on them, so `test -d` would pass on an unmounted hub.",
                 "test -r /etc/enable-ai/os-version",
-                "test -d /state",
-                "test -d /library",
+                "mountpoint -q /boot/efi",
+                "mountpoint -q /state",
+                "mountpoint -q /library",
                 "mkdir -p /state/enable-ai",
                 "printf '%s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" > /state/enable-ai/last-good-boot",
                 "",

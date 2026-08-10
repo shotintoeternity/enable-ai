@@ -32,10 +32,10 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       menu entry, `grubenv` candidate selection, and the attempt-counter decrement. Without it
       the boot-failure and health-failure rollback rows cannot be exercised on a real candidate
       slot, only in the state-machine simulation.
-- [ ] WP1: Decide what a failed `local-fs.target` should do. The boot test found that a hub
-      whose data partition will not mount drops to an emergency shell with the root account
-      locked instead of rolling back, which no rollback trigger in
-      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md) currently covers.
+- [ ] WP1: Make the local maintenance console reachable. The image ships with no root password
+      and no operator account, so any boot that still diverts to `emergency.target` is
+      unrecoverable, and the degraded outcome decided in
+      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md) assumes an operator can log in.
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
@@ -89,6 +89,12 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       ([`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py),
       `make usb-update-image-apply`,
       `measurements/wp1-usb-update-local-image/apply-log.json`).
+- [x] WP1: Decide what a failed `local-fs.target` should do: route it into the existing health
+      check rather than add a rollback trigger. `/boot/efi`, `/state` and `/library` mount
+      `nofail` so a mount failure no longer stops the boot, and the health check reads the
+      mount table instead of testing for a directory
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#failed-data-mounts-must-reach-the-health-check),
+      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)).
 - [x] WP1: Boot-test the ARM64 image artifact under qemu/UEFI and record the serial
       transcripts. The image does not boot; four stacked defects are described in
       [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md)
