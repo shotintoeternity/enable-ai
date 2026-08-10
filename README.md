@@ -196,6 +196,8 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/UPDATE_BUNDLES.md`](docs/UPDATE_BUNDLES.md) | OS update bundle manifest, USB layout, and signature validation path |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | Hub tiers, supported accelerators, client devices, what to buy |
 | [`TOBUY.md`](TOBUY.md) | Procurement list for the hardware-blocked tasks, and what each purchase unblocks |
+| [`FUNDING_BRIEF.md`](FUNDING_BRIEF.md) | One-page summary for funders: cost argument, feature status, work packages |
+| [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) | One-page summary for organisations who would own and run a hub |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | The six work packages, in delivery order |
 | [`docs/LICENSING.md`](docs/LICENSING.md) | Licence per component, and the test one must pass to ship by default |
 | [`docs/TTS.md`](docs/TTS.md) | Default Piper voice decision, per-voice licence check and benchmark |
