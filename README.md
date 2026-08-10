@@ -44,6 +44,7 @@ make client-shell-demo       # local offline-first client queue proof
 make os-image-plan VERSION=2026.08.09 ARCH=arm64
 make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path
 make slot-rollback-simulate SCENARIO=health-failure
+make firstboot-health-proof     # run the on-hub first-boot health check against a staged hub
 make reproducibility-proof-capture-plan
 make reproducibility-proof-validate PROOF=/path ROOT=/path
 ```
@@ -100,6 +101,15 @@ charging a boot attempt before each boot, promoting a healthy candidate, and ret
 previous good slot when the candidate fails its health check or never reaches it — with
 transcripts in [`measurements/wp1-ab-rollback-simulation/`](measurements/wp1-ab-rollback-simulation/).
 That is the rollback decision logic, not a booted image.
+
+Both halves of that flow are now implemented rather than simulated. The generated `grub.cfg`
+selects a candidate from a GRUB environment block and charges its attempt before the kernel
+starts, and [`scripts/hub_firstboot_health.py`](scripts/hub_firstboot_health.py) — installed
+into the image as `/usr/local/sbin/enable-ai-firstboot-health` — promotes the slot that passes
+its health check, rolls back the one that does not, and writes both the slot state record and
+the bootloader's copy of it. Transcripts from running that program against a staged hub are in
+[`measurements/wp1-firstboot-health/`](measurements/wp1-firstboot-health/). Still not a booted
+image: the shipped artifact predates every fix since the boot test.
 
 Four things the code has already changed in this specification, all by contradicting it:
 
@@ -220,6 +230,8 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py) | WP1 signed USB update apply proof for local images |
 | [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py) | Local validator for signed WP1 OS update bundles |
 | [`scripts/simulate_slot_rollback.py`](scripts/simulate_slot_rollback.py) | WP1 A/B slot state machine and rollback decision simulation |
+| [`scripts/hub_firstboot_health.py`](scripts/hub_firstboot_health.py) | WP1 on-hub first-boot health check: promotion, rollback and both state writes |
+| [`scripts/firstboot_health_proof.py`](scripts/firstboot_health_proof.py) | WP1 proof driver that runs the on-hub health check against a staged hub tree |
 | [`scripts/reproducibility_proof_capture_plan.py`](scripts/reproducibility_proof_capture_plan.py) | WP6 second-machine runbook for producing an independent proof packet |
 | [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py) | Local validator for WP6 reproducibility proof packets |
 | [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware probe and backend selection — the working part of WP2 |

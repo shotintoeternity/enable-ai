@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build os-image-boot-test update-bundle-validate usb-update-image-apply slot-rollback-simulate reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build os-image-boot-test update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -29,6 +29,7 @@ help:
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
 	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
 	@echo "make slot-rollback-simulate SCENARIO=health-failure - simulate the WP1 A/B slot state machine"
+	@echo "make firstboot-health-proof [SCENARIO=health-failure] - run the WP1 first-boot health check against a staged hub"
 	@echo "make reproducibility-proof-capture-plan - print the WP6 second-machine proof runbook"
 	@echo "make reproducibility-proof-validate PROOF=/path ROOT=/path - validate a WP6 proof packet"
 	@echo "make tts-benchmark - run Piper ONNX TTS benchmark if artifacts are present"
@@ -191,11 +192,17 @@ usb-update-image-apply: venv
 	if [ -n "$(PUBLIC_KEY)" ]; then cmd="$$cmd --public-key $(PUBLIC_KEY)"; fi; \
 	if [ -n "$(BUILD_RECORD)" ]; then cmd="$$cmd --build-record $(BUILD_RECORD)"; fi; \
 	if [ -n "$(SLOT_STATE)" ]; then cmd="$$cmd --slot-state-out $(SLOT_STATE)"; fi; \
+	if [ -n "$(GRUBENV)" ]; then cmd="$$cmd --grubenv-out $(GRUBENV)"; fi; \
 	if [ -n "$(APPLIED_AT)" ]; then cmd="$$cmd --applied-at $(APPLIED_AT)"; fi; \
 	$$cmd
 
 slot-rollback-simulate:
 	$(PYTHON) scripts/simulate_slot_rollback.py $(SCENARIO)
+
+firstboot-health-proof:
+	$(PYTHON) scripts/firstboot_health_proof.py $(if $(SCENARIO),$(SCENARIO)) \
+		--output measurements/wp1-firstboot-health/firstboot-health.json \
+		--markdown measurements/wp1-firstboot-health/firstboot-health.md
 
 reproducibility-proof-capture-plan:
 	$(PYTHON) scripts/reproducibility_proof_capture_plan.py

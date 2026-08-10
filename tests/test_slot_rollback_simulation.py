@@ -205,6 +205,7 @@ def test_wp1_rollback_simulation_task_is_marked_done():
     # so the rollback rows stay in the simulation until a rebuilt image boots and the
     # bootloader half of the A/B design exists.
     assert "- [ ] WP1: Rebuild the ARM64 image on a Linux host" in tasks
-    # The bootloader now carries the decision across a reboot, but nothing mirrors the result
-    # back, so a promotion still only happens in the simulator.
-    assert "- [ ] WP1: Implement the userspace half of the A/B design" in tasks
+    # Both halves of the A/B design now exist, so a promotion happens in the code the hub runs
+    # as well as in the simulator. The simulator stays: it is what the hub's copy is pinned to.
+    assert "- [x] WP1: Userspace half of the A/B design" in tasks
+    assert "make firstboot-health-proof" in plan

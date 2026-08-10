@@ -98,12 +98,12 @@ def test_a_failed_data_mount_reaches_the_health_check_instead_of_emergency_mode(
         # check run before the mount was even attempted.
         assert "x-systemd.before=local-fs.target" in options, line
 
+    # Every mount point exists in the read-only root, so testing for the directory passes on an
+    # unmounted hub. The health check reads /proc/self/mountinfo instead; what it does with a
+    # failure is pinned in tests/test_firstboot_health.py.
     health = (rootfs / "usr/local/sbin/enable-ai-firstboot-health").read_text(encoding="utf-8")
-    # Every mount point exists in the read-only root, so `test -d` passes on an unmounted hub.
-    assert "test -d /state" not in health
-    assert "test -d /library" not in health
-    for target in ("/boot/efi", "/state", "/library"):
-        assert f"mountpoint -q {target}" in health
+    assert "proc/self/mountinfo" in health
+    assert 'REQUIRED_MOUNTS = ("/boot/efi", "/state", "/library")' in health
 
 
 APPLY_SPEC = importlib.util.spec_from_file_location(

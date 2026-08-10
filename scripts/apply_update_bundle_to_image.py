@@ -200,6 +200,30 @@ def apply_update(args, argv=None):
         }
     )
 
+    # The candidate is not staged until the bootloader knows about it. GRUB reads the environment
+    # block on the ESP, not the JSON record, so an installer that writes only the record stages an
+    # update no reboot would ever select. Both come from one projection function, so they cannot
+    # describe different candidates.
+    environment = build_os_image_artifact.grub_environment(state)
+    block = build_os_image_artifact.grub_environment_block(environment)
+    if args.grubenv_out:
+        grubenv_path = Path(args.grubenv_out)
+        grubenv_path.parent.mkdir(parents=True, exist_ok=True)
+        grubenv_path.write_bytes(block)
+        grubenv_written_to = str(grubenv_path)
+    else:
+        grubenv_written_to = None
+    command_log.append(
+        {
+            "step": "stage-environment-block",
+            "status": "passed",
+            "written_to_image": False,
+            "sidecar": grubenv_written_to,
+            "bytes": len(block),
+            "environment": environment,
+        }
+    )
+
     image_after = _sha256_file(image)
     result = {
         "schema": SCHEMA,
@@ -235,7 +259,9 @@ def apply_update(args, argv=None):
             "slot_size_bytes": slot_size,
         },
         "staged_slot_state": state,
+        "staged_grub_environment": environment,
         "slot_state_written_to_image": False,
+        "grub_environment_written_to_image": False,
         "command_log": command_log,
     }
 
@@ -256,6 +282,10 @@ def main(argv=None):
     parser.add_argument("--active-slot", choices=("a", "b"), default="a")
     parser.add_argument("--applied-at", help="fixed timestamp for reproducible proof logs")
     parser.add_argument("--slot-state-out", help="write staged slot state sidecar JSON")
+    parser.add_argument(
+        "--grubenv-out",
+        help="write the staged GRUB environment block, the bootloader's copy of that state",
+    )
     parser.add_argument("--output-log", help="write installer command log JSON")
     args = parser.parse_args(argv)
 

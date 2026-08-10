@@ -26,15 +26,12 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
 - [ ] WP1: Rebuild the ARM64 image on a Linux host, then re-run `make os-image-boot-test`. The
       shipped artifact predates every fix since: the GRUB `insmod` lines, the `/boot/efi` mount
-      point, the `nofail` data mounts and their `mountpoint` health check, and the two-slot
-      `grub.cfg` with its `grubenv` block. The rebuilt image should reach a login prompt with
-      `/state` and `/library` mounted, and GRUB should default to slot A from the environment
-      block rather than from a hardcoded entry.
-- [ ] WP1: Implement the userspace half of the A/B design. The bootloader now selects a
-      candidate and charges its attempts, but `enable-ai-firstboot-health` still writes a
-      timestamp instead of promoting the slot and clearing `boot_candidate`, and
-      [`scripts/apply_update_bundle_to_image.py`](scripts/apply_update_bundle_to_image.py)
-      stages slot state as JSON without writing the matching `grubenv` block.
+      point, the `nofail` data mounts and their mount-table health check, the two-slot
+      `grub.cfg` with its `grubenv` block, and the userspace half of the A/B design with the
+      `python3` it needs. The rebuilt image should reach a login prompt with `/state` and
+      `/library` mounted, GRUB should default to slot A from the environment block rather than
+      from a hardcoded entry, and `enable-ai-firstboot-health.service` should succeed with a slot
+      state record on `/state`.
 - [ ] WP1: Make the local maintenance console reachable. The image ships with no root password
       and no operator account, so any boot that still diverts to `emergency.target` is
       unrecoverable, and the degraded outcome decided in
@@ -98,6 +95,15 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       installer writes
       ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#bootloader-ab-implementation),
       [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)).
+- [x] WP1: Userspace half of the A/B design: the first-boot health check promotes the slot the
+      bootloader selected, marks a failed candidate bad and reboots, mirrors a rollback the
+      bootloader made on its own, and writes both the slot state record and the matching
+      `grubenv` block; the USB installer stages both representations too
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#userspace-ab-implementation),
+      [`scripts/hub_firstboot_health.py`](scripts/hub_firstboot_health.py),
+      [`scripts/firstboot_health_proof.py`](scripts/firstboot_health_proof.py),
+      `make firstboot-health-proof`,
+      [`measurements/wp1-firstboot-health/firstboot-health.md`](measurements/wp1-firstboot-health/firstboot-health.md)).
 - [x] WP1: Decide what a failed `local-fs.target` should do: route it into the existing health
       check rather than add a rollback trigger. `/boot/efi`, `/state` and `/library` mount
       `nofail` so a mount failure no longer stops the boot, and the health check reads the

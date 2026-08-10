@@ -92,6 +92,7 @@ def _args(**overrides):
         "active_slot": "a",
         "applied_at": "2026-08-09T00:00:00Z",
         "slot_state_out": None,
+        "grubenv_out": None,
         "output_log": None,
     }
     values.update(overrides)

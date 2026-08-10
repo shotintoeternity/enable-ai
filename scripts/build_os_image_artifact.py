@@ -27,6 +27,17 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DEBIAN_RELEASE = "bookworm"
 DEFAULT_DEBIAN_MIRROR = "https://deb.debian.org/debian"
 
+# The userspace half of the A/B design, installed verbatim. It is a real file in scripts/ rather
+# than a string generated here so that the test suite can run it, and so `make lint` compiles it.
+FIRSTBOOT_HEALTH_SOURCE = ROOT / "scripts/hub_firstboot_health.py"
+FIRSTBOOT_HEALTH_PATH = "usr/local/sbin/enable-ai-firstboot-health"
+# The live slot state record lives on the state partition: the root slot is mounted read-only,
+# so the record cannot live there and still be written after a boot. The root carries the
+# template a hub starts from, and /var/lib/enable-ai is a symlink onto the state partition so
+# the path services use is writable too.
+SLOT_STATE_RECORD = "state/enable-ai/slot-state.json"
+SLOT_STATE_TEMPLATE = "usr/share/enable-ai/slot-state.json"
+
 PARTITIONS = [
     {"name": "boot", "label": "EAIBOOT", "filesystem": "vfat", "start_mib": 1, "size_mib": 128},
     {
@@ -356,36 +367,31 @@ def _write_os_files(rootfs, version):
             ]
         ),
     )
-    _write_text(
-        rootfs / "usr/local/sbin/enable-ai-firstboot-health",
-        "\n".join(
-            [
-                "#!/bin/sh",
-                "set -eu",
-                "# The data mounts are nofail, so a mount failure arrives here instead of",
-                "# stopping the boot. That makes this check the only thing that notices: the",
-                "# mount points exist in the read-only root whether or not anything mounted",
-                "# on them, so `test -d` would pass on an unmounted hub.",
-                "test -r /etc/enable-ai/os-version",
-                "mountpoint -q /boot/efi",
-                "mountpoint -q /state",
-                "mountpoint -q /library",
-                "mkdir -p /state/enable-ai",
-                "printf '%s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" > /state/enable-ai/last-good-boot",
-                "",
-            ]
-        ),
-    )
-    (rootfs / "usr/local/sbin/enable-ai-firstboot-health").chmod(0o755)
+    # The health check is installed verbatim from scripts/hub_firstboot_health.py. It promotes
+    # the slot the bootloader selected, or marks it bad and reboots into the previous good one,
+    # writing both the JSON record and the GRUB environment block.
+    health = rootfs / FIRSTBOOT_HEALTH_PATH
+    health.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(FIRSTBOOT_HEALTH_SOURCE, health)
+    health.chmod(0o755)
     wants = rootfs / "etc/systemd/system/multi-user.target.wants"
     wants.mkdir(parents=True, exist_ok=True)
     service_link = wants / "enable-ai-firstboot-health.service"
     if not service_link.exists():
         service_link.symlink_to("../enable-ai-firstboot-health.service")
+    # The template is what a hub with an empty state partition starts from. It is read-only, like
+    # the rest of the root slot; the record the health check writes is on the state partition.
     _write_text(
-        rootfs / "var/lib/enable-ai/slot-state.json",
+        rootfs / SLOT_STATE_TEMPLATE,
         json.dumps(initial_slot_state(), indent=2, sort_keys=True) + "\n",
     )
+    # Services write to /var/lib/enable-ai, which cannot be a directory in a read-only root. The
+    # symlink puts it on the state partition, where the slot state record already lives, so an OS
+    # rollback does not take local service data with it.
+    service_state = rootfs / "var/lib/enable-ai"
+    service_state.parent.mkdir(parents=True, exist_ok=True)
+    if not service_state.is_symlink():
+        service_state.symlink_to("/state/enable-ai")
 
 
 def _kernel_paths(rootfs):
@@ -532,6 +538,10 @@ def build_image(args):
                 "ca-certificates",
                 "initramfs-tools",
                 "linux-image-arm64" if args.architecture == "arm64" else "linux-image-amd64",
+                # The first-boot health check is Python, so the image needs an interpreter with
+                # a standard library. `python3-minimal` is not enough: it ships no `json`, which
+                # the slot state record is written in.
+                "python3",
                 "systemd-sysv",
             ],
             log,

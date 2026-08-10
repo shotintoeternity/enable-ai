@@ -38,9 +38,16 @@ had. Findings and serial transcripts are in [`OS_IMAGE.md`](OS_IMAGE.md) and
 The build script also now generates the bootloader half of the A/B design rather than one
 static `root_a` entry: a menu entry per slot, candidate selection from a GRUB environment block
 on the ESP, and the attempt-counter decrement charged before the kernel starts, so an update
-that never reaches its health check rolls back with no userspace involved. The userspace half
-is still open -- nothing yet promotes a slot or mirrors the result back -- and none of it has
-been booted.
+that never reaches its health check rolls back with no userspace involved.
+
+The userspace half is now written too. `scripts/hub_firstboot_health.py` is installed verbatim
+into the image and is what decides whether the slot GRUB selected earned the right to keep
+running: it promotes a healthy candidate, marks a failed one bad and reboots, records a rollback
+the bootloader made on its own, and writes both the slot state record and the matching GRUB
+environment block. `scripts/apply_update_bundle_to_image.py` now stages both representations
+too, because a candidate the bootloader does not know about is not staged at all. Transcripts
+from running the real program against a staged hub are in
+`measurements/wp1-firstboot-health/`. None of it has been booted.
 
 **Done when:** a flashable image exists, an update can be applied from a USB stick, and a
 deliberately corrupted update rolls back cleanly.

@@ -1,0 +1,621 @@
+{
+  "booted": false,
+  "checked_at": "2026-08-10T00:00:00Z",
+  "health_check": "scripts/hub_firstboot_health.py",
+  "installed_as": "/usr/local/sbin/enable-ai-firstboot-health",
+  "scenarios": [
+    {
+      "booted_slot": "b",
+      "bootloader_environment_after": {
+        "active_slot": "b",
+        "attempts_a": "0",
+        "attempts_b": "0",
+        "boot_candidate": ""
+      },
+      "bootloader_environment_before": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "1",
+        "boot_candidate": "b"
+      },
+      "commands_run": [
+        "mount -o remount,rw /boot/efi",
+        "mount -o remount,ro /boot/efi"
+      ],
+      "description": "The bootloader selected the staged candidate and charged one of its two attempts. Every health check passes, so userspace promotes the candidate and clears it.",
+      "environment_block_bytes": 1024,
+      "exit_code": 0,
+      "mounted": [
+        "/",
+        "/boot/efi",
+        "/state",
+        "/library"
+      ],
+      "report": {
+        "booted_slot": "b",
+        "checked_at": "2026-08-10T00:00:00Z",
+        "checks": [
+          {
+            "check": "selected-slot",
+            "detail": "booted the expected slot b",
+            "passed": true
+          },
+          {
+            "check": "os-version-readable",
+            "detail": "os version 2026.08.09",
+            "passed": true
+          },
+          {
+            "check": "root-read-only",
+            "detail": "the root slot is mounted read-only",
+            "passed": true
+          },
+          {
+            "check": "mounted:/boot/efi",
+            "detail": "/boot/efi is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/state",
+            "detail": "/state is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/library",
+            "detail": "/library is mounted",
+            "passed": true
+          }
+        ],
+        "events": [
+          {
+            "detail": "every health check passed",
+            "slot": "b",
+            "status": "passed",
+            "step": "run-health-checks"
+          },
+          {
+            "detail": "health check passed, slot b is now active",
+            "slot": "b",
+            "status": "promoted",
+            "step": "health-check"
+          },
+          {
+            "detail": "slot state recorded in /state/enable-ai/slot-state.json",
+            "slot": "b",
+            "status": "written",
+            "step": "write-slot-state"
+          },
+          {
+            "detail": "bootloader state written to /boot/efi/grubenv",
+            "slot": "b",
+            "status": "written",
+            "step": "write-environment-block"
+          }
+        ],
+        "expected_slot": "b",
+        "final_state": {
+          "active": "b",
+          "attempts_remaining": {
+            "a": 0,
+            "b": 0
+          },
+          "boot_candidate": null,
+          "good": {
+            "a": true,
+            "b": true
+          },
+          "last_update": {
+            "applied_at": "2026-08-09T00:00:00Z",
+            "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+            "status": "promoted",
+            "target_slot": "b",
+            "version": "2026.08.09-local-proof"
+          },
+          "schema": "enable-ai/os-slot-state/1"
+        },
+        "healthy": true,
+        "schema": "enable-ai/os-firstboot-health/1",
+        "status": "promoted",
+        "write_failures": []
+      },
+      "scenario": "healthy-update",
+      "slot_state_after": {
+        "active": "b",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "boot_candidate": null,
+        "good": {
+          "a": true,
+          "b": true
+        },
+        "last_update": {
+          "applied_at": "2026-08-09T00:00:00Z",
+          "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+          "status": "promoted",
+          "target_slot": "b",
+          "version": "2026.08.09-local-proof"
+        },
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "staged_slot_state": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 2
+        },
+        "boot_candidate": "b",
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": {
+          "applied_at": "2026-08-09T00:00:00Z",
+          "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+          "status": "installed",
+          "target_slot": "b",
+          "version": "2026.08.09-local-proof"
+        },
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "stderr": [],
+      "title": "Healthy update",
+      "verification_row": "Healthy update"
+    },
+    {
+      "booted_slot": "b",
+      "bootloader_environment_after": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "0",
+        "boot_candidate": ""
+      },
+      "bootloader_environment_before": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "1",
+        "boot_candidate": "b"
+      },
+      "commands_run": [
+        "mount -o remount,rw /boot/efi",
+        "mount -o remount,ro /boot/efi",
+        "reboot"
+      ],
+      "description": "The candidate boots, but the library partition is not in the mount table. The check marks the candidate bad, keeps the previous good slot active, and reboots.",
+      "environment_block_bytes": 1024,
+      "exit_code": 1,
+      "mounted": [
+        "/",
+        "/boot/efi",
+        "/state"
+      ],
+      "report": {
+        "booted_slot": "b",
+        "checked_at": "2026-08-10T00:00:00Z",
+        "checks": [
+          {
+            "check": "selected-slot",
+            "detail": "booted the expected slot b",
+            "passed": true
+          },
+          {
+            "check": "os-version-readable",
+            "detail": "os version 2026.08.09",
+            "passed": true
+          },
+          {
+            "check": "root-read-only",
+            "detail": "the root slot is mounted read-only",
+            "passed": true
+          },
+          {
+            "check": "mounted:/boot/efi",
+            "detail": "/boot/efi is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/state",
+            "detail": "/state is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/library",
+            "detail": "/library is not in the mount table; the partition did not mount",
+            "passed": false
+          }
+        ],
+        "events": [
+          {
+            "detail": "failed checks: mounted:/library",
+            "slot": "b",
+            "status": "failed",
+            "step": "run-health-checks"
+          },
+          {
+            "detail": "health check failed, slot b marked bad and a kept active",
+            "fallback_slot": "a",
+            "slot": "b",
+            "status": "rolled-back",
+            "step": "health-check"
+          },
+          {
+            "detail": "slot state recorded in /state/enable-ai/slot-state.json",
+            "slot": "a",
+            "status": "written",
+            "step": "write-slot-state"
+          },
+          {
+            "detail": "bootloader state written to /boot/efi/grubenv",
+            "slot": "a",
+            "status": "written",
+            "step": "write-environment-block"
+          }
+        ],
+        "expected_slot": "b",
+        "final_state": {
+          "active": "a",
+          "attempts_remaining": {
+            "a": 0,
+            "b": 0
+          },
+          "boot_candidate": null,
+          "good": {
+            "a": true,
+            "b": false
+          },
+          "last_update": {
+            "applied_at": "2026-08-09T00:00:00Z",
+            "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+            "status": "rolled-back",
+            "target_slot": "b",
+            "version": "2026.08.09-local-proof"
+          },
+          "schema": "enable-ai/os-slot-state/1"
+        },
+        "healthy": false,
+        "schema": "enable-ai/os-firstboot-health/1",
+        "status": "rolled-back",
+        "write_failures": []
+      },
+      "scenario": "health-failure",
+      "slot_state_after": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "boot_candidate": null,
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": {
+          "applied_at": "2026-08-09T00:00:00Z",
+          "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+          "status": "rolled-back",
+          "target_slot": "b",
+          "version": "2026.08.09-local-proof"
+        },
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "staged_slot_state": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 2
+        },
+        "boot_candidate": "b",
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": {
+          "applied_at": "2026-08-09T00:00:00Z",
+          "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+          "status": "installed",
+          "target_slot": "b",
+          "version": "2026.08.09-local-proof"
+        },
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "stderr": [
+        "rolling back to slot a and rebooting"
+      ],
+      "title": "Health failure",
+      "verification_row": "Health failure"
+    },
+    {
+      "booted_slot": "a",
+      "bootloader_environment_after": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "0",
+        "boot_candidate": ""
+      },
+      "bootloader_environment_before": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "0",
+        "boot_candidate": ""
+      },
+      "commands_run": [
+        "mount -o remount,rw /boot/efi",
+        "mount -o remount,ro /boot/efi"
+      ],
+      "description": "The candidate never reached this check, so the bootloader spent both attempts and cleared the candidate on its own. Userspace mirrors that decision into the record the bootloader cannot write.",
+      "environment_block_bytes": 1024,
+      "exit_code": 0,
+      "mounted": [
+        "/",
+        "/boot/efi",
+        "/state",
+        "/library"
+      ],
+      "report": {
+        "booted_slot": "a",
+        "checked_at": "2026-08-10T00:00:00Z",
+        "checks": [
+          {
+            "check": "selected-slot",
+            "detail": "booted the expected slot a",
+            "passed": true
+          },
+          {
+            "check": "os-version-readable",
+            "detail": "os version 2026.08.09",
+            "passed": true
+          },
+          {
+            "check": "root-read-only",
+            "detail": "the root slot is mounted read-only",
+            "passed": true
+          },
+          {
+            "check": "mounted:/boot/efi",
+            "detail": "/boot/efi is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/state",
+            "detail": "/state is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/library",
+            "detail": "/library is mounted",
+            "passed": true
+          }
+        ],
+        "events": [
+          {
+            "detail": "slot b used every boot attempt without a health mark, so the bootloader returned to slot a",
+            "fallback_slot": "a",
+            "slot": "b",
+            "status": "rolled-back",
+            "step": "exhaust-boot-attempts"
+          },
+          {
+            "detail": "every health check passed",
+            "slot": "a",
+            "status": "passed",
+            "step": "run-health-checks"
+          },
+          {
+            "detail": "health check passed on the previous good slot a",
+            "slot": "a",
+            "status": "passed",
+            "step": "health-check"
+          },
+          {
+            "detail": "slot state recorded in /state/enable-ai/slot-state.json",
+            "slot": "a",
+            "status": "written",
+            "step": "write-slot-state"
+          },
+          {
+            "detail": "bootloader state written to /boot/efi/grubenv",
+            "slot": "a",
+            "status": "written",
+            "step": "write-environment-block"
+          }
+        ],
+        "expected_slot": "a",
+        "final_state": {
+          "active": "a",
+          "attempts_remaining": {
+            "a": 0,
+            "b": 0
+          },
+          "boot_candidate": null,
+          "good": {
+            "a": true,
+            "b": false
+          },
+          "last_update": {
+            "applied_at": "2026-08-09T00:00:00Z",
+            "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+            "status": "rolled-back",
+            "target_slot": "b",
+            "version": "2026.08.09-local-proof"
+          },
+          "schema": "enable-ai/os-slot-state/1"
+        },
+        "healthy": true,
+        "schema": "enable-ai/os-firstboot-health/1",
+        "status": "passed",
+        "write_failures": []
+      },
+      "scenario": "boot-failure",
+      "slot_state_after": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "boot_candidate": null,
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": {
+          "applied_at": "2026-08-09T00:00:00Z",
+          "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+          "status": "rolled-back",
+          "target_slot": "b",
+          "version": "2026.08.09-local-proof"
+        },
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "staged_slot_state": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 2
+        },
+        "boot_candidate": "b",
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": {
+          "applied_at": "2026-08-09T00:00:00Z",
+          "bundle_id": "enable-ai-hub-os-2026.08.09-local-usb-proof",
+          "status": "installed",
+          "target_slot": "b",
+          "version": "2026.08.09-local-proof"
+        },
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "stderr": [],
+      "title": "Boot failure",
+      "verification_row": "Boot failure"
+    },
+    {
+      "booted_slot": "a",
+      "bootloader_environment_after": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "0",
+        "boot_candidate": ""
+      },
+      "bootloader_environment_before": {
+        "active_slot": "a",
+        "attempts_a": "0",
+        "attempts_b": "0",
+        "boot_candidate": ""
+      },
+      "commands_run": [],
+      "description": "No update is staged and the library partition did not mount. There is nothing to roll back to, so the hub keeps the slot it has, fails the unit, and leaves the operator a console rather than an emergency prompt.",
+      "environment_block_bytes": 1024,
+      "exit_code": 1,
+      "mounted": [
+        "/",
+        "/boot/efi",
+        "/state"
+      ],
+      "report": {
+        "booted_slot": "a",
+        "checked_at": "2026-08-10T00:00:00Z",
+        "checks": [
+          {
+            "check": "selected-slot",
+            "detail": "booted the expected slot a",
+            "passed": true
+          },
+          {
+            "check": "os-version-readable",
+            "detail": "os version 2026.08.09",
+            "passed": true
+          },
+          {
+            "check": "root-read-only",
+            "detail": "the root slot is mounted read-only",
+            "passed": true
+          },
+          {
+            "check": "mounted:/boot/efi",
+            "detail": "/boot/efi is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/state",
+            "detail": "/state is mounted",
+            "passed": true
+          },
+          {
+            "check": "mounted:/library",
+            "detail": "/library is not in the mount table; the partition did not mount",
+            "passed": false
+          }
+        ],
+        "events": [
+          {
+            "detail": "failed checks: mounted:/library",
+            "slot": "a",
+            "status": "failed",
+            "step": "run-health-checks"
+          },
+          {
+            "detail": "slot a is active with no candidate to roll back from",
+            "slot": "a",
+            "status": "degraded",
+            "step": "no-rollback-target"
+          }
+        ],
+        "expected_slot": "a",
+        "final_state": {
+          "active": "a",
+          "attempts_remaining": {
+            "a": 0,
+            "b": 0
+          },
+          "boot_candidate": null,
+          "good": {
+            "a": true,
+            "b": false
+          },
+          "last_update": null,
+          "schema": "enable-ai/os-slot-state/1"
+        },
+        "healthy": false,
+        "schema": "enable-ai/os-firstboot-health/1",
+        "status": "degraded",
+        "write_failures": []
+      },
+      "scenario": "data-mount-failure",
+      "slot_state_after": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "boot_candidate": null,
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": null,
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "staged_slot_state": {
+        "active": "a",
+        "attempts_remaining": {
+          "a": 0,
+          "b": 0
+        },
+        "boot_candidate": null,
+        "good": {
+          "a": true,
+          "b": false
+        },
+        "last_update": null,
+        "schema": "enable-ai/os-slot-state/1"
+      },
+      "stderr": [],
+      "title": "Data mount failure with no candidate",
+      "verification_row": "Failed data mounts"
+    }
+  ],
+  "schema": "enable-ai/os-firstboot-health-proof/1"
+}

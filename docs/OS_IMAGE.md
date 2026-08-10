@@ -1,9 +1,11 @@
 # Hub OS Image Plan
 
-Status as of 9 August 2026: implementation plan, first ARM64 image artifact,
-a local signed USB update apply proof, and a local A/B slot state-machine rollback simulation.
-The image has now been boot-tested under emulation and **it does not boot**. The findings and
-the evidence are in [Boot test results](#boot-test-results) below.
+Status as of 10 August 2026: implementation plan, first ARM64 image artifact,
+a local signed USB update apply proof, a local A/B slot state-machine rollback simulation, and
+both halves of the A/B implementation -- the bootloader's and userspace's. The image has now
+been boot-tested under emulation and **it does not boot**. The findings and the evidence are in
+[Boot test results](#boot-test-results) below. The shipped artifact predates every fix since,
+so nothing described here has been proved by a boot.
 
 This is the first WP1 artifact: the minimal Debian image shape and the A/B rollback design
 that future image-building scripts must implement. The plan is intentionally conservative:
@@ -44,12 +46,23 @@ The immutable root contains only software. Models, content packs, generated inde
 configuration, and usage counters live outside the root slot so an OS rollback does not
 delete the local library.
 
-The root filesystem is mounted read-only. Writable paths are bind-mounted from `state` only
-where a service needs them, for example `/var/log`, `/var/lib/enable-ai`, and `/etc/enable-ai`.
+The root filesystem is mounted read-only. Writable paths come from `state` only where a service
+needs them, for example `/var/log`, `/var/lib/enable-ai`, and `/etc/enable-ai`. `/var/lib/enable-ai`
+is a symlink to `/state/enable-ai` rather than a bind mount: a symlink is one line in the image and
+needs no unit ordering, and a hub whose `state` partition did not mount has a dangling path there
+rather than an empty directory that looks like a working one. The health check notices either way,
+because it reads the mount table.
 
 ## Slot State
 
-The `state` partition stores one machine-readable slot record:
+The `state` partition stores one machine-readable slot record, at
+`/state/enable-ai/slot-state.json`. It has to live there rather than in the root slot: the root
+is mounted read-only, so a record baked into it could be read after a boot but never updated.
+The root slot carries the template a hub with an empty `state` partition starts from,
+`/usr/share/enable-ai/slot-state.json`, and `/var/lib/enable-ai` is a symlink to
+`/state/enable-ai` so the writable path services use resolves onto the same partition.
+
+The record is:
 
 ```json
 {
@@ -96,6 +109,14 @@ JSON record after every successful boot for auditability.
 
 The previous good slot is not overwritten until a newer candidate has completed a healthy
 boot. A hub must always have one known-good root slot unless the disk itself has failed.
+
+Steps 1, 2 and 7 are implemented in the generated `grub.cfg`; see
+[Bootloader A/B implementation](#bootloader-ab-implementation). Steps 4, 5, 6 and the userspace
+half of 7 are implemented in
+[`scripts/hub_firstboot_health.py`](../scripts/hub_firstboot_health.py); see
+[Userspace A/B implementation](#userspace-ab-implementation). Step 4's list is the target; the
+checks that exist today are the ones that do not need a service this project has not written
+yet, and the section below says which those are.
 
 ## Update Flow
 
@@ -255,16 +276,30 @@ make usb-update-image-apply \
   BUILD_RECORD=.demo/wp1-usb-update-local-image/build-record.json \
   LOG=measurements/wp1-usb-update-local-image/apply-log.json \
   SLOT_STATE=measurements/wp1-usb-update-local-image/slot-state.json \
+  GRUBENV=measurements/wp1-usb-update-local-image/grubenv \
   APPLIED_AT=2026-08-09T00:00:00Z
 ```
 
 The recorded proof is
 [`measurements/wp1-usb-update-local-image/apply-log.json`](../measurements/wp1-usb-update-local-image/apply-log.json).
 It shows the signed bundle was validated before any image write, the root artifact was copied
-to `root_b`, and slot B was staged with two boot attempts. On this macOS development machine
-the ext4 `state` partition is not edited in-place; the staged state is recorded as
+to `root_b`, and slot B was staged with two boot attempts.
+
+The installer stages the candidate in both representations, because a candidate the bootloader
+does not know about is not staged at all: GRUB reads the environment block, so an installer that
+wrote only the JSON record would leave an update no reboot would ever select. Both come from the
+one projection function in
+[`scripts/build_os_image_artifact.py`](../scripts/build_os_image_artifact.py), so they cannot
+name different candidates.
+
+On this macOS development machine neither is edited in place -- the `state` partition is ext4 and
+the ESP is FAT, and this host mounts neither -- so both are recorded as sidecars,
 [`measurements/wp1-usb-update-local-image/slot-state.json`](../measurements/wp1-usb-update-local-image/slot-state.json)
-until the updater is run inside a Linux VM or on hub hardware.
+and [`measurements/wp1-usb-update-local-image/grubenv`](../measurements/wp1-usb-update-local-image/grubenv),
+until the updater is run inside a Linux VM or on hub hardware, where both partitions are already
+mounted and the writes are ordinary file writes. The apply log records
+`slot_state_written_to_image` and `grub_environment_written_to_image` as `false` rather than
+letting the sidecars imply otherwise.
 
 ## Local A/B Rollback Simulation
 
@@ -338,7 +373,7 @@ environment block boots slot A rather than nothing.
 
 ### Environment block and slot state
 
-The environment block and `/var/lib/enable-ai/slot-state.json` are two views of one state. The
+The environment block and `/state/enable-ai/slot-state.json` are two views of one state. The
 projection is a single function, `grub_environment()`, so the two cannot drift silently:
 
 | `grubenv` key | Slot state field | Notes |
@@ -422,13 +457,137 @@ every line, not that the selection logic behaves. The one construct it cannot vo
 `[ -f /vmlinuz -a -f /initrd.img ]`, was confirmed against `grub-core/commands/test.c` in the GRUB
 2.06 release tarball, which handles `-a` and `-o`.
 
-What this does not do yet. The bootloader half is now in the build script; the userspace half is
-not. `enable-ai-firstboot-health` still writes a timestamp instead of promoting the slot,
-clearing `boot_candidate` and mirroring the result back into both representations, and
-[`scripts/apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py) records
-the staged state as JSON without writing the matching environment block. Both are open WP1 work
-in [`TASKS.md`](../TASKS.md). Nothing here has been booted: no artifact carries this config yet,
-so no rollback row in the verification plan has moved.
+Nothing here has been booted: no artifact carries this config yet, so no rollback row in the
+verification plan has moved.
+
+## Userspace A/B Implementation
+
+GRUB selects a slot and charges its attempt. Something then has to decide whether that slot
+earned the right to keep running, and until this slice nothing did:
+`enable-ai-firstboot-health` wrote a timestamp. A candidate that booted perfectly was never
+promoted, `boot_candidate` was never cleared, and the next boot spent another attempt on a slot
+that had already proved itself -- until the attempts ran out and the bootloader rolled back a
+healthy update.
+
+[`scripts/hub_firstboot_health.py`](../scripts/hub_firstboot_health.py) is that decision. The
+build script installs it verbatim as `/usr/local/sbin/enable-ai-firstboot-health`, which is why
+it is a real file in `scripts/` rather than a string generated inside the builder: the test suite
+runs the same bytes the image ships.
+
+### Which state wins
+
+There are two representations and both are legitimately written by something other than this
+program, so "whichever wrote last" is not a rule. The split is decided once, in `merge_state()`:
+
+| Field | Authority | Why |
+|---|---|---|
+| `active`, `boot_candidate`, `attempts_remaining` | the environment block | GRUB is what last changed them, this boot |
+| `good`, `last_update` | the JSON record | GRUB never reads or writes them |
+
+A hub whose `state` partition is empty -- a fresh flash -- has no record, so everything comes
+from the block plus the template in the root slot. A hub whose ESP is unreadable falls back to
+the record alone. A block whose `active_slot` names a slot the record has not marked good is
+taken at its word and the slot marked good, because a slot only becomes active after a health
+check passed on it; the record is behind, not the bootloader.
+
+### Mirroring a decision userspace did not make
+
+Boot flow step 7 is the bootloader rolling back on its own: it spends the last attempt, clears
+`boot_candidate`, and boots the active slot. Nothing has told the JSON record, which still says
+an update is `installed` and waiting for a reboot that will now never select it. `reconcile()`
+notices -- the record names a candidate the block no longer does -- and records the rollback
+before any health decision is taken.
+
+The mirror image is a promotion this program wrote to the block and then failed to write to the
+record. It has the same shape, and the two are told apart by which slot the block calls active:
+if it is the candidate, the promotion happened and the record catches up.
+
+### What the checks are
+
+The check runs before `multi-user.target` and reads, in order: the slot on the kernel command
+line matches the slot the state expects, `/etc/enable-ai/os-version` is readable, `/` is mounted
+read-only, and `/boot/efi`, `/state` and `/library` are in the mount table. The mount table
+matters rather than the directory, for the reason in
+[Failed data mounts](#failed-data-mounts-must-reach-the-health-check).
+
+Step 4 of the boot flow also lists model and content metadata being readable and the required
+local services starting. Those are not checked yet, because the services they cover -- the model
+supervisor, the content index, the local API -- are not in this image. They are checks waiting on
+their subjects, not oversights, and a hub that passes today's set has proved less than the design
+asks for.
+
+Then one of three things happens:
+
+| Outcome | State written | Exit |
+|---|---|---|
+| Healthy, and the booted slot is the candidate | candidate promoted to active, `boot_candidate` cleared | 0 |
+| Unhealthy, and the booted slot is the candidate | candidate marked bad, previous good slot kept active, then reboot | 1 |
+| Unhealthy, and the booted slot is active with no candidate | nothing | 1 |
+
+The third row is the disk-fault case decided in
+[Failed data mounts](#failed-data-mounts-must-reach-the-health-check): there is nothing to roll
+back to, rebooting would not help, so the unit fails and leaves the hub running for an operator
+to diagnose.
+
+### The two writes
+
+The record goes first, then the environment block. Only one of those can realistically fail: the
+`state` partition is mounted read-write, and the ESP is mounted read-only, so the block write is
+bracketed by `mount -o remount,rw /boot/efi` and a remount back to `ro`. Writing the record first
+means a failed block write leaves a hub whose bootloader state is one boot behind its audit trail
+-- and the audit trail says what was attempted. The other order would leave no trace at all.
+
+That failure is survivable rather than fatal because the whole path is idempotent. A promotion
+whose block write failed is re-run on the next boot: GRUB still sees the candidate, still has an
+attempt, boots it again, and the check promotes it again. If the ESP is genuinely unwritable the
+attempt counter runs out and the hub returns to the previous good slot, which is the same safe
+direction the bootloader's garbled-counter case takes.
+
+The block is overwritten in place and never grown, exactly as GRUB does it. A block that is
+missing or not 1024 bytes is reported rather than repaired: GRUB reads it before any of this runs,
+so minting a fresh one here would hide a damaged ESP behind an apparently working boot.
+
+### The interpreter
+
+This is Python, so the image needs one. `python3-minimal` is not enough -- it ships no `json`,
+and the slot state record is JSON:
+
+```text
+docker run --rm debian:bookworm sh -c 'apt-get update && \
+  apt-get install -y --no-install-recommends python3-minimal && python3 -c "import json"'
+ModuleNotFoundError: No module named 'json'
+```
+
+The build installs `python3`, which pulls `libpython3.11-stdlib`. The check imports nothing
+beyond the standard library, so a hub needs no wheels and no network.
+
+### What is proved
+
+`make firstboot-health-proof` runs the installed program as a subprocess against a staged hub
+tree -- a slot state record, a real 1024-byte environment block, a kernel command line, and a
+`/proc/self/mountinfo` -- and records the state it leaves behind, including the tools it called.
+The transcripts are
+[`measurements/wp1-firstboot-health/firstboot-health.json`](../measurements/wp1-firstboot-health/firstboot-health.json)
+and [`measurements/wp1-firstboot-health/firstboot-health.md`](../measurements/wp1-firstboot-health/firstboot-health.md):
+
+| Scenario | Result |
+|---|---|
+| `healthy-update` | slot B promoted in both representations, exit 0 |
+| `health-failure` | slot B marked bad, slot A kept active, ESP remounted, `reboot` called, exit 1 |
+| `boot-failure` | the bootloader's own rollback mirrored into the record, slot A healthy, exit 0 |
+| `data-mount-failure` | no candidate to roll back to: nothing written, nothing rebooted, exit 1 |
+
+The state each scenario writes to disk is asserted in the test suite to equal the state
+[`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py) predicts for the same
+scenario, and the environment block it writes is asserted to be the bytes
+[`scripts/build_os_image_artifact.py`](../scripts/build_os_image_artifact.py) writes at build
+time. The health check cannot import either of them on a hub, so those two pins are the only
+thing standing between three copies of one state machine and silent drift.
+
+What this does not prove: nothing here booted. The kernel command line and the mount table are
+staged files rather than a running kernel's, and the remount and the reboot are recorded rather
+than performed. It proves the promotion, the rollback, the mirror and both writes; it does not
+prove that a bootloader ever reaches them.
 
 ## Boot Test Results
 
@@ -513,13 +672,9 @@ already covered by the bootloader attempt counter.
 The health check has to be the thing that notices, and the obvious check does not work. Every
 mount point exists as a real directory in the read-only root -- it has to, or nothing could
 mount on it -- so `test -d /state` passes on a hub whose `state` partition never mounted. The
-check reads the mount table instead:
-
-```sh
-mountpoint -q /boot/efi
-mountpoint -q /state
-mountpoint -q /library
-```
+check reads `/proc/self/mountinfo` instead, and asks whether `/boot/efi`, `/state` and `/library`
+appear in it as mount points. The same table says whether `/` is mounted read-only, which is the
+other thing step 4 has to know and which no directory test can answer either.
 
 A failure now lands on a path the design already describes:
 
@@ -540,9 +695,12 @@ remains as unrecoverable as the boot test found it. Making the local maintenance
 reachable is open WP1 work tracked in [`TASKS.md`](../TASKS.md), and is a requirement for a
 release image rather than something a `nofail` flag can fix.
 
-Both halves of this are in the build script but not in any artifact yet. They are proved by the
-test suite and by reading `grub.cfg` and `/etc/fstab`, not by a boot; the rebuilt image still has
-to be booted before the `Health failure` row can move.
+Both halves of this are in the build script but not in any artifact yet. The `nofail` mounts are
+proved by reading `/etc/fstab`, and the mount-table check is proved by the transcripts in
+[Userspace A/B implementation](#userspace-ab-implementation) -- its `data-mount-failure` row is
+the second row of the table above and its `health-failure` row is the first. Neither is proved by
+a boot; the rebuilt image still has to start before the `Health failure` row of the verification
+plan can move.
 
 ## Verification Plan
 
@@ -571,6 +729,13 @@ Where each row stands locally:
   installer leaves the inactive slot bytes untouched when it does.
 - `Healthy update`, `Boot failure` and `Health failure` are simulated at the slot state-machine
   layer by [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py).
+- The same three rows are exercised at the userspace layer by
+  [`scripts/hub_firstboot_health.py`](../scripts/hub_firstboot_health.py), which is the code the
+  hub runs rather than a model of it. It promotes, rolls back, mirrors the bootloader's own
+  rollback, and writes both representations to real files; see
+  [Userspace A/B implementation](#userspace-ab-implementation). The bootloader layer is
+  [Bootloader A/B implementation](#bootloader-ab-implementation), checked against real GRUB but
+  never executed.
 - No row is proved at the boot layer. Every row in this table still needs a booted image on a
   VM and on hub hardware before WP1 can be called done. The first emulated boot attempt is
   recorded in [Boot test results](#boot-test-results); the image did not boot, so no row
