@@ -19,7 +19,7 @@ Welcome to GRUB!
       Press enter to boot the selected OS, `e' to edit the commands       
       before booting or `c' for a command-line.                            *Enable AI Hub OS root A                                                     Enable AI Hub OS root B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        The highlighted entry will be executed automatically in 1s.                    The highlighted entry will be executed automatically in 0s.                   Booting `Enable AI Hub OS root A'
 
-[    0.037714] Early cacheinfo failed, ret = -2
+[    0.032361] Early cacheinfo failed, ret = -2
 
 Debian GNU/Linux 12 enable-ai-hub ttyAMA0
 
@@ -36,8 +36,7 @@ permitted by applicable law.
 root@enable-ai-hub:~# stty cols 200
 root@enable-ai-hub:~# cat > /run/stage-boot-candidate.py <<'EAI_FIXTURE_EOF'
 > #!/usr/bin/python3
-"""Stage an update candidate into the inactive slot, from inside a running hub.
-> """Stage an update candidate into the inactive slot, from inside a running hub.
+> """Stage an update candidate into the inactive slot, from inside a running hub.
 > 
 > This is the boot-test fixture that stands in for the update service. The shipped
 > image has no ``enable-ai-update`` yet, so something has to put a hub into the
@@ -117,33 +116,37 @@ root@enable-ai-hub:~# stty cols 200
 > if __name__ == "__main__":
 >     raise SystemExit(main())
 > EAI_FIXTURE_EOF
-root@enable-ai-hub:~# dd if=/dev/vda2 of=/dev/vda3 bs=4M; echo __EAI_CHECK_0__$?
+root@enable-ai-hub:~# systemctl is-system-running --wait; echo __EAI_CHECK_0__$?
+running
+__EAI_CHECK_0__0
+root@enable-ai-hub:~# dd if=/dev/vda2 of=/dev/vda3 bs=4M; echo __EAI_CHECK_1__$?
 384+0 records in
 384+0 records out
-1610612736 bytes (1.6 GB, 1.5 GiB) copied, 16.0575 s, 100 MB/s
-__EAI_CHECK_0__0
-root@enable-ai-hub:~# e2fsck -fp /dev/vda3; echo __EAI_CHECK_1__$?
-root_a: 15759/98304 files (0.1% non-contiguous), 235348/393216 blocks
+1610612736 bytes (1.6 GB, 1.5 GiB) copied, 7.92097 s, 203 MB/s
 __EAI_CHECK_1__0
-root@enable-ai-hub:~# tune2fs -U random /dev/vda3 < /dev/null; echo __EAI_CHECK_2__$?
-tune2fs 1.47.0 (5-Feb-2023)
+root@enable-ai-hub:~# e2fsck -fp /dev/vda3; echo __EAI_CHECK_2__$?
+root_a: 15759/98304 files (0.2% non-contiguous), 235348/393216 blocks
 __EAI_CHECK_2__0
-root@enable-ai-hub:~# e2label /dev/vda3 root_b; echo __EAI_CHECK_3__$?
-__EAI_CHECK_3__0
-root@enable-ai-hub:~# e2label /dev/vda3; echo __EAI_CHECK_4__$?
+root@enable-ai-hub:~# tune2fs -U random /dev/vda3 < /dev/null; echo __EAI_CHECK_3__$?
+tune2fs 1.47.0 (5-Feb-2023)
+__EAI_CHECK_3__0
+root@enable-ai-hub:~# e2label /dev/vda3 root_b; echo __EAI_CHECK_4__$?
+__EAI_CHECK_4__0
+root@enable-ai-hub:~# e2label /dev/vda3; echo __EAI_CHECK_5__$?
 root_b
-__EAI_CHECK_4__0
-root@enable-ai-hub:~# mkdir -p /run/candidate; echo __EAI_CHECK_5__$?
-__EAI_CHECK_5__0
-root@enable-ai-hub:~# mount /dev/vda3 /run/candidate; echo __EAI_CHECK_6__$?
+__EAI_CHECK_5__0
+root@enable-ai-hub:~# mkdir -p /run/candidate; echo __EAI_CHECK_6__$?
 __EAI_CHECK_6__0
-root@enable-ai-hub:~# head -1 /run/candidate/etc/fstab; echo __EAI_CHECK_7__$?
-LABEL=root_a / ext4 ro,errors=remount-ro 0 1
-__EAI_CHECK_7__0
-root@enable-ai-hub:~# sed -i 's|^LABEL=root_a / |LABEL=root_b / |' /run/candidate/etc/fstab; echo __EAI_CHECK_8__$?
-__EAI_CHECK_8__0
-root@enable-ai-hub:~# grep -q '^LABEL=root_b / ' /run/candidate/etc/fstab; echo __EAI_CHECK_9__$?
-__EAI_CHECK_9__0
+root@enable-ai-hub:~# mount /dev/vda3 /run/candidate; echo __EAI_CHECK_7__$?
+__EAI_CHECK_7__0
+root@enable-ai-hub:~# cat /run/candidate/etc/fstab; echo __EAI_CHECK_8__$?
+LABEL=EAIBOOT /boot/efi vfat ro,nofail,x-systemd.before=local-fs.target 0 2
+LABEL=state /state ext4 rw,nofail,x-systemd.before=local-fs.target 0 2
+LABEL=library /library ext4 rw,nofail,x-systemd.before=local-fs.target 0 2
+__EAI_CHECK_8__0
+root@enable-ai-hub:~# grep -c root_ /run/candidate/etc/fstab; echo __EAI_CHECK_9__$?
+0
+__EAI_CHECK_9__1
 root@enable-ai-hub:~# umount /run/candidate; echo __EAI_CHECK_10__$?
 __EAI_CHECK_10__0
 root@enable-ai-hub:~# sha256sum /run/stage-boot-candidate.py; echo __EAI_CHECK_11__$?
@@ -189,4 +192,4 @@ root@enable-ai-hub:~# sync; echo __EAI_CHECK_17__$?
 __EAI_CHECK_17__0
 root@enable-ai-hub:~# poweroff
 Failed to connect to bus: No such file or directory
-[   54.117918] reboot: Power down
+[   39.021622] reboot: Power down

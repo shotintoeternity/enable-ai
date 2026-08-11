@@ -212,7 +212,7 @@ A real build runs:
 
 ```text
 sudo python3 scripts/build_os_image_artifact.py \
-  --version 2026.08.10 \
+  --version 2026.08.11 \
   --architecture arm64 \
   --root-password-hash-file /run/enable-ai-root-hash \
   --output-dir dist \
@@ -230,7 +230,7 @@ The credential has no default, so the build refuses to run without one; see that
 where the hash comes from. `make os-image-plan` is unaffected -- printing the plan needs no
 credential.
 
-The current artifact was built on 10 August 2026 for ARM64 through a Docker-hosted Linux
+The current artifact was built on 11 August 2026 for ARM64 through a Docker-hosted Linux
 builder -- a `debian:bookworm-slim` aarch64 container with the tools above, running privileged
 so `debootstrap` can make device nodes and mount `/proc` in the chroot. No loop device is
 needed: the filesystems are made with `mkfs.ext4 -d` and `mtools`, which is why a container is
@@ -240,16 +240,16 @@ record and command log are committed as
 and [`measurements/wp1-os-image-arm64/build.log`](../measurements/wp1-os-image-arm64/build.log):
 
 ```text
-dist/enable-ai-hub-os-2026.08.10-arm64.img
-dist/enable-ai-hub-os-2026.08.10-arm64.img.sha256
-dist/enable-ai-hub-os-2026.08.10-arm64.build.json
-dist/enable-ai-hub-os-2026.08.10-arm64.build.log
+dist/enable-ai-hub-os-2026.08.11-arm64.img
+dist/enable-ai-hub-os-2026.08.11-arm64.img.sha256
+dist/enable-ai-hub-os-2026.08.11-arm64.build.json
+dist/enable-ai-hub-os-2026.08.11-arm64.build.log
 ```
 
-The SHA-256 recorded in `dist/enable-ai-hub-os-2026.08.10-arm64.img.sha256` is:
+The SHA-256 recorded in `dist/enable-ai-hub-os-2026.08.11-arm64.img.sha256` is:
 
 ```text
-1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4
+746a50a93c8c498e0a30840220e674b6ff66681d9c5b70387afe98567b6c1f26
 ```
 
 The build record says `built-not-boot-tested`, because that is what the build knew when it
@@ -257,9 +257,12 @@ wrote it and the committed copy is the build's own output rather than a field ed
 Whether this artifact boots is a separate measurement with a separate record:
 [Boot test results](#boot-test-results), which pins the same SHA-256.
 
-It replaces the 9 August artifact, `3de1ed95...`, which did not boot. That image also turned
-out not to have been built from the committed script -- see defect 3 below -- so the rebuild is
-what put the source and the artifact back in agreement.
+It replaces the 10 August artifact, `1fb12a9f...`, which booted and was the first one to. The
+rebuild is what carries [one root artifact, either slot](#one-root-artifact-either-slot): the
+root filesystem's mount options moved from `/etc/fstab` to the kernel command line, so nothing
+in the image names the slot it happens to be installed in. That artifact in turn replaced the
+9 August one, `3de1ed95...`, which did not boot and had not been built from the committed
+script -- see defect 3 below.
 
 WP1 build scripts must produce these files for each architecture:
 
@@ -667,9 +670,9 @@ and records that it did.
 
 Evidence: [`measurements/wp1-os-image-boot-test/`](../measurements/wp1-os-image-boot-test/).
 
-### The 10 August run: it boots
+### The 11 August run: it boots
 
-`enable-ai-hub-os-2026.08.10-arm64.img`, rebuilt from current source, reaches a login prompt in
+`enable-ai-hub-os-2026.08.11-arm64.img`, rebuilt from current source, reaches a login prompt in
 under 40 seconds with no failed unit, in both modes:
 
 | Stage | `as-built` | `grub-modules` |
@@ -683,20 +686,25 @@ under 40 seconds with no failed unit, in both modes:
 itself, so GRUB resolves `root_a`, computes its default entry as `slot_$selected`, and boots it.
 The `grub-modules` mode has nothing left to isolate -- it is kept as the control that says so.
 
+The 10 August artifact reached the same result. What is new in this one is that no part of the
+image names the slot it is installed in; the `errors=remount-ro` on the `/` line below now
+arrives through `rootflags=` on the kernel command line rather than through `/etc/fstab`, which
+is [one root artifact, either slot](#one-root-artifact-either-slot).
+
 What the console answered, from
 [`serial-as-built.log`](../measurements/wp1-os-image-boot-test/serial-as-built.log):
 
 ```text
-BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro quiet console=tty1 console=ttyAMA0,115200
+BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200
 /dev/vda2 /      ro,relatime,errors=remount-ro
 /dev/vda1 /boot/efi ro,relatime,fmask=0022,...
 /dev/vda4 /state rw,relatime
 /dev/vda5 /library rw,relatime
 running
-enable-ai-firstboot-health[258]: run-health-checks: passed: every health check passed
-enable-ai-firstboot-health[258]: health-check: passed: health check passed on the previous good slot a
-enable-ai-firstboot-health[258]: write-slot-state: written: written to /state/enable-ai/slot-state.json
-enable-ai-firstboot-health[258]: write-environment-block: unchanged: /boot/efi/grubenv already says this
+enable-ai-firstboot-health[257]: run-health-checks: passed: every health check passed
+enable-ai-firstboot-health[257]: health-check: passed: health check passed on the previous good slot a
+enable-ai-firstboot-health[257]: write-slot-state: written: written to /state/enable-ai/slot-state.json
+enable-ai-firstboot-health[257]: write-environment-block: unchanged: /boot/efi/grubenv already says this
 ```
 
 The `systemctl --failed` line printed nothing, which is the point of including it. The full
@@ -826,9 +834,9 @@ is in the transcript, and the guest is asked for the fixture's sha256 before it 
 
 | Scenario | Boots | Claims | Elapsed |
 |---|---|---|---|
-| `candidate-promoted` | stage, candidate, promoted | 17 of 17 | 133s |
-| `candidate-health-failure` | stage, candidate, rolled-back | 13 of 13 | 113s |
-| `candidate-exhausted` | stage, attempt-1, attempt-2, fell-through | 14 of 14 | 81s |
+| `candidate-promoted` | stage, candidate, promoted | 18 of 18 | 116s |
+| `candidate-health-failure` | stage, candidate, rolled-back | 14 of 14 | 137s |
+| `candidate-exhausted` | stage, attempt-1, attempt-2, fell-through | 14 of 14 | 117s |
 
 `candidate-promoted`. The staging boot copies slot A into slot B and writes
 `boot_candidate=b`, `attempts_b=2`. The next boot comes up on `root=LABEL=root_b`, running from
@@ -876,27 +884,77 @@ written for against a hub rather than a temporary directory.
 boot behind them: a promotion that moved `active` to the slot the bootloader selected, and a
 failure that marked it bad and rebooted.
 
-### A root artifact is not deployable to the other slot
+### The login prompt can beat the health check
 
-The staging step has one line that is not standing in for anything -- it is fixing a defect:
+Staging a candidate found this, by failing to stage one.
+
+`enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`. That orders it
+before the target is *reached*; it does not order it before the other units that target wants,
+and the getty is one of them. So the login prompt can appear -- and an operator can log in and
+start work -- while the health check is still deciding whether the slot they are logged into is
+any good.
+
+The boot test walked straight into it. The two scenarios that copy a slot spend half a minute
+doing so, which is long enough that the health check has always finished before they write
+anything. The scenario that copies nothing types its first command immediately, and hit this:
 
 ```text
-sed -i 's|^LABEL=root_a / |LABEL=root_b / |' /run/candidate/etc/fstab
+File "/usr/local/sbin/enable-ai-firstboot-health", line 422, in write_json
+    os.rename(temporary, path)
+FileNotFoundError: [Errno 2] No such file or directory:
+  '/state/enable-ai/slot-state.json.new' -> '/state/enable-ai/slot-state.json'
 ```
 
-The image's `/etc/fstab` names its own root slot by label -- `LABEL=root_a / ext4
-ro,errors=remount-ro 0 1`, which the transcript reads back off the copy before correcting it. So
-a byte copy of slot A into slot B carries an instruction to mount `root_a` as `/` onto a hub
-that booted `root_b`. That is a property of the shipped root artifact rather than of this test:
-an update bundle's `root.img` built by
-[`build_os_image_artifact.py`](../scripts/build_os_image_artifact.py) as it stands would carry
-the same line and land in slot B with it.
+Both writers build their temporary file from the same name, `slot-state.json.new`, so with two
+of them in flight one rename moves the file and the other finds its own source already gone.
+The record still ended up correct here, which is the part that should not be reassuring: the
+same race with the writes the other way round loses the staged candidate instead, and nothing
+would have said so.
 
-What systemd does with a mismatched `-.mount` was not measured -- the copy was corrected before
-it was ever booted, because a candidate carrying a known defect proves nothing about the rollback
-logic under test. The defect is the line, not its consequence. The open row in
-[`TASKS.md`](../TASKS.md) is to make one artifact deployable to either slot, either by building
-per slot or by not naming a slot in that entry at all.
+The boot test now waits for `systemctl is-system-running --wait` before it stages, which is the
+right fix for a test -- it is not the hub's problem that a test was fast. The hub's half is two
+changes, and it is an open row in [`TASKS.md`](../TASKS.md): order the getty after the health
+check so a console appears only once the slot has a verdict, and give `write_json` a temporary
+name unique to the process holding it, so two writers cannot pick the same one.
+
+### One root artifact, either slot
+
+The first candidate boot test found a defect in the shipped root artifact, and this is the fix.
+
+The image used to name its own root slot in `/etc/fstab`:
+
+```text
+LABEL=root_a / ext4 ro,errors=remount-ro 0 1
+```
+
+An update writes the same `root.img` into whichever slot is inactive, so that line makes one
+built artifact correct in slot A and wrong in slot B: a hub that booted `root_b` would be told
+to mount `root_a` as `/`. The first candidate boot test worked around it by editing the copy
+before staging it, which is what a per-slot build would have had to do.
+
+There is no entry for `/` now. An fstab line has to name a device, and every name this image
+could give the root slot is a slot name; the kernel command line already carries the one the
+bootloader chose, so `/` comes from the mount table systemd inherits from the initramfs. What
+the fstab entry did carry, and would otherwise have been dropped in silence, moves to the same
+place:
+
+```text
+linux /vmlinuz root=LABEL=root_b ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200
+```
+
+`rootflags=` is on all four kernel lines -- two slots, each with a symlink entry and a filename
+fallback -- and the booted hub is asked for `findmnt -o OPTIONS /` so the option is read back
+from the mount table rather than assumed from the config.
+
+One thing about a root artifact is still per-slot, and has to be: the filesystem label. That is
+not in the image's contents but in its superblock, so it is set on the slot rather than built
+into the bytes. In the candidate boot test the clone step sets it with `e2label`; a real
+installer writing `root.img` into the inactive slot owns the same step.
+
+What proves the fix is the absence of a command. The candidate boot test's clone step no longer
+edits the copy at all -- it relabels the filesystem and stages it -- and the copy boots, mounts
+and is promoted. The transcript records `grep -c root_ /run/candidate/etc/fstab` answering `0`
+before the boot that used it.
 
 ### What it still does not prove
 

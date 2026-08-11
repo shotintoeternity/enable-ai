@@ -90,8 +90,8 @@ format and capture plan, not a completed independent build.
 WP1 now has a concrete image build command in
 [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py). The current ARM64
 Debian/UEFI/A-B disk image artifact was built locally as
-`dist/enable-ai-hub-os-2026.08.10-arm64.img` with SHA-256
-`1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4`. The image is ignored
+`dist/enable-ai-hub-os-2026.08.11-arm64.img` with SHA-256
+`746a50a93c8c498e0a30840220e674b6ff66681d9c5b70387afe98567b6c1f26`. The image is ignored
 build output, but the build record and command log are committed in
 [`measurements/wp1-os-image-arm64/`](measurements/wp1-os-image-arm64/). It boots: under
 qemu/UEFI it starts slot A, mounts all four filesystems, passes its first-boot health check,
@@ -122,6 +122,13 @@ reads its environment block at all — on a fresh image the block agrees with th
 fallbacks, so the boot looks identical whether it was read or not. Ten boots across three
 scenarios, with transcripts, are in
 [`measurements/wp1-os-image-candidate-boot-test/`](measurements/wp1-os-image-candidate-boot-test/).
+
+Booting the candidate rows found a defect in the artifact itself: the image named its own root
+slot in `/etc/fstab`, so the same bytes installed into the other slot would have told systemd to
+mount the slot the hub did not boot. Nothing in the image names a slot now — the root
+filesystem's mount options travel on the kernel command line instead — so one built artifact is
+correct in either slot, and the candidate boot test proves it by copying slot A into slot B,
+relabelling the filesystem, and changing nothing else.
 
 The hub also has a local maintenance console now, which every degraded outcome in the design
 had been quietly assuming: `console=` arguments on each kernel line so the kernel and systemd

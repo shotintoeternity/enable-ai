@@ -1,4 +1,4 @@
-$ debootstrap --variant=minbase --arch arm64 bookworm /tmp/enable-ai-os-image-arm64/rootfs https://deb.debian.org/debian
+$ debootstrap --variant=minbase --arch arm64 bookworm /tmp/os-image-arm64/rootfs https://deb.debian.org/debian
 I: Retrieving InRelease 
 I: Checking Release signature
 I: Valid Release signature (key id 4D64FEC119C2029067D6E791F8D2585B8783D481)
@@ -471,14 +471,14 @@ I: Configuring ca-certificates...
 I: Base system installed successfully.
 [exit 0]
 
-$ chroot /tmp/enable-ai-os-image-arm64/rootfs apt-get update
+$ chroot /tmp/os-image-arm64/rootfs apt-get update
 Hit:1 https://deb.debian.org/debian bookworm InRelease
 Get:2 https://deb.debian.org/debian bookworm/main Translation-en [6107 kB]
-Fetched 6107 kB in 6s (1093 kB/s)
+Fetched 6107 kB in 3s (2407 kB/s)
 Reading package lists...
 [exit 0]
 
-$ chroot /tmp/enable-ai-os-image-arm64/rootfs apt-get install -y --no-install-recommends ca-certificates initramfs-tools linux-image-arm64 python3 systemd-sysv
+$ chroot /tmp/os-image-arm64/rootfs apt-get install -y --no-install-recommends ca-certificates initramfs-tools linux-image-arm64 python3 systemd-sysv
 Reading package lists...
 Building dependency tree...
 ca-certificates is already the newest version (20230311+deb12u1).
@@ -558,8 +558,8 @@ Get:41 https://deb.debian.org/debian bookworm/main arm64 initramfs-tools all 0.1
 Get:42 https://deb.debian.org/debian bookworm/main arm64 linux-image-6.1.0-50-arm64 arm64 6.1.176-1 [59.5 MB]
 Get:43 https://deb.debian.org/debian bookworm/main arm64 linux-image-arm64 arm64 6.1.176-1 [1444 B]
 debconf: delaying package configuration, since apt-utils is not installed
-Fetched 73.9 MB in 30s (2431 kB/s)
-E: Can not write log (Is /dev/pts mounted?) - posix_openpt (2: No such file or directory)
+Fetched 73.9 MB in 28s (2626 kB/s)
+E: Can not write log (Is /dev/pts mounted?) - posix_openpt (19: No such device)
 Selecting previously unselected package libargon2-1:arm64.
 (Reading database ... 6579 files and directories currently installed.)
 Preparing to unpack .../00-libargon2-1_0~20171227-0.3+deb12u1_arm64.deb ...
@@ -771,106 +771,106 @@ update-initramfs: Generating /boot/initrd.img-6.1.0-50-arm64
 W: No zstd in /usr/bin:/sbin:/bin, using gzip
 [exit 0]
 
-$ grub-mkstandalone -O arm64-efi -o /tmp/enable-ai-os-image-arm64/BOOTAA64.EFI boot/grub/grub.cfg=/tmp/enable-ai-os-image-arm64/grub.cfg
+$ grub-mkstandalone -O arm64-efi -o /tmp/os-image-arm64/BOOTAA64.EFI boot/grub/grub.cfg=/tmp/os-image-arm64/grub.cfg
 [exit 0]
 
-$ mkfs.vfat -F 32 -n EAIBOOT -C /tmp/enable-ai-os-image-arm64/boot.vfat 131072
+$ mkfs.vfat -F 32 -n EAIBOOT -C /tmp/os-image-arm64/boot.vfat 131072
 mkfs.fat 4.2 (2021-01-31)
 [exit 0]
 
-$ mmd -i /tmp/enable-ai-os-image-arm64/boot.vfat ::/EFI
+$ mmd -i /tmp/os-image-arm64/boot.vfat ::/EFI
 [exit 0]
 
-$ mmd -i /tmp/enable-ai-os-image-arm64/boot.vfat ::/EFI/BOOT
+$ mmd -i /tmp/os-image-arm64/boot.vfat ::/EFI/BOOT
 [exit 0]
 
-$ mcopy -i /tmp/enable-ai-os-image-arm64/boot.vfat /tmp/enable-ai-os-image-arm64/BOOTAA64.EFI ::/EFI/BOOT/BOOTAA64.EFI
+$ mcopy -i /tmp/os-image-arm64/boot.vfat /tmp/os-image-arm64/BOOTAA64.EFI ::/EFI/BOOT/BOOTAA64.EFI
 [exit 0]
 
-$ mcopy -i /tmp/enable-ai-os-image-arm64/boot.vfat /tmp/enable-ai-os-image-arm64/grubenv ::/grubenv
+$ mcopy -i /tmp/os-image-arm64/boot.vfat /tmp/os-image-arm64/grubenv ::/grubenv
 [exit 0]
 
-$ mkfs.ext4 -q -d /tmp/enable-ai-os-image-arm64/rootfs -L root_a /tmp/enable-ai-os-image-arm64/root_a.ext4 1536M
-Creating regular file /tmp/enable-ai-os-image-arm64/root_a.ext4
+$ mkfs.ext4 -q -d /tmp/os-image-arm64/rootfs -L root_a /tmp/os-image-arm64/root_a.ext4 1536M
+Creating regular file /tmp/os-image-arm64/root_a.ext4
 [exit 0]
 
-$ mkfs.ext4 -q -L root_b /tmp/enable-ai-os-image-arm64/root_b.ext4 1536M
-Creating regular file /tmp/enable-ai-os-image-arm64/root_b.ext4
+$ mkfs.ext4 -q -L root_b /tmp/os-image-arm64/root_b.ext4 1536M
+Creating regular file /tmp/os-image-arm64/root_b.ext4
 [exit 0]
 
-$ mkfs.ext4 -q -L state /tmp/enable-ai-os-image-arm64/state.ext4 256M
-Creating regular file /tmp/enable-ai-os-image-arm64/state.ext4
+$ mkfs.ext4 -q -L state /tmp/os-image-arm64/state.ext4 256M
+Creating regular file /tmp/os-image-arm64/state.ext4
 [exit 0]
 
-$ mkfs.ext4 -q -L library /tmp/enable-ai-os-image-arm64/library.ext4 512M
-Creating regular file /tmp/enable-ai-os-image-arm64/library.ext4
+$ mkfs.ext4 -q -L library /tmp/os-image-arm64/library.ext4 512M
+Creating regular file /tmp/os-image-arm64/library.ext4
 [exit 0]
 
-$ truncate -s 4096M dist/enable-ai-hub-os-2026.08.10-arm64.img
+$ truncate -s 4096M dist/enable-ai-hub-os-2026.08.11-arm64.img
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img mklabel gpt
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img mklabel gpt
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img mkpart boot fat32 1MiB 129MiB
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img mkpart boot fat32 1MiB 129MiB
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img set 1 esp on
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img set 1 esp on
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img mkpart root_a ext4 129MiB 1665MiB
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img mkpart root_a ext4 129MiB 1665MiB
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img mkpart root_b ext4 1665MiB 3201MiB
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img mkpart root_b ext4 1665MiB 3201MiB
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img mkpart state ext4 3201MiB 3457MiB
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img mkpart state ext4 3201MiB 3457MiB
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ parted -s dist/enable-ai-hub-os-2026.08.10-arm64.img mkpart library ext4 3457MiB 3969MiB
+$ parted -s dist/enable-ai-hub-os-2026.08.11-arm64.img mkpart library ext4 3457MiB 3969MiB
 sh: 1: udevadm: not found
 sh: 1: udevadm: not found
 [exit 0]
 
-$ dd if=/tmp/enable-ai-os-image-arm64/boot.vfat of=dist/enable-ai-hub-os-2026.08.10-arm64.img bs=1M seek=1 conv=notrunc
+$ dd if=/tmp/os-image-arm64/boot.vfat of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=1 conv=notrunc
 128+0 records in
 128+0 records out
-134217728 bytes (134 MB, 128 MiB) copied, 0.204254 s, 657 MB/s
+134217728 bytes (134 MB, 128 MiB) copied, 0.115517 s, 1.2 GB/s
 [exit 0]
 
-$ dd if=/tmp/enable-ai-os-image-arm64/root_a.ext4 of=dist/enable-ai-hub-os-2026.08.10-arm64.img bs=1M seek=129 conv=notrunc
+$ dd if=/tmp/os-image-arm64/root_a.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=129 conv=notrunc
 1536+0 records in
 1536+0 records out
-1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.77147 s, 909 MB/s
+1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.88538 s, 854 MB/s
 [exit 0]
 
-$ dd if=/tmp/enable-ai-os-image-arm64/root_b.ext4 of=dist/enable-ai-hub-os-2026.08.10-arm64.img bs=1M seek=1665 conv=notrunc
+$ dd if=/tmp/os-image-arm64/root_b.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=1665 conv=notrunc
 1536+0 records in
 1536+0 records out
-1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.56566 s, 1.0 GB/s
+1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.8459 s, 873 MB/s
 [exit 0]
 
-$ dd if=/tmp/enable-ai-os-image-arm64/state.ext4 of=dist/enable-ai-hub-os-2026.08.10-arm64.img bs=1M seek=3201 conv=notrunc
+$ dd if=/tmp/os-image-arm64/state.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=3201 conv=notrunc
 256+0 records in
 256+0 records out
-268435456 bytes (268 MB, 256 MiB) copied, 0.271665 s, 988 MB/s
+268435456 bytes (268 MB, 256 MiB) copied, 0.237714 s, 1.1 GB/s
 [exit 0]
 
-$ dd if=/tmp/enable-ai-os-image-arm64/library.ext4 of=dist/enable-ai-hub-os-2026.08.10-arm64.img bs=1M seek=3457 conv=notrunc
+$ dd if=/tmp/os-image-arm64/library.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=3457 conv=notrunc
 512+0 records in
 512+0 records out
-536870912 bytes (537 MB, 512 MiB) copied, 0.497955 s, 1.1 GB/s
+536870912 bytes (537 MB, 512 MiB) copied, 0.584689 s, 918 MB/s
 [exit 0]
 

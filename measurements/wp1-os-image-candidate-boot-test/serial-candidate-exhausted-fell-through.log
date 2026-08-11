@@ -19,7 +19,7 @@ Welcome to GRUB!
       Press enter to boot the selected OS, `e' to edit the commands       
       before booting or `c' for a command-line.                            *Enable AI Hub OS root A                                                     Enable AI Hub OS root B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        The highlighted entry will be executed automatically in 1s.                    The highlighted entry will be executed automatically in 0s.                   Booting `Enable AI Hub OS root A'
 
-[    0.031614] Early cacheinfo failed, ret = -2
+[    0.052408] Early cacheinfo failed, ret = -2
 
 Debian GNU/Linux 12 enable-ai-hub ttyAMA0
 
@@ -35,7 +35,7 @@ Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
 permitted by applicable law.
 root@enable-ai-hub:~# stty cols 200
 root@enable-ai-hub:~# cat /proc/cmdline; echo __EAI_CHECK_0__$?
-BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro quiet console=tty1 console=ttyAMA0,115200
+BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200
 __EAI_CHECK_0__0
 root@enable-ai-hub:~# findmnt -no SOURCE,TARGET /; echo __EAI_CHECK_1__$?
 /dev/vda2 /
@@ -79,7 +79,7 @@ __EAI_CHECK_7__0
 root@enable-ai-hub:~# cat /state/enable-ai/last-boot.json; echo __EAI_CHECK_8__$?
 {
   "booted_slot": "a",
-  "checked_at": "2026-08-11T06:34:03Z",
+  "checked_at": "2026-08-11T09:04:39Z",
   "checks": [
     {
       "check": "selected-slot",
@@ -88,7 +88,7 @@ root@enable-ai-hub:~# cat /state/enable-ai/last-boot.json; echo __EAI_CHECK_8__$
     },
     {
       "check": "os-version-readable",
-      "detail": "os version 2026.08.10",
+      "detail": "os version 2026.08.11",
       "passed": true
     },
     {
@@ -181,4 +181,4 @@ attempts_b=0
 __EAI_CHECK_9__0
 root@enable-ai-hub:~# poweroff
 Failed to connect to bus: No such file or directory
-[   27.077593] reboot: Power down
+root@enable-ai-hub:~# [   42.517114] reboot: Power down

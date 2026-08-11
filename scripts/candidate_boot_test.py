@@ -129,6 +129,19 @@ def boot(name, purpose, *, login=True, send_fixture=False, commands=(), end="pow
     }
 
 
+# Wait for the boot to finish before touching anything the boot is still writing.
+#
+# `enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`, which orders it
+# before the target is *reached* and not before the units wanted by it -- so the getty starts in
+# parallel, and the login prompt can appear while the health check is still deciding. Staging
+# into that window means two processes writing /state/enable-ai/slot-state.json through the same
+# `.json.new` temporary name, and whichever renames second finds its source already gone.
+#
+# That is exactly what happened on the one scenario with no slot copy to slow it down. The clone
+# in the other two took long enough that the race never showed, which is the worst way for a
+# harness to be correct.
+SETTLE = (("systemctl is-system-running --wait", EXIT_STATUS),)
+
 CLONE_SLOT_B = (
     # A candidate root arrives as an update bundle's root.img. There is no bundle here, so the
     # candidate is a copy of the running slot: same kernel, same units, same health check.
@@ -143,12 +156,11 @@ CLONE_SLOT_B = (
     ("e2label /dev/vda3", TRANSCRIPT),
     ("mkdir -p /run/candidate", EXIT_STATUS),
     ("mount /dev/vda3 /run/candidate", EXIT_STATUS),
-    # The shipped fstab names root_a as the root filesystem, so a byte copy of slot A into slot
-    # B tells systemd to mount the slot it did not boot. A real root.img has to be built for the
-    # slot it is going into; this is the fixture doing what that build would have done.
-    ("head -1 /run/candidate/etc/fstab", TRANSCRIPT),
-    ("sed -i 's|^LABEL=root_a / |LABEL=root_b / |' /run/candidate/etc/fstab", EXIT_STATUS),
-    ("grep -q '^LABEL=root_b / ' /run/candidate/etc/fstab", EXIT_STATUS),
+    # Nothing else is done to the copy. The image names no slot in its own /etc/fstab, so the
+    # bytes that boot slot A boot slot B once the filesystem carries slot B's label -- which is
+    # the point of the label change above, and the whole reason this is a copy and not a build.
+    ("cat /run/candidate/etc/fstab", TRANSCRIPT),
+    ("grep -c root_ /run/candidate/etc/fstab", TRANSCRIPT),
 )
 
 BREAK_CANDIDATE = (
@@ -217,7 +229,7 @@ STAGED_CLAIMS = (
 
 
 def _stage_boot(name, purpose, clone, break_candidate=False):
-    commands = []
+    commands = list(SETTLE)
     if clone:
         commands.extend(CLONE_SLOT_B)
         if break_candidate:
@@ -232,6 +244,14 @@ def _stage_boot(name, purpose, clone, break_candidate=False):
                 "the candidate slot carries its own root label",
                 "e2label /dev/vda3",
                 contains=("root_b",),
+            ),
+        )
+        claims.insert(
+            1,
+            claim(
+                "the copied root names no slot of its own, so it needed no correction",
+                "grep -c root_ /run/candidate/etc/fstab",
+                contains=("0",),
             ),
         )
     return boot(name, purpose, send_fixture=True, commands=commands, claims=claims)

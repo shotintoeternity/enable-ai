@@ -164,6 +164,18 @@ def test_a_boot_with_no_console_login_only_claims_things_the_transcript_shows():
             assert all(item["where"] == "transcript" for item in spec["claims"])
 
 
+def test_staging_waits_for_the_boot_that_is_still_writing_the_state_it_stages():
+    # The health check is ordered before multi-user.target is reached, not before the getty that
+    # target wants, so a login prompt can appear while it is still running. Staging into that
+    # window races it for /state/enable-ai/slot-state.json through a shared temporary name.
+    for name, scenario in candidate_boot_test.SCENARIOS.items():
+        first = scenario["boots"][0]
+
+        assert first["commands"][0] == ("systemctl is-system-running --wait", "exit-status"), (
+            f"{name} stages without waiting for the boot to finish"
+        )
+
+
 def test_each_scenario_stages_before_it_watches():
     for name, scenario in candidate_boot_test.SCENARIOS.items():
         first = scenario["boots"][0]
@@ -237,13 +249,17 @@ def test_the_health_failure_scenario_breaks_a_check_the_hub_actually_makes(tmp_p
     assert failed == ["os-version-readable"]
 
 
-def test_a_cloned_slot_is_given_its_own_label_and_its_own_root_in_fstab():
+def test_a_cloned_slot_is_given_its_own_label_and_nothing_else():
     commands = [command for command, _ in candidate_boot_test.CLONE_SLOT_B]
 
+    # The filesystem label is the one thing that is per-slot, so the clone is relabelled.
     assert "e2label /dev/vda3 root_b" in commands
-    # The shipped fstab names root_a, so a byte copy of slot A into slot B would tell systemd to
-    # mount the slot it did not boot. A real root.img is built for its own slot; this is that.
-    assert any("LABEL=root_b / " in command for command in commands)
+    # Nothing edits the copy's contents. It used to: the image named its own root slot in
+    # /etc/fstab, and a byte copy into slot B carried an instruction to mount slot A. That the
+    # copy now needs no correction is what makes one root artifact deployable to either slot,
+    # so an edit reappearing here would take the proof with it.
+    assert not any(command.startswith("sed ") for command in commands)
+    assert not any("LABEL=root_" in command for command in commands)
 
 
 # --- deciding a claim ---------------------------------------------------------------------------

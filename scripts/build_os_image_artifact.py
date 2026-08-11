@@ -161,6 +161,13 @@ def console_arguments(architecture):
     return f"console=tty1 console={device},{SERIAL_CONSOLE_BAUD}"
 
 
+# The root filesystem's mount options travel on the kernel command line rather than in
+# /etc/fstab. An fstab entry for `/` has to name a device, and the only name available is the
+# slot's label -- which makes the root artifact deployable to exactly one slot. See
+# docs/OS_IMAGE.md, "One root artifact, either slot".
+ROOT_MOUNT_OPTIONS = "errors=remount-ro"
+
+
 def build_plan(version, architecture, release=DEFAULT_DEBIAN_RELEASE, mirror=DEFAULT_DEBIAN_MIRROR):
     return {
         "schema": PLAN_SCHEMA,
@@ -295,10 +302,11 @@ def _menu_entry(slot, kernel_name, initrd_name, console):
         # this entry survives a candidate whose kernel version differs from this build's. The
         # fallback is the kernel this build actually installed, for a slot without the symlinks.
         "  if [ -f /vmlinuz -a -f /initrd.img ]; then",
-        f"    linux /vmlinuz root=LABEL={label} ro quiet {console}",
+        f"    linux /vmlinuz root=LABEL={label} ro rootflags={ROOT_MOUNT_OPTIONS} quiet {console}",
         "    initrd /initrd.img",
         "  else",
-        f"    linux /boot/{kernel_name} root=LABEL={label} ro quiet {console}",
+        f"    linux /boot/{kernel_name} root=LABEL={label} ro "
+        f"rootflags={ROOT_MOUNT_OPTIONS} quiet {console}",
         f"    initrd /boot/{initrd_name}",
         "  fi",
         "}",
@@ -422,11 +430,15 @@ def _write_os_files(rootfs, version):
     # against local-fs.target, so the health check could run before the mount was attempted;
     # x-systemd.before puts that ordering back without making the mount required.
     data_mount_options = "nofail,x-systemd.before=local-fs.target"
+    # No entry for `/`. An fstab line has to name a device, and the only name this image could
+    # give the root slot is its label -- which would make one built artifact bootable in one
+    # slot and wrong in the other, because an update writes the same bytes into whichever slot
+    # is inactive. The kernel command line already names the slot the bootloader chose, and
+    # carries the mount options too; systemd takes `/` from the mount table it inherits.
     _write_text(
         rootfs / "etc/fstab",
         "\n".join(
             [
-                "LABEL=root_a / ext4 ro,errors=remount-ro 0 1",
                 f"LABEL=EAIBOOT /boot/efi vfat ro,{data_mount_options} 0 2",
                 f"LABEL=state /state ext4 rw,{data_mount_options} 0 2",
                 f"LABEL=library /library ext4 rw,{data_mount_options} 0 2",

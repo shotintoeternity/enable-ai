@@ -19,7 +19,7 @@ Welcome to GRUB!
       Press enter to boot the selected OS, `e' to edit the commands       
       before booting or `c' for a command-line.                            *Enable AI Hub OS root A                                                     Enable AI Hub OS root B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        The highlighted entry will be executed automatically in 1s.                    The highlighted entry will be executed automatically in 0s.                   Booting `Enable AI Hub OS root A'
 
-[    0.029379] Early cacheinfo failed, ret = -2
+[    0.050830] Early cacheinfo failed, ret = -2
 
 Debian GNU/Linux 12 enable-ai-hub ttyAMA0
 
@@ -36,7 +36,8 @@ permitted by applicable law.
 root@enable-ai-hub:~# stty cols 200
 root@enable-ai-hub:~# cat > /run/stage-boot-candidate.py <<'EAI_FIXTURE_EOF'
 > #!/usr/bin/python3
-> """Stage an update candidate into the inactive slot, from inside a running hub.
+"""Stage an update candidate into the inactive slot, from inside a running hub.
+> """Stage an update candidate into the inactive slot, from inside a running hub.
 > 
 > This is the boot-test fixture that stands in for the update service. The shipped
 > image has no ``enable-ai-update`` yet, so something has to put a hub into the
@@ -53,7 +54,8 @@ root@enable-ai-hub:~# stty cols 200
 > 
 > Typed into the guest over the serial console by ``candidate_boot_test.py``, and
 > imported directly by the test suite, which pins its output against the state
-> ``apply_update_bundle_to_image.py`` stages from a real bundle.
+``apply_update_bundle_to_image.py`` stages from a real bundle.
+> ``apply_update_bundle_to_image.py`` stages from a real bundle.
 > """
 > 
 > import argparse
@@ -116,17 +118,20 @@ root@enable-ai-hub:~# stty cols 200
 > if __name__ == "__main__":
 >     raise SystemExit(main())
 > EAI_FIXTURE_EOF
-root@enable-ai-hub:~# sha256sum /run/stage-boot-candidate.py; echo __EAI_CHECK_0__$?
-089d98ecfe1a5be8aff5c2d9cd126904f970f3369e215458b76e42a93659a328  /run/stage-boot-candidate.py
+root@enable-ai-hub:~# systemctl is-system-running --wait; echo __EAI_CHECK_0__$?
+running
 __EAI_CHECK_0__0
-root@enable-ai-hub:~# mount -o remount,rw /boot/efi; echo __EAI_CHECK_1__$?
-__EAI_CHECK_1__0
-root@enable-ai-hub:~# python3 /run/stage-boot-candidate.py --slot b --attempts 2 --version boot-test-candidate; echo __EAI_CHECK_2__$?
+root@enable-ai-hub:~# sha256sum /run/stage-boot-candidate.py; echo __EAI_CHECK_1__$?
+089d98ecfe1a5be8aff5c2d9cd126904f970f3369e215458b76e42a93659a328  /run/stage-boot-candidate.py
+__EAI_CHECK_1__0
+root@enable-ai-hub:~# mount -o remount,rw /boot/efi; echo __EAI_CHECK_2__$?
+__EAI_CHECK_2__0
+root@enable-ai-hub:~# python3 /run/stage-boot-candidate.py --slot b --attempts 2 --version boot-test-candidate; echo __EAI_CHECK_3__$?
 staged slot b with 2 attempts
-__EAI_CHECK_2__0
-root@enable-ai-hub:~# mount -o remount,ro /boot/efi; echo __EAI_CHECK_3__$?
-__EAI_CHECK_3__0
-root@enable-ai-hub:~# cat /state/enable-ai/slot-state.json; echo __EAI_CHECK_4__$?
+__EAI_CHECK_3__0
+root@enable-ai-hub:~# mount -o remount,ro /boot/efi; echo __EAI_CHECK_4__$?
+__EAI_CHECK_4__0
+root@enable-ai-hub:~# cat /state/enable-ai/slot-state.json; echo __EAI_CHECK_5__$?
 {
   "active": "a",
   "attempts_remaining": {
@@ -147,16 +152,16 @@ root@enable-ai-hub:~# cat /state/enable-ai/slot-state.json; echo __EAI_CHECK_4__
   },
   "schema": "enable-ai/os-slot-state/1"
 }
-__EAI_CHECK_4__0
-root@enable-ai-hub:~# tr -d '#' < /boot/efi/grubenv; echo __EAI_CHECK_5__$?
+__EAI_CHECK_5__0
+root@enable-ai-hub:~# tr -d '#' < /boot/efi/grubenv; echo __EAI_CHECK_6__$?
  GRUB Environment Block
 active_slot=a
 boot_candidate=b
 attempts_a=0
 attempts_b=2
-__EAI_CHECK_5__0
-root@enable-ai-hub:~# sync; echo __EAI_CHECK_6__$?
-__EAI_CHECK_6__0
+__EAI_CHECK_6__0
+root@enable-ai-hub:~# sync; echo __EAI_CHECK_7__$?
+__EAI_CHECK_7__0
 root@enable-ai-hub:~# poweroff
 Failed to connect to bus: No such file or directory
-[   25.719546] reboot: Power down
+[   41.717375] reboot: Power down

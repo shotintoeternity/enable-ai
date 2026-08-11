@@ -75,6 +75,8 @@ def test_os_image_builder_writes_boot_mount_and_health_files(tmp_path):
     fstab = (rootfs / "etc/fstab").read_text(encoding="utf-8")
     assert "LABEL=state /state ext4 rw,nofail,x-systemd.before=local-fs.target 0 2" in fstab
     assert "LABEL=library /library ext4 rw,nofail,x-systemd.before=local-fs.target 0 2" in fstab
+    # Nothing in the image names its own root slot, so the same bytes are correct in either one.
+    assert "root_a" not in fstab and "root_b" not in fstab
     health = rootfs / "usr/local/sbin/enable-ai-firstboot-health"
     assert health.stat().st_mode & 0o111
     enabled = rootfs / "etc/systemd/system/multi-user.target.wants/enable-ai-firstboot-health.service"
@@ -88,10 +90,12 @@ def test_a_failed_data_mount_reaches_the_health_check_instead_of_emergency_mode(
     build_os_image_artifact._write_os_files(rootfs, "2026.08.09")
 
     fstab = (rootfs / "etc/fstab").read_text(encoding="utf-8")
-    # The root slot stays required: a root that will not mount is the bootloader's problem.
-    assert "LABEL=root_a / ext4 ro,errors=remount-ro 0 1" in fstab
+    # The root slot is not in fstab at all -- a root that will not mount is the bootloader's
+    # problem, and naming it here would name a slot. It is mounted by the initramfs from the
+    # kernel command line, which carries the same options the fstab entry used to.
+    assert " / " not in fstab
     for line in fstab.splitlines():
-        if not line or line.split()[1] == "/":
+        if not line:
             continue
         options = line.split()[3]
         assert "nofail" in options, line
@@ -169,8 +173,24 @@ def test_grub_config_boots_either_slot():
     assert "menuentry 'Enable AI Hub OS root A' --id slot_a {" in config
     assert "menuentry 'Enable AI Hub OS root B' --id slot_b {" in config
     assert "search --no-floppy --label root_b --set=root" in config
-    assert "linux /vmlinuz root=LABEL=root_b ro quiet " in config
+    assert "linux /vmlinuz root=LABEL=root_b ro rootflags=errors=remount-ro quiet " in config
     assert 'set default="slot_$selected"' in config
+
+
+def test_every_kernel_entry_carries_the_root_mount_options_fstab_used_to():
+    # The `/` line left fstab so that one artifact is correct in either slot. The options it
+    # carried have to go somewhere, or a rebuild quietly downgrades a filesystem error from
+    # remount-read-only to whatever mkfs.ext4 defaulted to.
+    for architecture in ("arm64", "x86_64"):
+        entries = [
+            line.strip()
+            for line in _config(architecture).splitlines()
+            if line.strip().startswith("linux ")
+        ]
+
+        assert len(entries) == 4
+        for entry in entries:
+            assert " ro rootflags=errors=remount-ro " in entry, entry
 
 
 def test_grub_config_reads_its_environment_from_the_esp_not_the_memdisk():

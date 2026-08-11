@@ -5,8 +5,8 @@
     "python": "3.14.6",
     "system": "Darwin"
   },
-  "image": "enable-ai-hub-os-2026.08.10-arm64.img",
-  "image_sha256": "1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4",
+  "image": "enable-ai-hub-os-2026.08.11-arm64.img",
+  "image_sha256": "746a50a93c8c498e0a30840220e674b6ff66681d9c5b70387afe98567b6c1f26",
   "machine": "qemu-system-aarch64 -machine virt -cpu cortex-a72",
   "scenarios": [
     {
@@ -15,15 +15,21 @@
           "boot": "stage",
           "checks": [
             {
+              "command": "systemctl is-system-running --wait",
+              "exit_status": 0,
+              "output": "running",
+              "verdict": "exit-status"
+            },
+            {
               "command": "dd if=/dev/vda2 of=/dev/vda3 bs=4M",
               "exit_status": 0,
-              "output": "384+0 records in\n384+0 records out\n1610612736 bytes (1.6 GB, 1.5 GiB) copied, 16.0575 s, 100 MB/s",
+              "output": "384+0 records in\n384+0 records out\n1610612736 bytes (1.6 GB, 1.5 GiB) copied, 7.92097 s, 203 MB/s",
               "verdict": "transcript"
             },
             {
               "command": "e2fsck -fp /dev/vda3",
               "exit_status": 0,
-              "output": "root_a: 15759/98304 files (0.1% non-contiguous), 235348/393216 blocks",
+              "output": "root_a: 15759/98304 files (0.2% non-contiguous), 235348/393216 blocks",
               "verdict": "transcript"
             },
             {
@@ -57,22 +63,16 @@
               "verdict": "exit-status"
             },
             {
-              "command": "head -1 /run/candidate/etc/fstab",
+              "command": "cat /run/candidate/etc/fstab",
               "exit_status": 0,
-              "output": "LABEL=root_a / ext4 ro,errors=remount-ro 0 1",
+              "output": "LABEL=EAIBOOT /boot/efi vfat ro,nofail,x-systemd.before=local-fs.target 0 2\nLABEL=state /state ext4 rw,nofail,x-systemd.before=local-fs.target 0 2\nLABEL=library /library ext4 rw,nofail,x-systemd.before=local-fs.target 0 2",
               "verdict": "transcript"
             },
             {
-              "command": "sed -i 's|^LABEL=root_a / |LABEL=root_b / |' /run/candidate/etc/fstab",
-              "exit_status": 0,
-              "output": "",
-              "verdict": "exit-status"
-            },
-            {
-              "command": "grep -q '^LABEL=root_b / ' /run/candidate/etc/fstab",
-              "exit_status": 0,
-              "output": "",
-              "verdict": "exit-status"
+              "command": "grep -c root_ /run/candidate/etc/fstab",
+              "exit_status": 1,
+              "output": "0",
+              "verdict": "transcript"
             },
             {
               "command": "umount /run/candidate",
@@ -131,6 +131,12 @@
               "where": "e2label /dev/vda3"
             },
             {
+              "claim": "the copied root names no slot of its own, so it needed no correction",
+              "detail": "shown",
+              "passed": true,
+              "where": "grep -c root_ /run/candidate/etc/fstab"
+            },
+            {
               "claim": "the staging fixture arrived in the guest intact",
               "detail": "shown",
               "passed": true,
@@ -150,7 +156,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 62.0,
+          "elapsed_seconds": 46.7,
           "passed": true,
           "purpose": "copy slot A into slot B, correct its root label, and stage it as the candidate",
           "qemu_command": [
@@ -195,7 +201,7 @@
             {
               "command": "cat /proc/cmdline",
               "exit_status": 0,
-              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_b ro quiet console=tty1 console=ttyAMA0,115200",
+              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_b ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200",
               "verdict": "transcript"
             },
             {
@@ -243,7 +249,7 @@
             {
               "command": "cat /state/enable-ai/last-boot.json",
               "exit_status": 0,
-              "output": "{\n  \"booted_slot\": \"b\",\n  \"checked_at\": \"2026-08-11T06:30:14Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot b\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.10\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"b\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed, slot b is now active\",\n      \"slot\": \"b\",\n      \"status\": \"promoted\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"b\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"written to /boot/efi/grubenv\",\n      \"slot\": \"b\",\n      \"status\": \"written\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"b\",\n  \"final_state\": {\n    \"active\": \"b\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": true\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"promoted\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"promoted\",\n  \"write_failures\": []\n}",
+              "output": "{\n  \"booted_slot\": \"b\",\n  \"checked_at\": \"2026-08-11T08:59:53Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot b\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.11\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"b\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed, slot b is now active\",\n      \"slot\": \"b\",\n      \"status\": \"promoted\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"b\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"written to /boot/efi/grubenv\",\n      \"slot\": \"b\",\n      \"status\": \"written\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"b\",\n  \"final_state\": {\n    \"active\": \"b\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": true\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"promoted\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"promoted\",\n  \"write_failures\": []\n}",
               "verdict": "exit-status"
             },
             {
@@ -304,7 +310,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 36.1,
+          "elapsed_seconds": 34.7,
           "passed": true,
           "purpose": "the boot GRUB should give to the candidate, and the health check should promote",
           "qemu_command": [
@@ -349,7 +355,7 @@
             {
               "command": "cat /proc/cmdline",
               "exit_status": 0,
-              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_b ro quiet console=tty1 console=ttyAMA0,115200",
+              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_b ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200",
               "verdict": "transcript"
             },
             {
@@ -397,7 +403,7 @@
             {
               "command": "cat /state/enable-ai/last-boot.json",
               "exit_status": 0,
-              "output": "{\n  \"booted_slot\": \"b\",\n  \"checked_at\": \"2026-08-11T06:30:49Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot b\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.10\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"b\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed on the previous good slot b\",\n      \"slot\": \"b\",\n      \"status\": \"passed\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"b\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"/boot/efi/grubenv already says this\",\n      \"slot\": \"b\",\n      \"status\": \"unchanged\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"b\",\n  \"final_state\": {\n    \"active\": \"b\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": true\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"promoted\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"passed\",\n  \"write_failures\": []\n}",
+              "output": "{\n  \"booted_slot\": \"b\",\n  \"checked_at\": \"2026-08-11T09:00:27Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot b\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.11\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"b\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed on the previous good slot b\",\n      \"slot\": \"b\",\n      \"status\": \"passed\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"b\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"/boot/efi/grubenv already says this\",\n      \"slot\": \"b\",\n      \"status\": \"unchanged\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"b\",\n  \"final_state\": {\n    \"active\": \"b\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": true\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"promoted\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"passed\",\n  \"write_failures\": []\n}",
               "verdict": "exit-status"
             },
             {
@@ -440,7 +446,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 35.2,
+          "elapsed_seconds": 34.2,
           "passed": true,
           "purpose": "the boot after promotion, on the slot that is now active with no candidate",
           "qemu_command": [
@@ -491,15 +497,21 @@
           "boot": "stage",
           "checks": [
             {
+              "command": "systemctl is-system-running --wait",
+              "exit_status": 0,
+              "output": "running",
+              "verdict": "exit-status"
+            },
+            {
               "command": "dd if=/dev/vda2 of=/dev/vda3 bs=4M",
               "exit_status": 0,
-              "output": "384+0 records in\n384+0 records out\n1610612736 bytes (1.6 GB, 1.5 GiB) copied, 8.50416 s, 189 MB/s",
+              "output": "384+0 records in\n384+0 records out\n1610612736 bytes (1.6 GB, 1.5 GiB) copied, 10.0195 s, 161 MB/s",
               "verdict": "transcript"
             },
             {
               "command": "e2fsck -fp /dev/vda3",
               "exit_status": 0,
-              "output": "root_a: 15759/98304 files (0.1% non-contiguous), 235348/393216 blocks",
+              "output": "root_a: 15759/98304 files (0.2% non-contiguous), 235348/393216 blocks",
               "verdict": "transcript"
             },
             {
@@ -533,22 +545,16 @@
               "verdict": "exit-status"
             },
             {
-              "command": "head -1 /run/candidate/etc/fstab",
+              "command": "cat /run/candidate/etc/fstab",
               "exit_status": 0,
-              "output": "LABEL=root_a / ext4 ro,errors=remount-ro 0 1",
+              "output": "LABEL=EAIBOOT /boot/efi vfat ro,nofail,x-systemd.before=local-fs.target 0 2\nLABEL=state /state ext4 rw,nofail,x-systemd.before=local-fs.target 0 2\nLABEL=library /library ext4 rw,nofail,x-systemd.before=local-fs.target 0 2",
               "verdict": "transcript"
             },
             {
-              "command": "sed -i 's|^LABEL=root_a / |LABEL=root_b / |' /run/candidate/etc/fstab",
-              "exit_status": 0,
-              "output": "",
-              "verdict": "exit-status"
-            },
-            {
-              "command": "grep -q '^LABEL=root_b / ' /run/candidate/etc/fstab",
-              "exit_status": 0,
-              "output": "",
-              "verdict": "exit-status"
+              "command": "grep -c root_ /run/candidate/etc/fstab",
+              "exit_status": 1,
+              "output": "0",
+              "verdict": "transcript"
             },
             {
               "command": "rm -f /run/candidate/etc/enable-ai/os-version",
@@ -619,6 +625,12 @@
               "where": "e2label /dev/vda3"
             },
             {
+              "claim": "the copied root names no slot of its own, so it needed no correction",
+              "detail": "shown",
+              "passed": true,
+              "where": "grep -c root_ /run/candidate/etc/fstab"
+            },
+            {
               "claim": "the staging fixture arrived in the guest intact",
               "detail": "shown",
               "passed": true,
@@ -638,7 +650,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 46.9,
+          "elapsed_seconds": 54.1,
           "passed": true,
           "purpose": "stage a candidate whose root cannot answer the first health check",
           "qemu_command": [
@@ -703,7 +715,7 @@
           "console_faults": [
             "the first-boot health check failed"
           ],
-          "elapsed_seconds": 32.6,
+          "elapsed_seconds": 44.0,
           "passed": true,
           "purpose": "the candidate boot, which must fail its health check and reboot itself",
           "qemu_command": [
@@ -748,7 +760,7 @@
             {
               "command": "cat /proc/cmdline",
               "exit_status": 0,
-              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro quiet console=tty1 console=ttyAMA0,115200",
+              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200",
               "verdict": "transcript"
             },
             {
@@ -796,7 +808,7 @@
             {
               "command": "cat /state/enable-ai/last-boot.json",
               "exit_status": 0,
-              "output": "{\n  \"booted_slot\": \"a\",\n  \"checked_at\": \"2026-08-11T06:32:42Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot a\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.10\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed on the previous good slot a\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"a\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"/boot/efi/grubenv already says this\",\n      \"slot\": \"a\",\n      \"status\": \"unchanged\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"a\",\n  \"final_state\": {\n    \"active\": \"a\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": false\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"rolled-back\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"passed\",\n  \"write_failures\": []\n}",
+              "output": "{\n  \"booted_slot\": \"a\",\n  \"checked_at\": \"2026-08-11T09:02:42Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot a\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.11\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed on the previous good slot a\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"a\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"/boot/efi/grubenv already says this\",\n      \"slot\": \"a\",\n      \"status\": \"unchanged\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"a\",\n  \"final_state\": {\n    \"active\": \"a\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": false\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"rolled-back\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"passed\",\n  \"write_failures\": []\n}",
               "verdict": "exit-status"
             },
             {
@@ -845,7 +857,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 33.7,
+          "elapsed_seconds": 38.5,
           "passed": true,
           "purpose": "the boot after the rollback, which must come up on the previous good slot",
           "qemu_command": [
@@ -895,6 +907,12 @@
         {
           "boot": "stage",
           "checks": [
+            {
+              "command": "systemctl is-system-running --wait",
+              "exit_status": 0,
+              "output": "running",
+              "verdict": "exit-status"
+            },
             {
               "command": "sha256sum /run/stage-boot-candidate.py",
               "exit_status": 0,
@@ -959,7 +977,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 33.2,
+          "elapsed_seconds": 50.4,
           "passed": true,
           "purpose": "stage a candidate into the empty slot the build made, with no kernel in it",
           "qemu_command": [
@@ -1024,7 +1042,7 @@
           "console_faults": [
             "GRUB never loaded a kernel"
           ],
-          "elapsed_seconds": 6.7,
+          "elapsed_seconds": 7.1,
           "passed": true,
           "purpose": "the first attempt: GRUB must charge it, then find nothing to boot",
           "qemu_command": [
@@ -1083,7 +1101,7 @@
           "console_faults": [
             "GRUB never loaded a kernel"
           ],
-          "elapsed_seconds": 6.8,
+          "elapsed_seconds": 7.1,
           "passed": true,
           "purpose": "the second and last attempt, spent the same way",
           "qemu_command": [
@@ -1128,7 +1146,7 @@
             {
               "command": "cat /proc/cmdline",
               "exit_status": 0,
-              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro quiet console=tty1 console=ttyAMA0,115200",
+              "output": "BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro rootflags=errors=remount-ro quiet console=tty1 console=ttyAMA0,115200",
               "verdict": "transcript"
             },
             {
@@ -1176,7 +1194,7 @@
             {
               "command": "cat /state/enable-ai/last-boot.json",
               "exit_status": 0,
-              "output": "{\n  \"booted_slot\": \"a\",\n  \"checked_at\": \"2026-08-11T06:34:03Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot a\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.10\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"slot b used every boot attempt without a health mark, so the bootloader returned to slot a\",\n      \"fallback_slot\": \"a\",\n      \"slot\": \"b\",\n      \"status\": \"rolled-back\",\n      \"step\": \"exhaust-boot-attempts\"\n    },\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed on the previous good slot a\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"a\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"/boot/efi/grubenv already says this\",\n      \"slot\": \"a\",\n      \"status\": \"unchanged\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"a\",\n  \"final_state\": {\n    \"active\": \"a\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": false\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"rolled-back\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"passed\",\n  \"write_failures\": []\n}",
+              "output": "{\n  \"booted_slot\": \"a\",\n  \"checked_at\": \"2026-08-11T09:04:39Z\",\n  \"checks\": [\n    {\n      \"check\": \"selected-slot\",\n      \"detail\": \"booted the expected slot a\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"os-version-readable\",\n      \"detail\": \"os version 2026.08.11\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"root-read-only\",\n      \"detail\": \"the root slot is mounted read-only\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/boot/efi\",\n      \"detail\": \"/boot/efi is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/state\",\n      \"detail\": \"/state is mounted\",\n      \"passed\": true\n    },\n    {\n      \"check\": \"mounted:/library\",\n      \"detail\": \"/library is mounted\",\n      \"passed\": true\n    }\n  ],\n  \"events\": [\n    {\n      \"detail\": \"slot b used every boot attempt without a health mark, so the bootloader returned to slot a\",\n      \"fallback_slot\": \"a\",\n      \"slot\": \"b\",\n      \"status\": \"rolled-back\",\n      \"step\": \"exhaust-boot-attempts\"\n    },\n    {\n      \"detail\": \"every health check passed\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"run-health-checks\"\n    },\n    {\n      \"detail\": \"health check passed on the previous good slot a\",\n      \"slot\": \"a\",\n      \"status\": \"passed\",\n      \"step\": \"health-check\"\n    },\n    {\n      \"detail\": \"written to /state/enable-ai/slot-state.json\",\n      \"slot\": \"a\",\n      \"status\": \"written\",\n      \"step\": \"write-slot-state\"\n    },\n    {\n      \"detail\": \"/boot/efi/grubenv already says this\",\n      \"slot\": \"a\",\n      \"status\": \"unchanged\",\n      \"step\": \"write-environment-block\"\n    }\n  ],\n  \"expected_slot\": \"a\",\n  \"final_state\": {\n    \"active\": \"a\",\n    \"attempts_remaining\": {\n      \"a\": 0,\n      \"b\": 0\n    },\n    \"boot_candidate\": null,\n    \"good\": {\n      \"a\": true,\n      \"b\": false\n    },\n    \"last_update\": {\n      \"applied_at\": \"2026-08-11T00:00:00Z\",\n      \"bundle_id\": \"boot-test-fixture\",\n      \"status\": \"rolled-back\",\n      \"target_slot\": \"b\",\n      \"version\": \"boot-test-candidate\"\n    },\n    \"schema\": \"enable-ai/os-slot-state/1\"\n  },\n  \"healthy\": true,\n  \"schema\": \"enable-ai/os-firstboot-health/1\",\n  \"status\": \"passed\",\n  \"write_failures\": []\n}",
               "verdict": "exit-status"
             },
             {
@@ -1225,7 +1243,7 @@
             }
           ],
           "console_faults": [],
-          "elapsed_seconds": 34.6,
+          "elapsed_seconds": 52.2,
           "passed": true,
           "purpose": "the boot after the attempts run out, which the bootloader must give to slot A",
           "qemu_command": [

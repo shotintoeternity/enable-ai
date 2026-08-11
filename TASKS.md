@@ -28,11 +28,14 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       consistent; qemu `virt` with edk2 is neither a Raspberry Pi 5 nor an RK3588 board, and
       neither boots through that firmware path. Each board's console argument and boot chain is
       part of its own bring-up.
-- [ ] WP1: Make one root artifact deployable to either slot. The image's `/etc/fstab` names its
-      own root by label, so a `root.img` written into slot B tells systemd to mount `root_a` on
-      a hub that booted `root_b`. The staged-candidate boot test corrects the copy before it
-      stages it, which is what a per-slot build would do; the alternative is a root entry that
-      names no slot ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#a-root-artifact-is-not-deployable-to-the-other-slot)).
+- [ ] WP1: Close the window between the login prompt and the health check's verdict.
+      `enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`, which orders it
+      before the target is reached and not before the getty that target wants, so an operator can
+      log in and act while the slot state is still being decided. Two writers then race through
+      the same `/state/enable-ai/slot-state.json.new` temporary name and one loses its source.
+      Both halves need fixing: order the getty after the health check, and give `write_json` a
+      temporary name that is unique per process
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-login-prompt-can-beat-the-health-check)).
 - [ ] WP1: Install a candidate on the hub instead of staging one. The staged-candidate boot test
       writes the state an installed update leaves behind, using the hub's own projection, because
       `enable-ai-update --from-usb` does not exist yet. The `USB update` row of the verification
@@ -136,8 +139,17 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       `make os-image-boot-test ROOT_PASSWORD_FILE=/path`,
       [`measurements/wp1-os-image-arm64/build-record.json`](measurements/wp1-os-image-arm64/build-record.json),
       [`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/)).
+- [x] WP1: One root artifact, either slot. The image no longer names its own root slot in
+      `/etc/fstab`; the root filesystem's mount options travel on the kernel command line as
+      `rootflags=`, on all four kernel lines, and `/` comes from the mount table the initramfs
+      hands over. Proved by absence: the candidate boot test copies slot A into slot B, sets the
+      filesystem label and edits nothing, and the copy boots, mounts with `errors=remount-ro`
+      and is promoted
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#one-root-artifact-either-slot),
+      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py),
+      [`measurements/wp1-os-image-arm64/build-record.json`](measurements/wp1-os-image-arm64/build-record.json)).
 - [x] WP1: Boot-test the rows the fresh-flash boot did not reach. Three scenarios, ten boots,
-      44 claims, all passing: an update staged into slot B boots and is promoted; a candidate
+      46 claims, all passing: an update staged into slot B boots and is promoted; a candidate
       that fails its health check is marked bad and reboots the hub onto the previous good slot;
       and a candidate that never reaches a kernel spends both attempts, one per boot, until the
       bootloader clears it and returns to slot A with no userspace involved. The last of those
