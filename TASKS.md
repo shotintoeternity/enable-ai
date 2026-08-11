@@ -93,6 +93,13 @@ workstation; the first row below waits on nothing and constrains all of them.
       The reading view already keeps the line numbers the citation format is written against,
       so `?lines=L9-L13` marks the cited passage. The first clause waits on the answer path,
       because nothing yet produces a citation to follow.
+- [ ] WP5: Serve a long book as something a phone can open. The reading view renders a whole
+      title as one page, which is 214 kB for `Alice's Adventures in Wonderland` and **4.2 MB
+      for `War and Peace`** — measured off the running interface. The hub sends it in 50 ms
+      over loopback; an old Android phone parsing four megabytes of HTML is the part nobody has
+      watched. Done when a long title is paginated or streamed by chapter, a citation still
+      opens at its cited lines across whatever boundary that introduces, and the served size of
+      the largest title in the starter pack is recorded on a real phone.
 - [ ] WP5: Let a reader choose Quick, Think or Deep Think, and say what the hub decided.
       [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md) settles the contract and says outright
       that its five feedback strings are not the final UI copy — accepted as requested, accepted
@@ -124,14 +131,13 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       to observe, and the health check's step 4 list stays prose. Done when a booted hub answers
       a `/v1/chat/completions` request over the local network, the boot test proves it from the
       console, and the health check fails a slot whose model service does not start.
-- [ ] WP3: Build one real Project Gutenberg content pack, replacing the two-file demo pack in
-      `examples/content-packs/demo-public-domain`. Done when a script selects and fetches a
-      titled set, records per-title provenance and licence in the manifest that
-      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) requires, builds the index, and the pack's
-      byte size, build time and index size are recorded as measurements. One question has to be
-      answered on the way: [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) cites line spans in plain
-      text, and Gutenberg ships EPUB and HTML, so either the pack normalises to text at build
-      time or the citation format grows a second kind. Decide it and record why.
+- [ ] WP1/WP3: Serve a real pack from a hub-sized disk. The starter pack measures 47.7 MB for
+      twelve books, of which 40.4 MB is index — 5.6 times the 7.3 MB of text it indexes,
+      because [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md)'s index stores a JSON term-count map per
+      chunk. Twelve books is a rounding error against Gutenberg's seventy-five thousand, so at
+      this ratio it is the index rather than the library that fills a disk. Done when the
+      index format is changed or the ratio is justified against a measured target pack size,
+      and the answer feeds the `/library` sizing row below rather than being decided twice.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
@@ -213,6 +219,24 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [x] WP3: Add no-source-found response path that refuses model generation.
 - [x] WP3: Default text-to-speech decision: select a reviewed Piper voice and record a
       repeatable local benchmark.
+- [x] WP3: One real Project Gutenberg content pack. Twelve titles selected with a recorded
+      reason each, fetched, boilerplate stripped, provenance and licence recorded per title,
+      index built, and size and build time measured
+      ([`content-packs/gutenberg-starter.json`](content-packs/gutenberg-starter.json),
+      [`scripts/build_gutenberg_content_pack.py`](scripts/build_gutenberg_content_pack.py),
+      `make gutenberg-pack`,
+      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#project-gutenberg-packs),
+      [`measurements/wp3-gutenberg-pack/`](measurements/wp3-gutenberg-pack/)). The format
+      question is answered: Gutenberg publishes plain text for essentially every title, so the
+      pack normalises to text and the citation format does not grow a second kind. The demo
+      pack stays in `examples/` as the fixture the tests use; it is no longer what a hub would
+      carry.
+- [x] WP3: Make search usable on a real pack. `search()` recomputed each term's index-wide
+      weight once per chunk rather than once per query, which cost nothing on the two-file
+      fixture and 67 seconds per query on the first real pack. Hoisting it out of the loop
+      leaves the scores identical and returns in 15 ms; a test asserts the call count so it
+      cannot come back
+      ([`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#the-first-real-content-pack)).
 
 - [x] WP5: First concrete client device class install notes for Android/Termux
       ([`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md)).

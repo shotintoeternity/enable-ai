@@ -383,3 +383,12 @@ footer {
 footer p {
   margin: 0 0 0.4rem;
 }
+
+/* The author belongs to the work, so it is set in the reading face beside the title rather
+   than filed with the provenance record below it. */
+.byline {
+  margin: -0.25rem 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  color: var(--ink-soft);
+}

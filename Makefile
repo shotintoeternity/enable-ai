@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -23,6 +23,7 @@ help:
 	@echo "make mesh-hardware-capture-plan SCENARIO=lora-text|data-sync - print WP4 field capture commands"
 	@echo "make mesh-hardware-capture-validate PLAN=/path/plan.json - validate WP4 field evidence"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
+	@echo "make gutenberg-pack [OUTPUT=/path] [CACHE=/path] - build the WP3 Project Gutenberg content pack"
 	@echo "make web-ui-serve [PORT=8080] [LIBRARY=/path] - serve the WP5 reader interface on this machine"
 	@echo "make web-ui-render [PAGE=/library] - print one interface page without opening a socket"
 	@echo "make web-external-origin-check - fail if anything the hub serves reaches for the internet"
@@ -170,6 +171,19 @@ client-shell-demo: venv
 		--spool .demo/client-shell
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_client.cli show \
 		--spool .demo/client-shell req-001
+
+# The first real content pack. CACHE keeps the fetched text so a rebuild asks Gutenberg for
+# nothing; the pack itself is build output and is not committed.
+PACK_DEFINITION ?= content-packs/gutenberg-starter.json
+OUTPUT          ?= dist/content-packs/gutenberg-starter
+CACHE           ?= .build/gutenberg-cache
+
+gutenberg-pack: venv
+	$(BIN)/python scripts/build_gutenberg_content_pack.py \
+		--definition $(PACK_DEFINITION) \
+		--output-dir $(OUTPUT) \
+		--cache-dir $(CACHE) \
+		--record $(OUTPUT)-build-record.json
 
 # The reader-facing interface, served the way a hub serves it. LISTEN defaults to every
 # interface on this machine so the page can be opened from a phone on the same network,

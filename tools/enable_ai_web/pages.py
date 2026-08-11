@@ -173,7 +173,11 @@ def library_page(hub, packs):
             licence = title.get("licence") or {}
             meta = " &middot; ".join(
                 _text(part)
-                for part in (title.get("kind"), licence.get("name") or licence.get("expression"))
+                for part in (
+                    title.get("author"),
+                    title.get("kind"),
+                    licence.get("name") or licence.get("expression"),
+                )
                 if part
             )
             titles.append(
@@ -375,9 +379,16 @@ def title_page(hub, pack, title, blocks, cited=None):
         ],
     )
 
+    byline = (
+        '<p class="byline">{0}</p>'.format(_text(title.get("author")))
+        if title.get("author")
+        else ""
+    )
+
     body = _sitehead(hub) + """  <main id="main">
     <div class="wrap">
       <h1>{label}</h1>
+      {byline}
       <p class="packmeta">{origin}</p>
     </div>
     <div class="wrap">
@@ -391,6 +402,7 @@ def title_page(hub, pack, title, blocks, cited=None):
   </main>
 """.format(
         label=_text(label),
+        byline=byline,
         origin=origin,
         document_html=document_html,
         provenance=provenance,

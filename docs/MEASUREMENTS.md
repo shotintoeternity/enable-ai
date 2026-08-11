@@ -307,6 +307,64 @@ selector decision, probe result, machine state and timings. `scripts/measure_end
 remains as the by-hand transcript tool used for the rows already in this file; new WP2 rows
 should use the JSONL harness so every row is self-contained.
 
+## The first real content pack
+
+Measured on the same development Mac (Apple M4, 24 GB, macOS 26.2) on 11 August 2026, building
+`content-packs/gutenberg-starter.json` with
+[`scripts/build_gutenberg_content_pack.py`](../scripts/build_gutenberg_content_pack.py). The
+build record and the pack's manifest are in
+[`measurements/wp3-gutenberg-pack/`](../measurements/wp3-gutenberg-pack/). The pack itself is
+build output and is not committed, for the reason `.gitignore` already gives about content
+archives.
+
+| | |
+|---|---:|
+| Titles | 12 |
+| Text, after stripping Gutenberg's boilerplate | 7.28 MB |
+| Manifest | 21.6 kB |
+| Index | 40.4 MB |
+| Index chunks | 16,837 |
+| Whole pack on disk | 47.7 MB |
+| Normalise 12 titles, from cache | 0.2 s |
+| Index build | 1.5 s |
+| First build, downloading 12 titles at one request per 2 s | 30.5 s |
+
+The committed build record is a **rebuild from cache**, and says so: `network_fetches: 0`,
+`cache_hits: 12`. Its 0.2 s is normalisation only. The 30.5 s row is the first build, which
+downloaded all twelve and is dominated by the deliberate two-second spacing between requests
+rather than by anything this project does. Both numbers are in the table because a build
+record that did not say which kind of build it was would make its own fetch time meaningless.
+
+Two numbers here are findings rather than statistics.
+
+**The index is 5.6 times the size of the text it indexes.** 7.3 MB of books produce a 40.4 MB
+index, because [`RETRIEVAL.md`](RETRIEVAL.md)'s index stores a term-count map per chunk as
+JSON. Twelve books is a rounding error against the roughly 75,000 books Gutenberg has and the
+tens of gigabytes a Wikipedia ZIM occupies, and at this ratio the index is the thing that
+fills a disk rather than the library. It is measured here so the `/library` sizing row in
+[`TASKS.md`](../TASKS.md) is argued against a number instead of an intuition.
+
+**Search was 67 seconds per query, and is now 0.015.** The first query against a real pack
+took 67 s. `search()` was calling `_idf()` — which walks every chunk — once per term *per
+chunk*, so the cost grew with the square of the chunk count. On the two-file demo fixture that
+was a few hundred operations and invisible; on 16,837 chunks it was about 1.1 billion. Hoisting
+the term weights out of the loop leaves the scores identical:
+
+| Query | Before | After |
+|---|---:|---:|
+| liberty of thought and discussion | 67.2 s | 0.0156 s |
+| whale ship harpoon captain | — | 0.0153 s |
+| orphan girl arrives at the farm | — | 0.0160 s |
+| fox and the grapes fable | — | 0.0131 s |
+
+Median of five runs each, index already loaded; loading the 40.4 MB index costs a further
+0.2 s and a service does it once. Timings are in
+[`measurements/wp3-gutenberg-pack/search-timings.json`](../measurements/wp3-gutenberg-pack/search-timings.json).
+
+The general point is the one this file keeps making: the fixture was not small enough to be
+wrong, it was small enough to hide being wrong. Nothing about the code changed when the real
+content arrived — only the size of what it ran against.
+
 ## Still owed
 
 Target-hardware rows. The AWS VM row validates the harness and gives a clean x86 CPU control,

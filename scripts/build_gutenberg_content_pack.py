@@ -1,0 +1,474 @@
+"""Build a real content pack from Project Gutenberg.
+
+The pack this produces is the first thing a hub could carry that a reader would recognise as
+a library. The decisions it encodes -- why the pack normalises to text, why the boilerplate
+is stripped and what that does to the licence, and what the pack deliberately does not carry
+-- are in [`docs/CONTENT_PACKS.md`](../docs/CONTENT_PACKS.md#project-gutenberg-packs).
+
+Three things here are guards rather than features, because each of them is a way a pack can be
+wrong while looking right:
+
+- A download that stops early is rejected. The first fetch written against this API returned a
+  truncated file with no error at the HTTP level, and a pack whose third chapter is missing is
+  worse than a pack that failed to build.
+- A title that does not match what the definition says it is, is rejected. Gutenberg ids are
+  small integers, and a transposed digit is a different book.
+- A body that still mentions Project Gutenberg after stripping is rejected, because the
+  licence classification in the manifest is only true of a text with the boilerplate gone.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+
+from enable_ai_content.index import build_index, write_json  # noqa: E402
+
+DEFINITION_SCHEMA = "enable-ai/content-pack-definition/1"
+MANIFEST_SCHEMA = "enable-ai/content-pack-manifest/1"
+
+# The plain-text form Gutenberg publishes for nearly every title. `/ebooks/<id>.txt.utf-8`
+# redirects here; this is the address the redirect lands on, so it is the one recorded as
+# `upstream.source_url`.
+TEXT_URL = "https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt"
+HOMEPAGE_URL = "https://www.gutenberg.org/ebooks/{id}"
+LICENCE_URL = "https://www.gutenberg.org/policy/license.html"
+
+USER_AGENT = "enable-ai-content-pack-builder/0.1 (offline library project)"
+REQUEST_SPACING_SECONDS = 2.0
+RETRIES = 3
+
+START_MARKER = re.compile(
+    r"^\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*?\*\*\*\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+END_MARKER = re.compile(
+    r"^\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*?\*\*\*\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+PUBLIC_DOMAIN_HEADER = "anyone anywhere in the United States"
+GUTENBERG_MENTION = re.compile(r"project\s+gutenberg", re.IGNORECASE)
+
+# Chapter headings as Gutenberg's plain text writes them. Retrieval sections on headings, so
+# without this a novel is one section and every citation in it carries the same label.
+CHAPTER_HEADING = re.compile(
+    r"^\s{0,8}("
+    # "CHAPTER XIV", "BOOK ONE", "Letter 4", with or without a title after it
+    r"(?:CHAPTER|Chapter|CHAPTER|LETTER|Letter|BOOK|Book|PART|Part|ACT|Act)\s+"
+    r"(?:[IVXLCDM]+|[0-9]+|[A-Z][a-z]+)\b.*"
+    # "IV." alone, or "IV.   The Boscombe Valley Mystery"
+    r"|[IVXLCDM]{1,7}\.(?:\s+\S.*)?"
+    r"|[0-9]{1,3}\.(?:\s+\S.*)?"
+    # "STORY OF THE DOOR" -- a short all-capitals line, which is how several of these
+    # editions name a chapter that has no number
+    r"|[A-Z][A-Z0-9 .,'’’-]{3,58}"
+    r")\s*$"
+)
+
+LANGUAGE_CODES = {"english": "en", "french": "fr", "german": "de", "spanish": "es"}
+
+
+class PackBuildError(Exception):
+    """The pack cannot be built as specified, and building it anyway would be a lie."""
+
+
+def _normalise_title(value):
+    """Compare titles without arguing about typography.
+
+    Gutenberg writes curly apostrophes; a definition file typed by a person writes straight
+    ones. Neither is wrong and the difference must not fail a build.
+    """
+    folded = unicodedata.normalize("NFKD", value or "")
+    folded = folded.replace("’", "'").replace("‘", "'")
+    folded = folded.replace("“", '"').replace("”", '"')
+    folded = re.sub(r"[\s]+", " ", folded)
+    return folded.strip().lower()
+
+
+def fetch_text(url, opener=None, retries=RETRIES, sleep=time.sleep):
+    """Fetch one title, and refuse a body that arrived incomplete.
+
+    `Content-Length` is checked when the server sends one. A short read raises rather than
+    returning what arrived, because the caller has no way to tell a short book from a
+    truncated one.
+    """
+    opener = opener or urllib.request.urlopen
+    last_error = None
+    for attempt in range(1, retries + 1):
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with opener(request, timeout=120) as response:
+                declared = response.headers.get("Content-Length")
+                body = response.read()
+            if declared is not None and len(body) != int(declared):
+                raise PackBuildError(
+                    "{0}: server declared {1} bytes and sent {2}".format(
+                        url, int(declared), len(body)
+                    )
+                )
+            return body.decode("utf-8-sig")
+        except (urllib.error.URLError, PackBuildError, OSError) as exc:
+            last_error = exc
+            if attempt < retries:
+                sleep(attempt * REQUEST_SPACING_SECONDS)
+    raise PackBuildError("{0}: gave up after {1} attempts: {2}".format(url, retries, last_error))
+
+
+def cached_fetch(cache_dir, fetch=fetch_text, stats=None):
+    """Fetch through a local cache of the exact bytes Gutenberg served.
+
+    Rebuilding a pack is a normal thing to do -- changing the title list, changing how the
+    text is normalised -- and none of those are reasons to ask someone else's server for the
+    same twelve books again. With a cache dir the second build does no network at all.
+
+    `stats` counts which kind of build this was. A record that does not say whether its
+    timings include the downloads is a record whose fetch time means nothing.
+    """
+    stats = {"network": 0, "cache": 0} if stats is None else stats
+
+    if cache_dir is None:
+        def fetch_over_network(url):
+            stats["network"] += 1
+            return fetch(url)
+
+        return fetch_over_network
+
+    cache = Path(cache_dir)
+    cache.mkdir(parents=True, exist_ok=True)
+
+    def fetch_or_read(url):
+        name = url.rsplit("/", 1)[-1]
+        path = cache / name
+        if path.is_file():
+            stats["cache"] += 1
+            return path.read_text(encoding="utf-8")
+        stats["network"] += 1
+        text = fetch(url)
+        path.write_text(text, encoding="utf-8")
+        return text
+
+    return fetch_or_read
+
+
+def header_fields(text):
+    fields = {}
+    for name in ("Title", "Author", "Language", "Release date", "Most recently updated"):
+        match = re.search(r"^%s: (.+)$" % re.escape(name), text, re.MULTILINE)
+        if match:
+            fields[name] = match.group(1).strip()
+    return fields
+
+
+def strip_boilerplate(text):
+    """Return the work itself, without Project Gutenberg's wrapper.
+
+    Both markers must be present. Their absence usually means a truncated download rather
+    than an unusual edition, which is exactly the case worth failing on.
+    """
+    start = START_MARKER.search(text)
+    if start is None:
+        raise PackBuildError("no Project Gutenberg start marker; the download is incomplete")
+    end = END_MARKER.search(text, start.end())
+    if end is None:
+        raise PackBuildError("no Project Gutenberg end marker; the download is incomplete")
+
+    header = text[: start.start()]
+    if PUBLIC_DOMAIN_HEADER not in header:
+        raise PackBuildError(
+            "header does not carry Gutenberg's public-domain statement; this title may be "
+            "copyrighted and used with permission, which is a different licence"
+        )
+
+    body = text[start.end() : end.start()]
+    remaining = [
+        line.strip()
+        for line in body.splitlines()
+        if GUTENBERG_MENTION.search(line)
+    ]
+    if remaining:
+        raise PackBuildError(
+            "the work still mentions Project Gutenberg after stripping, so the manifest's "
+            "licence record would not be true of it: {0}".format(remaining[:3])
+        )
+    return body, header
+
+
+def normalise_to_markdown(body, title, author):
+    """Turn Gutenberg's plain text into the markdown the index already understands.
+
+    Retrieval splits on headings and cites a line span. Left as plain text a novel is one
+    section, so every citation in a 200,000-word book carries the same section label and a
+    reader following one has no idea where they landed. Marking the chapter headings the
+    book already has costs nothing and makes the citation say `Moby Dick - CHAPTER 36`.
+    """
+    # The author is recorded in the manifest and shown beside the title by the reader view.
+    # It is deliberately not written into the artifact: the retrieval path indexes headings
+    # and plain lines, not inline markdown, so a `_name_` here would be read out literally.
+    lines = ["# {0}".format(title), ""]
+
+    source = [raw.rstrip() for raw in body.splitlines()]
+    candidates = [bool(line.strip()) and bool(CHAPTER_HEADING.match(line)) for line in source]
+
+    # A table of contents is a run of things that look exactly like chapter headings, and
+    # marking those turns the front matter of every book into a few dozen empty sections. The
+    # signal that separates the two is what comes next: a real chapter heading is followed by
+    # the chapter, and a contents entry is followed by the next contents entry.
+    def followed_by_prose(position):
+        for ahead in range(position + 1, len(source)):
+            if not source[ahead].strip():
+                continue
+            return not candidates[ahead]
+        return False
+
+    chapters = 0
+    contents_entries = 0
+    for position, line in enumerate(source):
+        if not candidates[position]:
+            lines.append(line)
+        elif followed_by_prose(position):
+            chapters += 1
+            lines.append("## {0}".format(line.strip()))
+        else:
+            # A contents entry. Marking it as a list item rather than leaving it bare is what
+            # keeps a book's table of contents readable: the reader view joins consecutive
+            # plain lines into a paragraph, which turned thirty-eight chapter names into one
+            # unbroken sentence. Nothing is removed -- the entry is still there, as a list.
+            contents_entries += 1
+            lines.append("- {0}".format(line.strip()))
+
+    # Collapse the runs of blank lines Gutenberg uses for page breaks, which otherwise
+    # become empty chunks and pad every line span.
+    collapsed = []
+    blanks = 0
+    for line in lines:
+        if line.strip():
+            blanks = 0
+            collapsed.append(line)
+        else:
+            blanks += 1
+            if blanks <= 1:
+                collapsed.append("")
+    while collapsed and not collapsed[-1].strip():
+        collapsed.pop()
+
+    return "\n".join(collapsed) + "\n", chapters, contents_entries
+
+
+def sha256_bytes(data):
+    digest = hashlib.sha256()
+    digest.update(data)
+    return digest.hexdigest()
+
+
+def language_code(name):
+    return LANGUAGE_CODES.get((name or "").strip().lower(), "en")
+
+
+def build_title(entry, text, retrieved_at):
+    fields = header_fields(text)
+    found = fields.get("Title", "")
+    expected = entry.get("expect_title", "")
+    if _normalise_title(found) != _normalise_title(expected):
+        raise PackBuildError(
+            "Gutenberg id {0} is {1!r}, and the definition says {2!r}".format(
+                entry["gutenberg_id"], found, expected
+            )
+        )
+
+    body, _header = strip_boilerplate(text)
+    author = fields.get("Author")
+    markdown, chapters, contents_entries = normalise_to_markdown(body, found, author)
+    encoded = markdown.encode("utf-8")
+    artifact_path = "content/{0}.md".format(entry["id"])
+
+    content = {
+        "id": entry["id"],
+        "title": found,
+        "kind": "ebook",
+        "languages": [language_code(fields.get("Language"))],
+        "topics": sorted(entry.get("topics") or []),
+        "upstream": {
+            "name": "Project Gutenberg",
+            "homepage": HOMEPAGE_URL.format(id=entry["gutenberg_id"]),
+            "source_url": TEXT_URL.format(id=entry["gutenberg_id"]),
+            "version": fields.get("Most recently updated") or fields.get("Release date") or "",
+            "retrieved_at": retrieved_at,
+        },
+        "licence": {
+            "expression": "Public-Domain",
+            "name": "Public domain in the United States",
+            "url": LICENCE_URL,
+            "checked_at": retrieved_at,
+            "redistributable": True,
+            "field_of_use_restriction": False,
+            "requires_account_or_clickthrough": False,
+            "default_image_allowed": True,
+            "notes": (
+                "Gutenberg's header states the work is free to use in the United States "
+                "with almost no restriction. The Project Gutenberg License applies to the "
+                "trademark and to copies that keep the boilerplate, and its non-commercial "
+                "terms would be a field-of-use restriction under docs/LICENSING.md. This "
+                "artifact carries no boilerplate and no reference to Project Gutenberg, so "
+                "what is shipped is the underlying public-domain work. Public-domain status "
+                "outside the United States varies with the author's death date and is not "
+                "asserted here."
+            ),
+        },
+        "artifacts": [
+            {
+                "path": artifact_path,
+                "media_type": "text/markdown",
+                "size_bytes": len(encoded),
+                "sha256": sha256_bytes(encoded),
+            }
+        ],
+    }
+    if author:
+        content["author"] = author
+
+    return content, encoded, {
+        "id": entry["id"],
+        "gutenberg_id": entry["gutenberg_id"],
+        "title": found,
+        "author": author or "",
+        "downloaded_bytes": len(text.encode("utf-8")),
+        "artifact_bytes": len(encoded),
+        "chapter_headings": chapters,
+        "contents_entries": contents_entries,
+        "why": entry.get("why", ""),
+    }
+
+
+def build_pack(
+    definition_path,
+    output_dir,
+    retrieved_at=None,
+    fetch=fetch_text,
+    sleep=time.sleep,
+    cache_dir=None,
+):
+    definition = json.loads(Path(definition_path).read_text(encoding="utf-8"))
+    if definition.get("schema") != DEFINITION_SCHEMA:
+        raise PackBuildError("not a content-pack definition: {0}".format(definition_path))
+
+    retrieved_at = retrieved_at or date.today().isoformat()
+    output = Path(output_dir)
+    (output / "content").mkdir(parents=True, exist_ok=True)
+
+    fetch_stats = {"network": 0, "cache": 0}
+    fetch = cached_fetch(cache_dir, fetch, stats=fetch_stats)
+    started = time.time()
+    contents = []
+    records = []
+    for position, entry in enumerate(definition["titles"]):
+        url = TEXT_URL.format(id=entry["gutenberg_id"])
+        cached = cache_dir and (Path(cache_dir) / url.rsplit("/", 1)[-1]).is_file()
+        if position and not cached:
+            sleep(REQUEST_SPACING_SECONDS)
+        text = fetch(url)
+        try:
+            content, encoded, record = build_title(entry, text, retrieved_at)
+        except PackBuildError as exc:
+            raise PackBuildError("{0}: {1}".format(entry["id"], exc))
+        (output / content["artifacts"][0]["path"]).write_bytes(encoded)
+        contents.append(content)
+        records.append(record)
+
+    pack = dict(definition["pack"])
+    pack["created_at"] = retrieved_at
+    manifest = {"schema": MANIFEST_SCHEMA, "pack": pack, "contents": contents}
+    write_json(manifest, output / "manifest.json")
+    fetched_seconds = time.time() - started
+
+    index_started = time.time()
+    index = build_index(output, built_at=retrieved_at + "T00:00:00+00:00")
+    write_json(index, output / "index.json")
+    index_seconds = time.time() - index_started
+
+    artifact_bytes = sum(record["artifact_bytes"] for record in records)
+    return {
+        "schema": "enable-ai/content-pack-build-record/1",
+        "pack_id": pack["id"],
+        "pack_version": pack["version"],
+        "built_at": retrieved_at,
+        "definition": Path(definition_path).name,
+        "titles": records,
+        "measurements": {
+            "titles": len(records),
+            "content_bytes": artifact_bytes,
+            "manifest_bytes": (output / "manifest.json").stat().st_size,
+            "index_bytes": (output / "index.json").stat().st_size,
+            "index_chunks": len(index["chunks"]),
+            "pack_bytes": artifact_bytes
+            + (output / "manifest.json").stat().st_size
+            + (output / "index.json").stat().st_size,
+            "network_fetches": fetch_stats["network"],
+            "cache_hits": fetch_stats["cache"],
+            "fetch_and_normalise_seconds": round(fetched_seconds, 1),
+            "index_seconds": round(index_seconds, 1),
+        },
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="build-gutenberg-content-pack",
+        description="Fetch a titled set from Project Gutenberg and build a content pack.",
+    )
+    parser.add_argument(
+        "--definition",
+        default="content-packs/gutenberg-starter.json",
+        help="pack definition naming the titles to fetch",
+    )
+    parser.add_argument(
+        "--output-dir", required=True, help="where to write the pack; content is not committed"
+    )
+    parser.add_argument("--retrieved-at", help="override the fetch date, for a repeatable build")
+    parser.add_argument(
+        "--cache-dir",
+        help="keep the fetched text here, so a rebuild needs no network",
+    )
+    parser.add_argument("--record", help="where to write the build record JSON")
+    args = parser.parse_args(argv)
+
+    try:
+        record = build_pack(
+            args.definition,
+            args.output_dir,
+            retrieved_at=args.retrieved_at,
+            cache_dir=args.cache_dir,
+        )
+    except (PackBuildError, OSError, ValueError) as exc:
+        print("pack build failed: {0}".format(exc), file=sys.stderr)
+        return 1
+
+    if args.record:
+        write_json(record, Path(args.record))
+
+    measurements = record["measurements"]
+    print(
+        "built {0} {1}: {2} titles, {3:.1f} MiB of text, {4:.1f} MiB index over {5} chunks".format(
+            record["pack_id"],
+            record["pack_version"],
+            measurements["titles"],
+            measurements["content_bytes"] / 1048576.0,
+            measurements["index_bytes"] / 1048576.0,
+            measurements["index_chunks"],
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

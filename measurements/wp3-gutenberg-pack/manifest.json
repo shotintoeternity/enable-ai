@@ -1,0 +1,488 @@
+{
+  "contents": [
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/three-hundred-aesops-fables.md",
+          "sha256": "4bd3f7a13cac14975777bf64694cae247b6330ae1a9f656789caf750cecf252e",
+          "size_bytes": 244808
+        }
+      ],
+      "author": "Aesop",
+      "id": "three-hundred-aesops-fables",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "Three hundred Aesop\u2019s fables",
+      "topics": [
+        "folk-tales",
+        "literacy",
+        "short-readings"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/21",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/21/pg21.txt",
+        "version": "June 25, 2008 [eBook #21]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/alices-adventures-in-wonderland.md",
+          "sha256": "a3c6ada4bdd8610dfac198276e932c2c0201d2dc2171b9679b98f3cbca3afcdf",
+          "size_bytes": 151120
+        }
+      ],
+      "author": "Lewis Carroll",
+      "id": "alices-adventures-in-wonderland",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "Alice's Adventures in Wonderland",
+      "topics": [
+        "children",
+        "fiction",
+        "literacy"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/11",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/11/pg11.txt",
+        "version": "June 27, 2008 [eBook #11]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/peter-pan.md",
+          "sha256": "64ce9cba6c367b7b90d398e363e30d5bc50a66429db64d826b456e1947968e08",
+          "size_bytes": 262788
+        }
+      ],
+      "author": "J. M. Barrie",
+      "id": "peter-pan",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "Peter Pan",
+      "topics": [
+        "children",
+        "fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/16",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/16/pg16.txt",
+        "version": "June 25, 2008 [eBook #16]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/the-adventures-of-tom-sawyer.md",
+          "sha256": "2800cdbfbd8331a0608f0f877cec49c364caeb533512a579e9bce106fa8d9ee4",
+          "size_bytes": 405726
+        }
+      ],
+      "author": "Mark Twain",
+      "id": "the-adventures-of-tom-sawyer",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "The Adventures of Tom Sawyer, Complete",
+      "topics": [
+        "children",
+        "fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/74",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/74/pg74.txt",
+        "version": "July 1, 2004 [eBook #74]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/anne-of-green-gables.md",
+          "sha256": "2a461c27134cb1dc6a3419cd17c888a4289bfb32143cae2468dadef67dc92886",
+          "size_bytes": 575990
+        }
+      ],
+      "author": "L. M. Montgomery",
+      "id": "anne-of-green-gables",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "Anne of Green Gables",
+      "topics": [
+        "children",
+        "fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/45",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/45/pg45.txt",
+        "version": "June 27, 2008 [eBook #45]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/the-adventures-of-sherlock-holmes.md",
+          "sha256": "18fcc4ae80aa20a20e2527598376897467feb9d80e5e81ea64ddc87f30f4b2e2",
+          "size_bytes": 575801
+        }
+      ],
+      "author": "Arthur Conan Doyle",
+      "id": "the-adventures-of-sherlock-holmes",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "The Adventures of Sherlock Holmes",
+      "topics": [
+        "fiction",
+        "short-stories"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/1661",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/1661/pg1661.txt",
+        "version": "March 1, 1999 [eBook #1661]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/the-time-machine.md",
+          "sha256": "ba5343fa74561455e7dc0e6a467156eeca1912a8dda69174f582e7578745794e",
+          "size_bytes": 181461
+        }
+      ],
+      "author": "H. G. Wells",
+      "id": "the-time-machine",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "The Time Machine",
+      "topics": [
+        "fiction",
+        "science-fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/35",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/35/pg35.txt",
+        "version": "October 2, 2004 [eBook #35]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/the-strange-case-of-dr-jekyll-and-mr-hyde.md",
+          "sha256": "3a19cd82a8b78dfe4ec01a337b8f66f468a0c33cdebd897e1ac3d603144174ef",
+          "size_bytes": 141135
+        }
+      ],
+      "author": "Robert Louis Stevenson",
+      "id": "the-strange-case-of-dr-jekyll-and-mr-hyde",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "The strange case of Dr. Jekyll and Mr. Hyde",
+      "topics": [
+        "fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/43",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/43/pg43.txt",
+        "version": "June 27, 2008 [eBook #43]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/frankenstein.md",
+          "sha256": "c133a1fc4c878fb4c714fa28bf63a9fbaa4b3ef0d55807cc389871e2f54cfa5c",
+          "size_bytes": 421558
+        }
+      ],
+      "author": "Mary Wollstonecraft Shelley",
+      "id": "frankenstein",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "Frankenstein; or, the modern prometheus",
+      "topics": [
+        "fiction",
+        "science-fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/84",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/84/pg84.txt",
+        "version": "October 1, 1993 [eBook #84]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/pride-and-prejudice.md",
+          "sha256": "85e7eabf1929fbc53d0cc80148d66b70662f5f6462f5e0fd03e5bbc6e5e66296",
+          "size_bytes": 737702
+        }
+      ],
+      "author": "Jane Austen",
+      "id": "pride-and-prejudice",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "Pride and Prejudice",
+      "topics": [
+        "classics",
+        "fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/1342",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+        "version": "June 1, 1998 [eBook #1342]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/on-liberty.md",
+          "sha256": "cd5d5ebc11be3dec85d80dc19a256a8dcb99c6bed65f97e3230d38807329ed9f",
+          "size_bytes": 306615
+        }
+      ],
+      "author": "John Stuart Mill",
+      "id": "on-liberty",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "On Liberty",
+      "topics": [
+        "non-fiction",
+        "philosophy"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/34901",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/34901/pg34901.txt",
+        "version": "January 10, 2011 [eBook #34901]"
+      }
+    },
+    {
+      "artifacts": [
+        {
+          "media_type": "text/markdown",
+          "path": "content/war-and-peace.md",
+          "sha256": "5574b2fe49797c770beaf440f1313b595fa9dfcc86f09b9941450d3f6d82b4bb",
+          "size_bytes": 3272869
+        }
+      ],
+      "author": "graf Leo Tolstoy",
+      "id": "war-and-peace",
+      "kind": "ebook",
+      "languages": [
+        "en"
+      ],
+      "licence": {
+        "checked_at": "2026-08-11",
+        "default_image_allowed": true,
+        "expression": "Public-Domain",
+        "field_of_use_restriction": false,
+        "name": "Public domain in the United States",
+        "notes": "Gutenberg's header states the work is free to use in the United States with almost no restriction. The Project Gutenberg License applies to the trademark and to copies that keep the boilerplate, and its non-commercial terms would be a field-of-use restriction under docs/LICENSING.md. This artifact carries no boilerplate and no reference to Project Gutenberg, so what is shipped is the underlying public-domain work. Public-domain status outside the United States varies with the author's death date and is not asserted here.",
+        "redistributable": true,
+        "requires_account_or_clickthrough": false,
+        "url": "https://www.gutenberg.org/policy/license.html"
+      },
+      "title": "War and Peace",
+      "topics": [
+        "classics",
+        "fiction"
+      ],
+      "upstream": {
+        "homepage": "https://www.gutenberg.org/ebooks/2600",
+        "name": "Project Gutenberg",
+        "retrieved_at": "2026-08-11",
+        "source_url": "https://www.gutenberg.org/cache/epub/2600/pg2600.txt",
+        "version": "April 1, 2001 [eBook #2600]"
+      }
+    }
+  ],
+  "pack": {
+    "created_at": "2026-08-11",
+    "description": "Twelve complete books in English, from Project Gutenberg, for reading and for practising reading.",
+    "id": "gutenberg-starter",
+    "jurisdictions": [
+      "US"
+    ],
+    "languages": [
+      "en"
+    ],
+    "name": "Reading Shelf",
+    "notes": "Literature and folk tales only. This pack deliberately carries no health, safety or practical reference material; see docs/CONTENT_PACKS.md#what-this-pack-deliberately-leaves-out.",
+    "version": "1.0.0"
+  },
+  "schema": "enable-ai/content-pack-manifest/1"
+}

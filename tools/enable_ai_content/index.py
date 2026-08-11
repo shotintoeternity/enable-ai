@@ -252,11 +252,18 @@ def search(index, query, limit=3):
     if not query_terms:
         return []
 
+    # A term's inverse document frequency is a property of the index and the term, not of the
+    # chunk being scored, so it is computed once per term rather than once per term per chunk.
+    # Each one walks every chunk; doing that inside the loop below made the whole search
+    # quadratic, which cost nothing on a two-file fixture and 67 seconds on the first real
+    # content pack. The scores are identical either way.
+    idf = {term: _idf(index, term) for term in query_terms}
+
     scored = []
     for chunk in index["chunks"]:
         counts = chunk["term_counts"]
         score = sum(
-            query_count * counts.get(term, 0) * _idf(index, term)
+            query_count * counts.get(term, 0) * idf[term]
             for term, query_count in query_terms.items()
         )
         if score > 0:

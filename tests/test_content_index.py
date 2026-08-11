@@ -163,3 +163,29 @@ def test_index_rejects_manifest_hash_mismatch(tmp_path):
 
     with pytest.raises(ContentPackError, match="sha256 mismatch"):
         build_index(pack)
+
+
+def test_term_weights_are_computed_once_per_term_not_once_per_chunk(monkeypatch):
+    """The scoring loop must not recompute a term's index-wide weight for every chunk.
+
+    Each `_idf` call walks the whole index. Called from inside the per-chunk loop the search
+    is quadratic in chunk count, which is invisible on a two-file fixture and took 67 seconds
+    on the first real Project Gutenberg pack. The scores are the same either way, so only the
+    call count can catch a regression.
+    """
+    from enable_ai_content import index as index_module
+
+    built = build_index(PACK, built_at="2026-08-07T00:00:00+00:00")
+    assert len(built["chunks"]) > 3
+
+    calls = []
+    real_idf = index_module._idf
+
+    def counting_idf(index, term):
+        calls.append(term)
+        return real_idf(index, term)
+
+    monkeypatch.setattr(index_module, "_idf", counting_idf)
+    index_module.search(built, "fever headache rash")
+
+    assert sorted(calls) == ["fever", "headache", "rash"]

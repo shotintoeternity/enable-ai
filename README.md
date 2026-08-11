@@ -27,7 +27,7 @@ command, selector decision and machine state. `scripts/target_benchmark_capture_
 prints the target-specific command sequence for the P40, MI50, RK3588 and Pi 5 runs.
 
 ```
-make test                    # 344 tests, no dependencies beyond pytest
+make test                    # 359 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
 make benchmark-plan          # print benchmark cases without contacting a model
@@ -41,6 +41,7 @@ make data-sync-demo          # local interrupted data-tier bundle exchange proof
 make mesh-hardware-capture-plan SCENARIO=lora-text
 make mesh-hardware-capture-validate PLAN=/path/plan.json
 make client-shell-demo       # local offline-first client queue proof
+make gutenberg-pack          # build the twelve-title Project Gutenberg pack
 make web-ui-serve            # serve the reader interface on this machine's network
 make web-external-origin-check  # fail if anything the hub serves reaches the internet
 make os-image-plan VERSION=2026.08.09 ARCH=arm64
@@ -81,6 +82,14 @@ the final Android/e-ink/Kobo/Kindle app. The first concrete device install notes
 Android phones and Android e-ink readers running Termux, in
 [`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md). The second are for Linux
 laptops and desktops, in [`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md).
+
+The first real content pack now exists too: `make gutenberg-pack` fetches twelve public-domain
+books from Project Gutenberg, strips the boilerplate, records provenance and licence per title,
+and builds the index. The selection, the format decision and the licence reasoning are in
+[`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#project-gutenberg-packs). It found two things a
+two-file fixture could not: the index is 5.6× the size of the text it indexes, and search was
+quadratic in chunk count — 67 seconds per query, now 15 milliseconds. Both are in
+[`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#the-first-real-content-pack).
 
 The first WP5 reader interface now exists too, in `tools/enable_ai_web` and documented in
 [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md): whole pages rendered on the hub, no
@@ -264,6 +273,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/TTS.md`](docs/TTS.md) | Default Piper voice decision, per-voice licence check and benchmark |
 | [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) | Content-pack manifest format and required upstream licence records |
 | [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) | Minimal local index and openable citation response path |
+| [`content-packs/`](content-packs/) | Pack definitions: which titles a pack carries, and why each one |
 | [`docs/SYNC.md`](docs/SYNC.md) | Store-and-forward sync design for intermittent hub links |
 | [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md) | Local LoRa text queue proof of concept |
 | [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) | What the reader-facing interface is made of, and what the hub answers a phone that joins it |

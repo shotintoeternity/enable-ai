@@ -1,0 +1,98 @@
+{
+  "schema": "enable-ai/content-pack-definition/1",
+  "pack": {
+    "id": "gutenberg-starter",
+    "name": "Reading Shelf",
+    "version": "1.0.0",
+    "description": "Twelve complete books in English, from Project Gutenberg, for reading and for practising reading.",
+    "languages": ["en"],
+    "jurisdictions": ["US"],
+    "notes": "Literature and folk tales only. This pack deliberately carries no health, safety or practical reference material; see docs/CONTENT_PACKS.md#what-this-pack-deliberately-leaves-out."
+  },
+  "titles": [
+    {
+      "id": "three-hundred-aesops-fables",
+      "gutenberg_id": 21,
+      "expect_title": "Three hundred Aesop's fables",
+      "topics": ["literacy", "folk-tales", "short-readings"],
+      "why": "Three hundred readings of a few lines each. The shortest complete thing a new reader can finish in one sitting, which is the only feature that matters for a first book."
+    },
+    {
+      "id": "alices-adventures-in-wonderland",
+      "gutenberg_id": 11,
+      "expect_title": "Alice's Adventures in Wonderland",
+      "topics": ["literacy", "fiction", "children"],
+      "why": "Short chapters, plain sentences, and a story that survives being read out of order."
+    },
+    {
+      "id": "peter-pan",
+      "gutenberg_id": 16,
+      "expect_title": "Peter Pan",
+      "topics": ["fiction", "children"],
+      "why": "A second children's novel, so a young reader who finishes one has somewhere to go."
+    },
+    {
+      "id": "the-adventures-of-tom-sawyer",
+      "gutenberg_id": 74,
+      "expect_title": "The Adventures of Tom Sawyer, Complete",
+      "topics": ["fiction", "children"],
+      "why": "Episodic chapters that stand alone, which suits a shared device nobody keeps for long."
+    },
+    {
+      "id": "anne-of-green-gables",
+      "gutenberg_id": 45,
+      "expect_title": "Anne of Green Gables",
+      "topics": ["fiction", "children"],
+      "why": "One of the most widely read and translated novels in the public domain, and a school staple in many places."
+    },
+    {
+      "id": "the-adventures-of-sherlock-holmes",
+      "gutenberg_id": 1661,
+      "expect_title": "The Adventures of Sherlock Holmes",
+      "topics": ["fiction", "short-stories"],
+      "why": "Twelve self-contained stories. A reader with twenty minutes gets a whole one."
+    },
+    {
+      "id": "the-time-machine",
+      "gutenberg_id": 35,
+      "expect_title": "The Time Machine",
+      "topics": ["fiction", "science-fiction"],
+      "why": "A short novel, and the cheapest way to find out whether a reader likes science fiction."
+    },
+    {
+      "id": "the-strange-case-of-dr-jekyll-and-mr-hyde",
+      "gutenberg_id": 43,
+      "expect_title": "The strange case of Dr. Jekyll and Mr. Hyde",
+      "topics": ["fiction"],
+      "why": "Short enough to finish in an evening on a device somebody else needs tomorrow."
+    },
+    {
+      "id": "frankenstein",
+      "gutenberg_id": 84,
+      "expect_title": "Frankenstein; or, the modern prometheus",
+      "topics": ["fiction", "science-fiction"],
+      "why": "Widely taught, and the retrieval path has to cope with a novel written as letters."
+    },
+    {
+      "id": "pride-and-prejudice",
+      "gutenberg_id": 1342,
+      "expect_title": "Pride and Prejudice",
+      "topics": ["fiction", "classics"],
+      "why": "A full-length novel of ordinary length, which is what most of a real pack will be."
+    },
+    {
+      "id": "on-liberty",
+      "gutenberg_id": 34901,
+      "expect_title": "On Liberty",
+      "topics": ["non-fiction", "philosophy"],
+      "why": "The one book here that is not a story. A pack of nothing but novels would not show whether retrieval works on argument rather than narrative. It replaced The Art of War, whose Gutenberg edition dates from the 1990s and carries a Project Gutenberg preface inside the work itself, which the builder refuses."
+    },
+    {
+      "id": "war-and-peace",
+      "gutenberg_id": 2600,
+      "expect_title": "War and Peace",
+      "topics": ["fiction", "classics"],
+      "why": "The largest book in the set, on purpose, at roughly three megabytes and several hundred chapters. If the index, the reading view or the partition layout falls over on length, it falls over here first. It replaced Moby Dick, whose Gutenberg edition carries a transcriber's note naming Project Gutenberg inside the work."
+    }
+  ]
+}
