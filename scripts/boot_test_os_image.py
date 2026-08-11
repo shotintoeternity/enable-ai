@@ -147,7 +147,12 @@ FAILURES = (
     ("Failed to mount boot-efi.mount", "the ESP did not mount"),
     ("You are in emergency mode", "systemd dropped to emergency mode instead of rolling back"),
     (
-        "Failed to start Enable AI first boot health mark",
+        # Not the unit's Description. systemd prints the unit id and the description together,
+        # and ellipsizes to the console width -- on an 80-column serial console the id is what
+        # gets cut, so the line reads "Failed to start enable-ai-… Enable AI first boot health
+        # mark." Matching on the description alone would also match the line a healthy boot
+        # prints; the unit id prefix appears only on the failure.
+        "Failed to start enable-ai-",
         "the first-boot health check failed",
     ),
     (

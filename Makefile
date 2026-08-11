@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build os-image-boot-test update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -26,6 +26,7 @@ help:
 	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
 	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path - build the WP1 image on Linux"
 	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] [ROOT_PASSWORD_FILE=/path] - boot the WP1 image under qemu"
+	@echo "make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/path [SCENARIO=candidate-promoted|candidate-health-failure|candidate-exhausted] - boot the WP1 A/B candidate rows"
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
 	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
 	@echo "make slot-rollback-simulate SCENARIO=health-failure - simulate the WP1 A/B slot state machine"
@@ -182,6 +183,12 @@ os-image-boot-test:
 	$(PYTHON) scripts/boot_test_os_image.py $(if $(IMAGE),--image "$(IMAGE)") $(if $(MODE),--mode "$(MODE)") \
 		$(if $(BUILD_RECORD),--build-record "$(BUILD_RECORD)") \
 		$(if $(ROOT_PASSWORD_FILE),--root-password-file "$(ROOT_PASSWORD_FILE)")
+
+os-image-candidate-boot-test:
+	@test -n "$(ROOT_PASSWORD_FILE)" || (echo "ROOT_PASSWORD_FILE=/path/to/password is required: every scenario stages its candidate from the hub's console" >&2; exit 2)
+	$(PYTHON) scripts/candidate_boot_test.py --root-password-file "$(ROOT_PASSWORD_FILE)" \
+		$(if $(IMAGE),--image "$(IMAGE)") $(if $(SCENARIO),--scenario "$(SCENARIO)") \
+		$(if $(BUILD_RECORD),--build-record "$(BUILD_RECORD)")
 
 update-bundle-validate: venv
 	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)

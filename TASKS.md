@@ -28,13 +28,15 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       consistent; qemu `virt` with edk2 is neither a Raspberry Pi 5 nor an RK3588 board, and
       neither boots through that firmware path. Each board's console argument and boot chain is
       part of its own bring-up.
-- [ ] WP1: Boot-test the rows the fresh-flash boot did not reach: an update staged into slot B
-      that boots and is promoted, a candidate that fails its health check and rolls back, and a
-      candidate that exhausts its boot attempts. All three are proved at the state-machine layer
-      and none at the boot layer; the bootloader's candidate branches have never executed. A
-      staged candidate is also the only thing that proves GRUB reads the `grubenv` block at all:
-      on a fresh image the block agrees with the config's own fallbacks, so the boot looks the
-      same whether `load_env` worked or silently did not.
+- [ ] WP1: Make one root artifact deployable to either slot. The image's `/etc/fstab` names its
+      own root by label, so a `root.img` written into slot B tells systemd to mount `root_a` on
+      a hub that booted `root_b`. The staged-candidate boot test corrects the copy before it
+      stages it, which is what a per-slot build would do; the alternative is a root entry that
+      names no slot ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#a-root-artifact-is-not-deployable-to-the-other-slot)).
+- [ ] WP1: Install a candidate on the hub instead of staging one. The staged-candidate boot test
+      writes the state an installed update leaves behind, using the hub's own projection, because
+      `enable-ai-update --from-usb` does not exist yet. The `USB update` row of the verification
+      plan is the one row of the update flow that still has no runnable path on a booted hub.
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
@@ -134,6 +136,19 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       `make os-image-boot-test ROOT_PASSWORD_FILE=/path`,
       [`measurements/wp1-os-image-arm64/build-record.json`](measurements/wp1-os-image-arm64/build-record.json),
       [`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/)).
+- [x] WP1: Boot-test the rows the fresh-flash boot did not reach. Three scenarios, ten boots,
+      44 claims, all passing: an update staged into slot B boots and is promoted; a candidate
+      that fails its health check is marked bad and reboots the hub onto the previous good slot;
+      and a candidate that never reaches a kernel spends both attempts, one per boot, until the
+      bootloader clears it and returns to slot A with no userspace involved. The last of those
+      is what finally proves GRUB reads the `grubenv` block: slot B is unreachable from the
+      config's own seeds, so a boot that starts it is a boot where `load_env` worked. The
+      candidate state is staged by a fixture, not by an update service the image does not carry
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#staged-candidate-boot-tests),
+      [`scripts/candidate_boot_test.py`](scripts/candidate_boot_test.py),
+      [`scripts/stage_boot_candidate.py`](scripts/stage_boot_candidate.py),
+      `make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/path`,
+      [`measurements/wp1-os-image-candidate-boot-test/`](measurements/wp1-os-image-candidate-boot-test/)).
 - [x] WP1: Local A/B slot state machine and rollback simulation covering promotion, health
       failure and exhausted boot attempts, with the staged state pinned byte-identical to the
       state the USB installer writes

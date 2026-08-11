@@ -7,8 +7,12 @@ maintenance console.
 The image has been rebuilt on a Linux builder from current source and boot-tested under
 emulation, and **it boots**. GRUB resolves slot A and starts it, all four filesystems mount, the
 first-boot health check passes and writes its record, and the operator logs in at the serial
-console with the credential the build was given. The transcripts are in
-[Boot test results](#boot-test-results) below. None of it has run on hub hardware.
+console with the credential the build was given. **The A/B rollback works too**: with a
+candidate staged into slot B, the bootloader selects it, promotes or rolls back as the health
+check decides, and gives up on a candidate that spends every attempt without ever reaching a
+kernel. The transcripts are in [Boot test results](#boot-test-results) and
+[Staged candidate boot tests](#staged-candidate-boot-tests) below. None of it has run on hub
+hardware.
 
 This is the first WP1 artifact: the minimal Debian image shape and the A/B rollback design
 that future image-building scripts must implement. The plan is intentionally conservative:
@@ -486,10 +490,14 @@ mistake to make here. The config seeds `active_slot=a`, `boot_candidate=` and bo
 zero before `load_env`, and a freshly built block holds those same four values, so a boot where
 `load_env` worked and a boot where it silently failed produce the same menu and the same kernel
 line. Only a block that disagrees with the seed can tell them apart, and only a staged candidate
-produces one. The candidate branches -- the attempt decrement, the `save_env` charged before the
-kernel starts, the fall-through when a counter reaches zero -- are all in that unrun half. What
-is known about the block from this run comes from the other side of it: the health check read
-the same file from a booted hub and found it already correct.
+produces one.
+
+A staged candidate now has. [Staged candidate boot tests](#staged-candidate-boot-tests) runs
+the other half: a block that names slot B makes GRUB start slot B, which no seed value can, so
+`load_env` demonstrably read it. Two boots that never reach a kernel then land on slot A on the
+third, which is the decrement ladder and the `save_env` charged before the kernel, persisting
+across boots that had no userspace at all. And the environment block after the last of them
+reads `boot_candidate=` with `attempts_b=0`, written by nothing but GRUB.
 
 ## Userspace A/B Implementation
 
@@ -717,9 +725,11 @@ Every claim in this document that needed a boot now has one, for the fresh-flash
 
 What the emulated run still does not establish: qemu `virt` with edk2 is not a Raspberry Pi 5 or
 an RK3588 board, neither of which boots through this firmware path. And a fresh flash is one row
-of the [verification plan](#verification-plan) -- an update staged into slot B, a candidate that
-fails its health check, and a candidate that exhausts its attempts have all been proved at the
-state-machine layer and none of them at the boot layer.
+of the [verification plan](#verification-plan). The three rows a fresh flash cannot reach -- an
+update staged into slot B, a candidate that fails its health check, and a candidate that
+exhausts its attempts -- are [staged candidate boot
+tests](#staged-candidate-boot-tests) below, which is where the environment block this run could
+not speak for is finally read.
 
 ### The 9 August run: four stacked defects
 
@@ -765,6 +775,139 @@ emergency prompt reached some other way any more answerable, and the locked root
 half that does. [Local maintenance console](#local-maintenance-console) is that half. Both
 halves are in the 10 August image; neither has been exercised by a boot that actually failed,
 because no boot has failed since.
+
+## Staged Candidate Boot Tests
+
+The fresh flash proves the boot every hub does most often. It proves none of the others, and it
+cannot even prove that GRUB reads its environment block: the config seeds `active_slot=a`,
+`boot_candidate=` and both counters to zero before `load_env`, and a freshly built block holds
+those same four values. A boot where `load_env` worked and a boot where it silently did not are
+the same boot. Only a block that disagrees with the seed tells them apart, and only a staged
+candidate produces one.
+
+[`scripts/candidate_boot_test.py`](../scripts/candidate_boot_test.py)
+(`make os-image-candidate-boot-test`) stages one and boots it. A scenario is a sequence of boots
+over a single qcow2 overlay, because that is the point: what one boot writes to the ESP is what
+the next boot reads. The image artifact itself is never written to, so its recorded sha256 stays
+valid, and each boot ends with `poweroff` rather than a kill so the writes it made are on the
+disk the next boot starts from.
+
+The recorded run was:
+
+```text
+make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/run/enable-ai-root-password
+```
+
+Evidence:
+[`measurements/wp1-os-image-candidate-boot-test/`](../measurements/wp1-os-image-candidate-boot-test/).
+
+### How a candidate is staged
+
+The image has no update service yet, so something has to put the hub into the state an installed
+update leaves behind. That is
+[`scripts/stage_boot_candidate.py`](../scripts/stage_boot_candidate.py), typed into the guest
+over the serial console and run there.
+
+It is a fixture, and it is worth being plain about which half of the update flow it stands in
+for. It verifies no signature and validates no bundle;
+[`validate_update_bundle.py`](../scripts/validate_update_bundle.py) is what does that, and the
+`Corrupt root image` row is proved there. What the fixture owns is the state write, and it does
+that by importing `/usr/local/sbin/enable-ai-firstboot-health` off the running hub and calling
+that file's own projection, so a staged candidate cannot drift from what the hub would write
+itself. The test suite pins the block it produces byte-for-byte against the one
+[`apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py) staged from a
+real signed bundle.
+
+The candidate root is a copy of the running slot, made from the console with `dd`, then
+relabelled `root_b` and given a fresh filesystem UUID. Every staging command and its exit status
+is in the transcript, and the guest is asked for the fixture's sha256 before it is run.
+
+### What the runs showed
+
+| Scenario | Boots | Claims | Elapsed |
+|---|---|---|---|
+| `candidate-promoted` | stage, candidate, promoted | 17 of 17 | 133s |
+| `candidate-health-failure` | stage, candidate, rolled-back | 13 of 13 | 113s |
+| `candidate-exhausted` | stage, attempt-1, attempt-2, fell-through | 14 of 14 | 81s |
+
+`candidate-promoted`. The staging boot copies slot A into slot B and writes
+`boot_candidate=b`, `attempts_b=2`. The next boot comes up on `root=LABEL=root_b`, running from
+`/dev/vda3`, with no failed unit; the health check promotes it -- `active: b`, candidate cleared,
+both slots good, `last_update.status: promoted` -- and writes the promotion back to the
+environment block. The boot after that comes up on slot B as the *active* slot with no candidate
+staged, and the health check finds the block already correct.
+
+`candidate-health-failure`. The same staging, with `/etc/enable-ai/os-version` removed from the
+candidate root so `run_checks` has one thing it cannot answer. GRUB selects slot B. The health
+unit fails, the console says so, and the kernel logs `reboot: Restarting system` -- the hub
+rebooted itself, unasked. The boot after that is back on slot A, with the candidate marked bad,
+the update recorded as `rolled-back`, and no candidate left in the environment block.
+
+`candidate-exhausted`. The candidate is staged into slot B without copying anything into it, so
+the slot GRUB is about to select is the empty filesystem the build made. Two boots reach
+`Booting 'Enable AI Hub OS root B'` and then `error: file '/boot/vmlinuz-6.1.0-50-arm64' not
+found`; no kernel ever starts. The third boot goes to slot A.
+
+### What this proves that the fresh flash could not
+
+**GRUB reads the environment block.** Every boot with a candidate staged selected the slot B
+entry, and said so on the console: `Booting 'Enable AI Hub OS root B'`. Slot B is not reachable
+from the config's seeds -- they say `active_slot=a` and no candidate -- so the only way
+`set default="slot_$selected"` can name `slot_b` is `load_env` having read a block that said so.
+This is the claim the 10 August run explicitly could not make.
+
+**The attempt is charged before the kernel starts, and it survives the boot.** The exhausted
+scenario spends two boots that never reach a kernel, and lands on slot A on the third. If
+`save_env` had not persisted the decrement, the counter would have read `2` on every boot and the
+candidate would have been selected forever. The counter is read back as `attempts_b=0` from the
+booted hub afterwards.
+
+**The bootloader can roll back on its own.** After the attempts ran out, the environment block
+read `boot_candidate=` and `attempts_b=0`, and the health check on that boot reported
+`write-environment-block: unchanged` -- it found the block already saying what it would have
+written. Userspace did not clear the candidate; it arrived to find it already cleared. That is
+boot-flow step 7, executed.
+
+**Userspace mirrors a decision it did not make.** The same boot's report carries an
+`exhaust-boot-attempts` event and marks slot B bad, which is `reconcile()` doing what it was
+written for against a hub rather than a temporary directory.
+
+**A candidate is promoted, and a bad one is not.** Both halves of `record_health` now have a
+boot behind them: a promotion that moved `active` to the slot the bootloader selected, and a
+failure that marked it bad and rebooted.
+
+### A root artifact is not deployable to the other slot
+
+The staging step has one line that is not standing in for anything -- it is fixing a defect:
+
+```text
+sed -i 's|^LABEL=root_a / |LABEL=root_b / |' /run/candidate/etc/fstab
+```
+
+The image's `/etc/fstab` names its own root slot by label -- `LABEL=root_a / ext4
+ro,errors=remount-ro 0 1`, which the transcript reads back off the copy before correcting it. So
+a byte copy of slot A into slot B carries an instruction to mount `root_a` as `/` onto a hub
+that booted `root_b`. That is a property of the shipped root artifact rather than of this test:
+an update bundle's `root.img` built by
+[`build_os_image_artifact.py`](../scripts/build_os_image_artifact.py) as it stands would carry
+the same line and land in slot B with it.
+
+What systemd does with a mismatched `-.mount` was not measured -- the copy was corrected before
+it was ever booted, because a candidate carrying a known defect proves nothing about the rollback
+logic under test. The defect is the line, not its consequence. The open row in
+[`TASKS.md`](../TASKS.md) is to make one artifact deployable to either slot, either by building
+per slot or by not naming a slot in that entry at all.
+
+### What it still does not prove
+
+Every one of these boots is qemu `virt` with edk2 firmware, which is neither a Raspberry Pi 5 nor
+an RK3588 board, and neither of those boots through this firmware path. The A/B logic is now
+exercised end to end at the boot layer; the boards are not.
+
+Nor is any of it an update the hub installed. The state was staged by a fixture over the console,
+because `enable-ai-update --from-usb` does not exist yet. What is proved is everything after the
+install: the bootloader's selection, its attempt accounting, its own rollback, and the health
+check's verdict on the slot it selected.
 
 ## Failed Data Mounts Must Reach the Health Check
 
@@ -1004,23 +1147,33 @@ Where each row stands locally:
   [`scripts/validate_update_bundle.py`](../scripts/validate_update_bundle.py) rejects a bad
   hash, a missing signature, a foreign architecture and a path-traversing member, and the
   installer leaves the inactive slot bytes untouched when it does.
-- `Healthy update`, `Boot failure` and `Health failure` are simulated at the slot state-machine
-  layer by [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py).
-- `Fresh flash` is the one row that has passed end to end under emulation. The 10 August image
-  boots to slot A, the root is read-only, the data partitions mount, no unit fails, and the
-  health check marks slot A good from a booted hub rather than from a staged tree. It has not
-  passed on hub hardware, which is what the row finally asks for.
-- The same three rows are exercised at the userspace layer by
+- `Healthy update`, `Boot failure` and `Health failure` are proved at the boot layer, under
+  emulation, by [Staged candidate boot tests](#staged-candidate-boot-tests). An update staged
+  into slot B boots and is promoted; a candidate that fails its health check is marked bad and
+  reboots the hub onto the previous good slot; a candidate that never reaches a kernel spends
+  both attempts and the bootloader returns to slot A on its own. What is staged is the state an
+  installed update leaves behind, written by a fixture rather than by an update service the
+  image does not carry yet.
+- Those three rows are also simulated at the slot state-machine layer by
+  [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py), and exercised at
+  the userspace layer by
   [`scripts/hub_firstboot_health.py`](../scripts/hub_firstboot_health.py), which is the code the
-  hub runs rather than a model of it. It promotes, rolls back, mirrors the bootloader's own
-  rollback, and writes both representations to real files; see
+  hub runs rather than a model of it; see
   [Userspace A/B implementation](#userspace-ab-implementation). The bootloader layer is
-  [Bootloader A/B implementation](#bootloader-ab-implementation), checked against real GRUB but
-  never executed.
+  [Bootloader A/B implementation](#bootloader-ab-implementation): checked against real GRUB, and
+  now executed down both candidate branches.
+- `Fresh flash` passed end to end under emulation first. The 10 August image boots to slot A,
+  the root is read-only, the data partitions mount, no unit fails, and the health check marks
+  slot A good from a booted hub rather than from a staged tree. It has not passed on hub
+  hardware, which is what the row finally asks for.
 - Every row that ends with a person at the hub -- a failed candidate to diagnose, a disk fault
   with nothing to roll back to -- now has a console to end at, and the boot test has logged into
   it. What that console is, and what about it is checked, is
   [Local maintenance console](#local-maintenance-console).
-- One row is proved at the boot layer, under emulation: `Fresh flash`. The other six still need
-  a booted image, and every row needs one on hub hardware before WP1 can be called done. The
-  runs are recorded in [Boot test results](#boot-test-results).
+- Four rows are proved at the boot layer, under emulation: `Fresh flash`, `Healthy update`,
+  `Boot failure` and `Health failure`. `USB update` still needs the update service that installs
+  a bundle on the hub rather than a fixture that stages its result, and `Library preservation`
+  needs content on `/library` to survive a promotion that was watched -- nothing was put there
+  to check. Every row needs a run on hub hardware before WP1 can be called done. The runs are
+  recorded in [Boot test results](#boot-test-results) and
+  [Staged candidate boot tests](#staged-candidate-boot-tests).

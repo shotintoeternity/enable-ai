@@ -113,6 +113,16 @@ its health check, rolls back the one that does not, and writes both the slot sta
 the bootloader's copy of it. Transcripts from running that program against a staged hub are in
 [`measurements/wp1-firstboot-health/`](measurements/wp1-firstboot-health/).
 
+Both halves have now been booted, too. With a candidate staged into slot B, the bootloader
+selects it and the health check promotes it; a candidate that cannot answer a health check is
+marked bad and the hub reboots itself onto the previous good slot; and a candidate that never
+reaches a kernel spends both its attempts, one per boot, until the bootloader clears it and
+returns to slot A with no userspace involved. That last one is also what finally proves GRUB
+reads its environment block at all — on a fresh image the block agrees with the config's own
+fallbacks, so the boot looks identical whether it was read or not. Ten boots across three
+scenarios, with transcripts, are in
+[`measurements/wp1-os-image-candidate-boot-test/`](measurements/wp1-os-image-candidate-boot-test/).
+
 The hub also has a local maintenance console now, which every degraded outcome in the design
 had been quietly assuming: `console=` arguments on each kernel line so the kernel and systemd
 agree where it is, a `getty@tty1` for a hub with a screen, and a root credential the build must
@@ -241,6 +251,8 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`scripts/validate_update_bundle.py`](scripts/validate_update_bundle.py) | Local validator for signed WP1 OS update bundles |
 | [`scripts/simulate_slot_rollback.py`](scripts/simulate_slot_rollback.py) | WP1 A/B slot state machine and rollback decision simulation |
 | [`scripts/hub_firstboot_health.py`](scripts/hub_firstboot_health.py) | WP1 on-hub first-boot health check: promotion, rollback and both state writes |
+| [`scripts/boot_test_os_image.py`](scripts/boot_test_os_image.py) | WP1 fresh-flash boot test: boots the image under qemu and logs into it |
+| [`scripts/candidate_boot_test.py`](scripts/candidate_boot_test.py) | WP1 staged-candidate boot tests: promotion, health rollback and exhausted attempts |
 | [`scripts/firstboot_health_proof.py`](scripts/firstboot_health_proof.py) | WP1 proof driver that runs the on-hub health check against a staged hub tree |
 | [`scripts/reproducibility_proof_capture_plan.py`](scripts/reproducibility_proof_capture_plan.py) | WP6 second-machine runbook for producing an independent proof packet |
 | [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py) | Local validator for WP6 reproducibility proof packets |

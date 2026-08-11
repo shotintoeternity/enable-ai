@@ -201,10 +201,12 @@ def test_wp1_rollback_simulation_task_is_marked_done():
     assert "- [x] WP1: Local A/B slot state machine and rollback simulation" in tasks
     assert "scripts/simulate_slot_rollback.py" in tasks
     assert "make slot-rollback-simulate" in plan
-    # The rebuilt image boots, but only the fresh-flash path. Every rollback row still lives in
-    # the simulation: staging a candidate needs an update applied to a hub that then reboots,
-    # so the bootloader's candidate branches have never executed.
-    assert "- [ ] WP1: Boot-test the rows the fresh-flash boot did not reach" in tasks
+    # The rollback rows have since been booted, not only simulated: a candidate staged into slot
+    # B is promoted, one that fails its health check is rolled back, and one that never reaches a
+    # kernel exhausts its attempts. The simulator stays because it is what the hub's copy of the
+    # state machine is pinned against, and because it covers the transitions without a boot.
+    assert "- [x] WP1: Boot-test the rows the fresh-flash boot did not reach" in tasks
+    assert "make os-image-candidate-boot-test" in plan
     # Both halves of the A/B design now exist, so a promotion happens in the code the hub runs
     # as well as in the simulator. The simulator stays: it is what the hub's copy is pinned to.
     assert "- [x] WP1: Userspace half of the A/B design" in tasks

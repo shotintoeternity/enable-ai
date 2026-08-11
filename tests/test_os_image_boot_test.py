@@ -132,6 +132,25 @@ def test_typing_the_unit_name_is_not_evidence_that_the_unit_ran():
     assert not reached["health_unit_ran"]
 
 
+def test_a_failed_health_unit_is_recognised_through_systemd_ellipsis():
+    # What the console actually printed on the candidate boot of the health-failure scenario.
+    # systemd fits the unit id and the description into the console width by cutting the id, so
+    # the unit's Description is never on the line whole and matching it would find nothing.
+    printed = "[FAILED] Failed to start enable-ai-… Enable AI first boot health mark."
+
+    _, failures = boot_test_os_image._analyse(printed)
+
+    assert "the first-boot health check failed" in failures
+
+
+def test_a_healthy_health_unit_is_not_mistaken_for_a_failed_one():
+    printed = "[  OK  ] Finished enable-ai-firstboot-health.service - Enable AI first boot health"
+
+    _, failures = boot_test_os_image._analyse(printed)
+
+    assert failures == []
+
+
 def test_image_must_match_the_build_record(tmp_path):
     image = tmp_path / "hub.img"
     image.write_bytes(b"not the recorded artifact")

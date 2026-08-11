@@ -32,3 +32,4 @@ measurements/wp1-os-image-boot-test/work/
 
 # macOS
 .DS_Store
+measurements/wp1-os-image-candidate-boot-test/work/
