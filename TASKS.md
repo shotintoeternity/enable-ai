@@ -9,26 +9,97 @@ does not already have.
 
 ### The product UI
 
-The thing a reader actually touches, and the row furthest from being true today. It is first
-here because it is what the rest is for, not because it can be finished first: a browser
-interface has nothing to answer with until the API under it is on the hub.
+The thing a reader touches, and what all the rest of it is for. There is none yet:
+[`docs/CLIENT.md`](docs/CLIENT.md) says there is no browser application, and `enable-ai-client`
+is a terminal shell rather than something to hand a reader.
 
-- [ ] WP5: The product UI — a browser interface the hub serves to devices on its own network.
-      [`docs/CLIENT.md`](docs/CLIENT.md) says there is no browser application yet, and
-      `enable-ai-client` is a terminal shell rather than something to hand a reader. Done when a
-      phone with no internet connection, joined to the hub's network, can open a page and ask a
-      question, receive an answer with citations it can open and read, browse the library, and
-      play a Piper voice answer — with the whole interface served from the hub, no CDN and no
-      web font fetched from anywhere. The parts that do not wait on the hub can start now,
-      against the retrieval and grounded-answer paths `tools/` already has on a workstation.
+The whole section is done when a phone with no internet connection, joined to the hub's
+network, can open a page and ask a question, receive an answer with citations it can open and
+read, browse the library, and play a Piper voice answer — with the whole interface served from
+the hub, no CDN and no web font fetched from anywhere. Every row below is one part of that
+sentence, and none of them is done on a description: each names what has to be served, run or
+demonstrated before it counts.
+
+These are not in dependency order, because they do not all have the same dependency. The
+answering rows wait on the API row in
+[Making the hub serve something](#making-the-hub-serve-something); the reading and browsing
+rows can start today against the retrieval and grounded-answer paths `tools/` already has on a
+workstation; the first row below waits on nothing and constrains all of them.
+
+- [ ] WP5: Decide what the interface is made of, and record why. The constraint is unusual
+      enough to settle before anything is built: every byte is served by the hub, at read time
+      there is no CDN, no font host and no package registry, and the audience includes a phone
+      several Android versions behind and an e-ink reader that redraws in seconds. A
+      server-rendered page and a JavaScript application are different products under that
+      constraint, not two ways to build one. Done when the decision is recorded with its
+      reasoning, states what a reader gets when JavaScript is unavailable or broken, and one
+      page built the chosen way is served from a workstation on the local network and read on a
+      phone browser with the phone's mobile data off.
+- [ ] WP5: Serve the interface from the image, as a service the health check can see. The
+      [Service Set](docs/OS_IMAGE.md#service-set) names an OpenAI-compatible API and a retrieval
+      service; a hub also has to serve the pages themselves, and nothing in the build installs a
+      web service or a unit for one. Done when the image carries the service, the boot test
+      fetches the page from the console over the loopback, the health check fails a slot whose
+      web service does not start, and a promotion carries the interface into the other slot
+      without carrying `/library` with it.
+- [ ] WP1/WP4/WP5: Let a reader join the hub and find the page. The Service Set names a Wi-Fi
+      access point and nothing builds one, so the first sentence of this section's acceptance
+      test — a phone joined to the hub's network — has nothing behind it. A name has to be
+      settled too: `docs/CLIENT.md` already tells clients to sync against
+      `http://enable-ai-hub.local:8080`, which needs mDNS to be answered by something on the
+      hub, and a phone that joins an access point with no internet will raise a captive-portal
+      prompt that has to be answered or deliberately left alone. Done when the image carries the
+      access point and the name service, both start on a boot the boot test can see, and the
+      captive-portal decision is recorded with its reasoning. The join itself cannot be proved
+      here — an access point is a radio, and neither this machine nor qemu has one — so it is a
+      companion row under [Blocked on hardware](#blocked-on-hardware) rather than a condition on
+      this one.
+- [ ] WP5: Ask a question and get an answer that cites the library. The core loop, over
+      `/v1/chat/completions` and the retrieval path, with the two failures that are already
+      designed and have never been shown to a reader: the no-source-found refusal, which must
+      read as a hub that will not invent an answer rather than as an error, and a stream that
+      drops mid-answer, where `enable-ai-client` keeps `partial_answer` and the page has to do
+      something equally honest. Done when a reader on a phone asks a question and gets a cited
+      answer, an unanswerable question gets the refusal, and a link cut mid-answer leaves
+      readable text and a request that can be asked again.
+- [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
+      entered either from a citation or from the pack list.
+      [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
+      line span — `content/example-public-domain-reader.md#L9-L13` — which is an anchor with
+      nothing yet able to open it. The licence side is an obligation rather than a decoration:
+      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) requires per-title provenance and licence
+      in the manifest, and a reader has to be able to see, for the thing they are reading, where
+      it came from and what it is licensed under. Done when a citation from an answer opens the
+      source document at the cited lines, the pack list and its titles are browsable without
+      asking a question first, and each title shows its recorded provenance and licence.
+- [ ] WP5: Let a reader choose Quick, Think or Deep Think, and say what the hub decided.
+      [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md) settles the contract and says outright
+      that its five feedback strings are not the final UI copy — accepted as requested, accepted
+      with a smaller model, accepted as a cheaper mode, rejected for memory, rejected for queue
+      length. Turning those into something a reader understands is the product work, and a
+      downgrade a reader is never told about is worse than a rejection they are. Done when the
+      three modes are selectable, each of the five admission outcomes has reader-facing copy,
+      and a rejected request says what would make it succeed rather than only that it failed.
+- [ ] WP5: Play the answer aloud. [`docs/TTS.md`](docs/TTS.md) is a reviewed voice decision and
+      a local benchmark; there is no speech service on the hub and no way to hear anything from
+      a page. Done when the image carries Piper and the reviewed `en_US-ljspeech-medium` voice
+      with its licence text, a page can play an answer on a phone with no network, the time to
+      first audio is recorded as a measurement naming the machine it was taken on, and the build
+      ships the GPL-3.0 source offer that shipping Piper obliges.
+- [ ] WP5: Prove the interface never reaches for the internet. "No CDN and no web font fetched
+      from anywhere" is the kind of promise that stays true until someone pastes in a font tag,
+      and no test in this repo would notice. Done when a check walks everything the hub serves
+      for external origins — scripts, styles, fonts, images, favicons, form targets — fails when
+      it finds one, and runs in CI alongside the other validators.
 
 ### Making the hub serve something
 
 Nothing in the image serves anything yet. A booted hub carries a kernel, systemd, Python, the
 first-boot health check and the update service; the five other entries in the
-[Service Set](docs/OS_IMAGE.md#service-set) do not exist. These are in dependency order — the
-API has nothing to retrieve until the library is on the hub, and the UI above has nothing to
-talk to until the API is.
+[Service Set](docs/OS_IMAGE.md#service-set) do not exist. The access point among them belongs
+to the section above, because a reader who cannot join the hub has no way to reach anything
+these rows produce. The rest are here, in dependency order — the API has nothing to retrieve
+until the library is on the hub, and the UI above has nothing to talk to until the API is.
 
 - [ ] WP1/WP2: Put a model service and the OpenAI-compatible API into the image. `tools/` has a
       working selector and admission path, and `docs/REQUEST_MODES.md` has the request contract,
@@ -78,6 +149,12 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP2: Regenerate [`docs/TARGET_BENCHMARKS.md`](docs/TARGET_BENCHMARKS.md) after each real
       target run with `make target-benchmark-doc` so the table distinguishes measured rows from
       constructed rows.
+- [ ] WP5: Capture a real phone joining a real hub. An access point is a radio, so the row
+      above it in the product UI section can be built and boot-tested but not proved: neither
+      this development machine nor qemu has one. Done when a phone with mobile data off joins
+      the hub's access point, reaches the interface by the name a reader would be told to type,
+      and the captive-portal prompt behaves the way the recorded decision says it should — with
+      the phone, the Android version and the browser named in the capture.
 - [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
       fixture.
 - [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.

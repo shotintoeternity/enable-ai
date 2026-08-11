@@ -6,16 +6,16 @@ estimate**, not a quote and not a measurement — second-hand accelerator prices
 so check the marketplace before committing. Tier costs and the accelerator table live in
 [`docs/HARDWARE.md`](docs/HARDWARE.md).
 
-Five WP2 target captures, two WP4 field runs and one WP5 device class cannot progress without
-physical hardware. No amount of cloud capacity substitutes: renting a datacentre GPU says
-nothing about a second-hand Tesla P40, and the point of the benchmark table is what the cheap
-card actually does.
+Five WP2 target captures, two WP4 field runs and two WP5 rows — a device class and the first
+real phone join — cannot progress without physical hardware. No amount of cloud capacity
+substitutes: renting a datacentre GPU says nothing about a second-hand Tesla P40, and the point
+of the benchmark table is what the cheap card actually does.
 
 ## Buy order
 
 | Item | Unblocks | Estimate |
 |---|---|---|
-| Raspberry Pi 5 (8/16 GB), active cooler, 27 W PSU, NVMe HAT, 1 TB NVMe | WP2 `pi5` capture, WP1 boot test on real ARM hardware, one end of the WP4 link | USD 150–200 |
+| Raspberry Pi 5 (8/16 GB), active cooler, 27 W PSU, NVMe HAT, 1 TB NVMe | WP2 `pi5` capture, WP1 boot test on real ARM hardware, one end of the WP4 link, the WP5 phone join | USD 150–200 |
 | 2 × Meshtastic nodes (Heltec V3, LILYGO T-Beam or RAK WisBlock) with antennas | WP4 LoRa text-tier proof across real radios | USD 50–90 |
 | Orange Pi 5 Plus / RK3588 board (16–32 GB) with NVMe | WP2 `rk3588` capture, second end of the WP4 interrupted-link run | USD 150–250 |
 | Retired x86-64 workstation: AVX2, free PCIe x16, 32 GB+ RAM, ~600 W PSU | Host for both Hub B accelerators | USD 80–200, often free |
@@ -53,7 +53,7 @@ These matter more than the list itself, and none of them are obvious from a prod
 ## If only one thing is bought
 
 The Raspberry Pi 5 bundle. It is the cheapest item that converts a design target into a
-measurement, and it clears three separate open tasks at once.
+measurement, and it clears four separate open tasks at once.
 
 It also produces the first honest number against the claim
 [`docs/HARDWARE.md`](docs/HARDWARE.md) still labels a design expectation — *~8–20 tokens/sec
