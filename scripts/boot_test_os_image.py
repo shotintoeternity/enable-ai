@@ -15,6 +15,10 @@ Two modes exist because they answer different questions:
     This isolates whether a GRUB config defect is the only thing between the image and a
     working boot, without rebuilding the image on a Linux host.
 
+Given the console password, the test also logs in at the prompt and runs a short batch of
+read-only checks. A login prompt only proves that something is asking; the credential, the
+mounts and the first-boot health unit's verdict are proved by answering it.
+
 The disk artifact is never written to: qemu runs against a qcow2 overlay whose backing file is
 the image, so the recorded sha256 stays valid.
 """
@@ -38,6 +42,8 @@ SCHEMA = "enable-ai/os-image-boot-test/1"
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_DIR = ROOT / "measurements" / "wp1-os-image-boot-test"
+DEFAULT_BUILD_RECORD = ROOT / "measurements" / "wp1-os-image-arm64" / "build-record.json"
+DEFAULT_IMAGE_DIR = ROOT / "dist"
 
 FIRMWARE_CANDIDATES = (
     "/opt/homebrew/share/qemu/edk2-aarch64-code.fd",
@@ -50,7 +56,11 @@ FIRMWARE_CANDIDATES = (
 # The pflash pair on the qemu "virt" board is two 64 MiB banks.
 FLASH_BYTES = 64 * 1024 * 1024
 
-ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[=>()][A-Za-z0-9]?")
+# CSI and the two-character sequences GRUB's menu draws, plus the OSC-8 hyperlinks systemctl
+# wraps unit paths in -- those carry a URL that would otherwise land in the transcript twice.
+ANSI = re.compile(
+    r"\x1b\[[0-9;?=<>]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[=>()][A-Za-z0-9]?"
+)
 
 GRUB_MODULE_COMMANDS = (
     "insmod part_gpt",
@@ -71,11 +81,59 @@ STAGES = (
     ("kernel_started", (r"\[\s*\d+\.\d{6}\]", r"EFI stub:", r"Linux version")),
     (
         "userspace_started",
-        (r"systemd\[1\]", r"\[\s*OK\s*\]", r"\[FAILED\]", r"\[DEPEND\]", r"emergency mode"),
+        (
+            r"systemd\[1\]",
+            r"\[\s*OK\s*\]",
+            r"\[FAILED\]",
+            r"\[DEPEND\]",
+            r"emergency mode",
+            # A boot with nothing to complain about prints none of the above: `quiet` puts
+            # systemd's status column in auto mode, where it speaks only about failures. The
+            # first thing a healthy quiet boot says is the getty banner from /etc/issue.
+            r"Debian GNU/Linux \d",
+        ),
     ),
-    ("health_unit_ran", (r"enable-ai-firstboot-health", r"Enable AI first boot health mark")),
+    # The unit logs to the journal, not to the console, so on a healthy quiet boot the only
+    # place its verdict appears is the `systemctl status` console check below -- whose journal
+    # lines carry a pid the echo of a typed command never has.
+    (
+        "health_unit_ran",
+        (r"Enable AI first boot health mark", r"enable-ai-firstboot-health\[\d+\]"),
+    ),
     ("login_prompt", (r"\blogin:",)),
 )
+
+# What the console is asked once the password is accepted. Every one is read-only and short
+# enough not to wrap. `exit-status` means the command was chosen so that its exit status is the
+# verdict -- `findmnt` exits non-zero on a path that is not a mount point, and
+# `is-system-running --wait` exits non-zero if any unit failed. `transcript` means the command
+# is here for what it prints; `systemctl status` exits 3 for a oneshot that finished and left,
+# which is the healthy case, so its status says nothing.
+EXIT_STATUS = "exit-status"
+TRANSCRIPT = "transcript"
+CONSOLE_CHECKS = (
+    ("cat /proc/cmdline", TRANSCRIPT),
+    ("findmnt -no SOURCE,TARGET,OPTIONS /", EXIT_STATUS),
+    ("findmnt -no SOURCE,TARGET,OPTIONS /boot/efi", EXIT_STATUS),
+    ("findmnt -no SOURCE,TARGET,OPTIONS /state", EXIT_STATUS),
+    ("findmnt -no SOURCE,TARGET,OPTIONS /library", EXIT_STATUS),
+    ("systemctl is-system-running --wait", EXIT_STATUS),
+    ("systemctl --failed --no-legend --plain", EXIT_STATUS),
+    (
+        'test "$(systemctl show -p Result --value enable-ai-firstboot-health)" = success',
+        EXIT_STATUS,
+    ),
+    ("systemctl status --no-pager --lines=20 enable-ai-firstboot-health", TRANSCRIPT),
+    ("cat /state/enable-ai/slot-state.json", EXIT_STATUS),
+    ("ls -1 /state/enable-ai", EXIT_STATUS),
+    ("tr -d '#' < /boot/efi/grubenv", EXIT_STATUS),
+    ("cat /etc/enable-ai/os-version", EXIT_STATUS),
+)
+
+CONSOLE_USER = "root"
+# Debian's default root prompt. The hostname is the one the build writes into /etc/hostname, so
+# this appears only after a shell is actually running as root.
+SHELL_PROMPT = "root@enable-ai-hub"
 
 # Substrings that mean the boot definitively failed, mapped to a plain diagnosis.
 FAILURES = (
@@ -88,6 +146,10 @@ FAILURES = (
     ("Failed to mount library.mount", "the library partition did not mount"),
     ("Failed to mount boot-efi.mount", "the ESP did not mount"),
     ("You are in emergency mode", "systemd dropped to emergency mode instead of rolling back"),
+    (
+        "Failed to start Enable AI first boot health mark",
+        "the first-boot health check failed",
+    ),
     (
         "the root account is locked",
         "the emergency shell is unreachable: the root account is locked",
@@ -134,6 +196,24 @@ def _require_qemu():
             "apt-get install qemu-system-arm)."
         )
     return binary
+
+
+def default_image(build_record):
+    """The artifact the build record names, in ``dist/``.
+
+    Naming the image here rather than hardcoding a version means the boot test cannot quietly
+    keep testing last month's artifact after the image has been rebuilt.
+    """
+    record_path = Path(build_record) if build_record else None
+    if record_path is None or not record_path.is_file():
+        raise BootTestError(
+            f"no --image was given and the build record {build_record or '(none)'} cannot be "
+            "read, so there is no artifact to boot"
+        )
+    name = json.loads(record_path.read_text(encoding="utf-8")).get("artifacts", {}).get("image")
+    if not name:
+        raise BootTestError(f"the build record {record_path} does not name an image artifact")
+    return DEFAULT_IMAGE_DIR / name
 
 
 def _verify_image(image, build_record):
@@ -310,6 +390,75 @@ def _drive_grub_modules(console, kernel_version, kernel_cmdline_extra):
     return {"entered_grub_shell": True, "commands_issued": issued, "reason": None}
 
 
+def console_password(args):
+    """The console password this run was given, from the file form or the literal form."""
+    if args.root_password_file:
+        return Path(args.root_password_file).read_text(encoding="utf-8").strip() or None
+    if args.root_password:
+        return args.root_password.strip() or None
+    return None
+
+
+def _check_marker(index):
+    return f"__EAI_CHECK_{index}__"
+
+
+def _drive_console_login(console, password, timeout):
+    """Answer the login prompt with the console credential, then run the read-only checks."""
+    result = {"attempted": True, "logged_in": False, "checks": [], "reason": None}
+
+    seen = len(console.text)
+    console.send(CONSOLE_USER + "\n")
+    if console.wait_for("Password:", timeout=60, since=seen) < 0:
+        result["reason"] = "the login prompt never asked for a password"
+        return result
+
+    seen = len(console.text)
+    console.send(password + "\n")
+    # `login` prints the prompt again after a rejected password, so a shell prompt is the only
+    # thing that distinguishes an accepted credential from a refused one.
+    if console.wait_for(SHELL_PROMPT, timeout=60, since=seen) < 0:
+        result["reason"] = "the root credential was not accepted at the console"
+        return result
+    result["logged_in"] = True
+
+    # An 80-column tty wraps the longer checks, and a marker broken across a line is a marker
+    # this cannot find. Widen the line before anything depends on reading one back.
+    seen = len(console.text)
+    console.send("stty cols 200\n")
+    console.wait_for(SHELL_PROMPT, timeout=30, since=seen)
+
+    for index, (command, verdict) in enumerate(CONSOLE_CHECKS):
+        marker = _check_marker(index)
+        seen = len(console.text)
+        console.send(f"{command}; echo {marker}$?\n")
+        # The marker lands twice: once echoed by the tty, once printed by the shell. The second
+        # is the one followed by the exit status.
+        echoed = console.wait_for(marker, timeout=timeout, since=seen)
+        printed = console.wait_for(marker, timeout=timeout, since=echoed) if echoed >= 0 else -1
+        if printed < 0:
+            result["reason"] = f"the console stopped answering after: {command}"
+            return result
+        status = console.text[printed:].split("\n", 1)[0].strip()
+        result["checks"].append(
+            {
+                "command": command,
+                "verdict": verdict,
+                "exit_status": int(status) if status.isdigit() else None,
+            }
+        )
+    return result
+
+
+def refused_checks(login):
+    """The console checks whose exit status was the verdict, and said no."""
+    return [
+        check
+        for check in login["checks"]
+        if check["verdict"] == EXIT_STATUS and check["exit_status"] != 0
+    ]
+
+
 def _analyse(transcript):
     reached = {}
     for stage, patterns in STAGES:
@@ -322,6 +471,7 @@ def run_boot_test(args, mode):
     binary = _require_qemu()
     firmware = _find_firmware(args.firmware)
     identity = _verify_image(args.image, args.build_record)
+    password = console_password(args)
 
     work_dir = Path(args.work_dir) / mode
     code, varstore, overlay = _prepare_disks(args.image, firmware, work_dir)
@@ -337,6 +487,7 @@ def run_boot_test(args, mode):
     )
     console = SerialConsole(process)
     interaction = {"entered_grub_shell": False, "commands_issued": [], "reason": None}
+    login = {"attempted": False, "logged_in": False, "checks": [], "reason": None}
     try:
         if mode == "grub-modules":
             interaction = _drive_grub_modules(
@@ -344,7 +495,12 @@ def run_boot_test(args, mode):
             )
         # Watch until a login prompt appears or the budget runs out. There is no earlier
         # success signal that is safe to stop on: an image can reach systemd and still fail.
-        console.wait_for("login:", timeout=args.timeout)
+        prompt = console.wait_for("login:", timeout=args.timeout)
+        if password:
+            if prompt < 0:
+                login["reason"] = "no login prompt appeared to log in at"
+            else:
+                login = _drive_console_login(console, password, args.check_timeout)
     finally:
         process.terminate()
         try:
@@ -363,6 +519,7 @@ def run_boot_test(args, mode):
         "stages_reached": reached,
         "failures": failures,
         "grub_interaction": interaction,
+        "console_login": login,
         "elapsed_seconds": elapsed,
         "qemu_command": command,
         "transcript": transcript,
@@ -410,12 +567,12 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--image",
-        default=str(ROOT / "dist" / "enable-ai-hub-os-2026.08.09-arm64.img"),
-        help="disk image artifact to boot",
+        default=None,
+        help="disk image artifact to boot (default: the image the build record names, in dist/)",
     )
     parser.add_argument(
         "--build-record",
-        default=str(ROOT / "measurements" / "wp1-os-image-arm64" / "build-record.json"),
+        default=str(DEFAULT_BUILD_RECORD),
         help="build record whose image_sha256 the image must match (pass '' to skip)",
     )
     parser.add_argument("--firmware", default=None, help="AArch64 UEFI code firmware blob")
@@ -424,6 +581,16 @@ def parse_args(argv=None):
         choices=("as-built", "grub-modules", "both"),
         default="both",
         help="as-built boots the artifact untouched; grub-modules loads part_gpt/ext2 first",
+    )
+    parser.add_argument(
+        "--root-password-file",
+        help="file holding the root console password. Given one, the test logs in at the prompt "
+        "and runs the console checks. The file form keeps the password out of the shell history "
+        "and out of ps",
+    )
+    parser.add_argument(
+        "--root-password",
+        help="root console password, literal form",
     )
     parser.add_argument("--memory-mib", type=int, default=2048)
     parser.add_argument(
@@ -438,6 +605,12 @@ def parse_args(argv=None):
         help="seconds to wait for a login prompt before giving up",
     )
     parser.add_argument(
+        "--check-timeout",
+        type=int,
+        default=120,
+        help="seconds to wait for one console check to answer",
+    )
+    parser.add_argument(
         "--kernel-cmdline-extra",
         default="",
         help="appended to the kernel command line in grub-modules mode, e.g. ' console=ttyAMA0'",
@@ -445,15 +618,17 @@ def parse_args(argv=None):
     parser.add_argument("--work-dir", default=None, help="scratch directory for overlay/varstore")
     parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR))
     args = parser.parse_args(argv)
+    if args.image is None:
+        args.image = str(default_image(args.build_record))
     if args.work_dir is None:
         args.work_dir = str(Path(args.output_dir) / "work")
     return args
 
 
 def main(argv=None):
-    args = parse_args(argv)
-    modes = ("as-built", "grub-modules") if args.mode == "both" else (args.mode,)
     try:
+        args = parse_args(argv)
+        modes = ("as-built", "grub-modules") if args.mode == "both" else (args.mode,)
         results = [run_boot_test(args, mode) for mode in modes]
     except BootTestError as error:
         print(f"boot test failed: {error}", file=sys.stderr)
@@ -468,6 +643,14 @@ def main(argv=None):
             print(f"    {mark}  {stage}")
         for failure in run["failures"]:
             print(f"    fault: {failure}")
+        login = run["console_login"]
+        if login["logged_in"]:
+            refused = refused_checks(login)
+            print(f"    console: logged in, {len(login['checks'])} checks, {len(refused)} failed")
+            for check in refused:
+                print(f"    check failed ({check['exit_status']}): {check['command']}")
+        if login["reason"]:
+            print(f"    console: {login['reason']}")
     print(f"\nrecord: {record_path}")
     return 0
 

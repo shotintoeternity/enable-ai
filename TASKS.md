@@ -24,17 +24,17 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
       fixture.
 - [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
-- [ ] WP1: Rebuild the ARM64 image on a Linux host, then re-run `make os-image-boot-test`. The
-      shipped artifact predates every fix since: the GRUB `insmod` lines, the `/boot/efi` mount
-      point, the `nofail` data mounts and their mount-table health check, the two-slot
-      `grub.cfg` with its `grubenv` block, the userspace half of the A/B design with the
-      `python3` it needs, and the maintenance console -- the `console=` kernel arguments, the
-      `getty@tty1` symlink and the root credential. The rebuilt image should reach a login
-      prompt with `/state` and `/library` mounted, GRUB should default to slot A from the
-      environment block rather than from a hardcoded entry, and
-      `enable-ai-firstboot-health.service` should succeed with a slot state record on `/state`.
-      The build now needs `ROOT_PASSWORD_HASH_FILE`, and the boot test should no longer report
-      that the root account is locked.
+- [ ] WP1: Boot the image on real hub hardware. The emulated run proves the image is internally
+      consistent; qemu `virt` with edk2 is neither a Raspberry Pi 5 nor an RK3588 board, and
+      neither boots through that firmware path. Each board's console argument and boot chain is
+      part of its own bring-up.
+- [ ] WP1: Boot-test the rows the fresh-flash boot did not reach: an update staged into slot B
+      that boots and is promoted, a candidate that fails its health check and rolls back, and a
+      candidate that exhausts its boot attempts. All three are proved at the state-machine layer
+      and none at the boot layer; the bootloader's candidate branches have never executed. A
+      staged candidate is also the only thing that proves GRUB reads the `grubenv` block at all:
+      on a fresh image the block agrees with the config's own fallbacks, so the boot looks the
+      same whether `load_env` worked or silently did not.
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
@@ -118,10 +118,21 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#failed-data-mounts-must-reach-the-health-check),
       [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)).
 - [x] WP1: Boot-test the ARM64 image artifact under qemu/UEFI and record the serial
-      transcripts. The image does not boot; four stacked defects are described in
+      transcripts. The first run did not boot; four stacked defects are described in
       [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md)
       ([`scripts/boot_test_os_image.py`](scripts/boot_test_os_image.py),
       `make os-image-boot-test`,
+      [`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/)).
+- [x] WP1: Rebuild the ARM64 image on a Linux builder from current source and boot it. The
+      10 August artifact reaches a login prompt in under 40 seconds with no failed unit: GRUB
+      loads its own partition modules and boots slot A from a computed default, all four
+      filesystems mount, `enable-ai-firstboot-health.service` passes and writes
+      `/state/enable-ai/slot-state.json`, and the boot test logs in as `root` with the
+      credential the build was given and asks the running hub thirteen read-only questions
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#boot-test-results),
+      [`scripts/boot_test_os_image.py`](scripts/boot_test_os_image.py),
+      `make os-image-boot-test ROOT_PASSWORD_FILE=/path`,
+      [`measurements/wp1-os-image-arm64/build-record.json`](measurements/wp1-os-image-arm64/build-record.json),
       [`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/)).
 - [x] WP1: Local A/B slot state machine and rollback simulation covering promotion, health
       failure and exhausted boot attempts, with the staged state pinned byte-identical to the

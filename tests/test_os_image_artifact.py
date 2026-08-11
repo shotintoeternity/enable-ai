@@ -356,10 +356,15 @@ def test_wp1_os_image_artifact_is_recorded_with_build_path():
     assert "make os-image-plan" in doc
     assert "measurements/wp1-os-image-arm64/build-record.json" in doc
     assert "built-not-boot-tested" in doc
-    assert "3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c" in doc
     assert "scripts/build_os_image_artifact.py" in readme
     assert build_record["schema"] == "enable-ai/os-image-build/1"
-    assert build_record["image_sha256"] == "3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c"
-    assert "parted -s dist/enable-ai-hub-os-2026.08.09-arm64.img mklabel gpt" in BUILD_LOG.read_text(
-        encoding="utf-8"
-    )
+    # The record, the doc, the README and the command log all have to name one artifact. The
+    # previous image was superseded by a rebuild, and a sha256 pinned in four places is how a
+    # stale one gets noticed.
+    image = build_record["artifacts"]["image"]
+    digest = build_record["image_sha256"]
+    assert image in doc
+    assert image in readme
+    assert digest in doc
+    assert digest in readme
+    assert f"parted -s dist/{image} mklabel gpt" in BUILD_LOG.read_text(encoding="utf-8")

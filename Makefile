@@ -25,7 +25,7 @@ help:
 	@echo "make client-shell-demo - queue one offline-first client request locally"
 	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
 	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path - build the WP1 image on Linux"
-	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] - boot the WP1 image under qemu"
+	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] [ROOT_PASSWORD_FILE=/path] - boot the WP1 image under qemu"
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
 	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
 	@echo "make slot-rollback-simulate SCENARIO=health-failure - simulate the WP1 A/B slot state machine"
@@ -179,7 +179,9 @@ os-image-build:
 		--root-password-hash-file "$(ROOT_PASSWORD_HASH_FILE)"
 
 os-image-boot-test:
-	$(PYTHON) scripts/boot_test_os_image.py $(if $(IMAGE),--image "$(IMAGE)") $(if $(MODE),--mode "$(MODE)")
+	$(PYTHON) scripts/boot_test_os_image.py $(if $(IMAGE),--image "$(IMAGE)") $(if $(MODE),--mode "$(MODE)") \
+		$(if $(BUILD_RECORD),--build-record "$(BUILD_RECORD)") \
+		$(if $(ROOT_PASSWORD_FILE),--root-password-file "$(ROOT_PASSWORD_FILE)")
 
 update-bundle-validate: venv
 	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)

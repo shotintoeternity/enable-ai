@@ -1,25 +1,35 @@
 {
   "architecture": "arm64",
   "artifacts": {
-    "build_record": "enable-ai-hub-os-2026.08.09-arm64.build.json",
-    "command_log": "enable-ai-hub-os-2026.08.09-arm64.build.log",
-    "image": "enable-ai-hub-os-2026.08.09-arm64.img",
-    "image_sha256": "enable-ai-hub-os-2026.08.09-arm64.img.sha256"
+    "build_record": "enable-ai-hub-os-2026.08.10-arm64.build.json",
+    "command_log": "enable-ai-hub-os-2026.08.10-arm64.build.log",
+    "image": "enable-ai-hub-os-2026.08.10-arm64.img",
+    "image_sha256": "enable-ai-hub-os-2026.08.10-arm64.img.sha256"
   },
   "boot": {
     "active_root_label": "root_a",
+    "environment_block": "EAIBOOT:/grubenv",
     "firmware": "UEFI",
-    "grub_target": "arm64-efi"
+    "grub_target": "arm64-efi",
+    "max_boot_attempts": 3
   },
   "built_on": {
     "machine": "aarch64",
-    "python": "3.10.12",
+    "python": "3.11.2",
     "system": "Linux"
   },
-  "command_log": "enable-ai-hub-os-2026.08.09-arm64.build.log",
+  "command_log": "enable-ai-hub-os-2026.08.10-arm64.build.log",
+  "console": {
+    "kernel_arguments": "console=tty1 console=ttyAMA0,115200",
+    "root_login": "root-password-set",
+    "root_password_hash_scheme": "$6$",
+    "serial_baud": 115200,
+    "serial_device": "ttyAMA0",
+    "virtual_terminal_getty": "getty@tty1.service"
+  },
   "debian_mirror": "https://deb.debian.org/debian",
   "debian_release": "bookworm",
-  "image_sha256": "3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c",
+  "image_sha256": "1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4",
   "image_size_mib": 4096,
   "partition_table": "gpt",
   "partitions": [
@@ -72,5 +82,5 @@
   ],
   "schema": "enable-ai/os-image-build/1",
   "status": "built-not-boot-tested",
-  "version": "2026.08.09"
+  "version": "2026.08.10"
 }

@@ -5,18 +5,86 @@
     "python": "3.14.6",
     "system": "Darwin"
   },
-  "image": "enable-ai-hub-os-2026.08.09-arm64.img",
-  "image_sha256": "3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c",
+  "image": "enable-ai-hub-os-2026.08.10-arm64.img",
+  "image_sha256": "1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4",
   "machine": "qemu-system-aarch64 -machine virt -cpu cortex-a72",
   "runs": [
     {
-      "booted_to_userspace": false,
-      "elapsed_seconds": 120.2,
-      "failures": [
-        "GRUB could not resolve the root_a filesystem label",
-        "GRUB never loaded a kernel",
-        "GRUB exhausted every boot entry"
-      ],
+      "booted_to_userspace": true,
+      "console_login": {
+        "attempted": true,
+        "checks": [
+          {
+            "command": "cat /proc/cmdline",
+            "exit_status": 0,
+            "verdict": "transcript"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /boot/efi",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /state",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /library",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "systemctl is-system-running --wait",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "systemctl --failed --no-legend --plain",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "test \"$(systemctl show -p Result --value enable-ai-firstboot-health)\" = success",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "systemctl status --no-pager --lines=20 enable-ai-firstboot-health",
+            "exit_status": 3,
+            "verdict": "transcript"
+          },
+          {
+            "command": "cat /state/enable-ai/slot-state.json",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "ls -1 /state/enable-ai",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "tr -d '#' < /boot/efi/grubenv",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "cat /etc/enable-ai/os-version",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          }
+        ],
+        "logged_in": true,
+        "reason": null
+      },
+      "elapsed_seconds": 36.3,
+      "failures": [],
       "grub_interaction": {
         "commands_issued": [],
         "entered_grub_shell": false,
@@ -50,23 +118,89 @@
       "serial_log": "serial-as-built.log",
       "stages_reached": {
         "grub_started": true,
-        "health_unit_ran": false,
-        "kernel_started": false,
-        "login_prompt": false,
+        "health_unit_ran": true,
+        "kernel_started": true,
+        "login_prompt": true,
         "uefi_firmware": true,
-        "userspace_started": false
+        "userspace_started": true
       }
     },
     {
-      "booted_to_userspace": false,
-      "elapsed_seconds": 131.9,
-      "failures": [
-        "the state partition did not mount",
-        "the library partition did not mount",
-        "the ESP did not mount",
-        "systemd dropped to emergency mode instead of rolling back",
-        "the emergency shell is unreachable: the root account is locked"
-      ],
+      "booted_to_userspace": true,
+      "console_login": {
+        "attempted": true,
+        "checks": [
+          {
+            "command": "cat /proc/cmdline",
+            "exit_status": 0,
+            "verdict": "transcript"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /boot/efi",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /state",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "findmnt -no SOURCE,TARGET,OPTIONS /library",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "systemctl is-system-running --wait",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "systemctl --failed --no-legend --plain",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "test \"$(systemctl show -p Result --value enable-ai-firstboot-health)\" = success",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "systemctl status --no-pager --lines=20 enable-ai-firstboot-health",
+            "exit_status": 3,
+            "verdict": "transcript"
+          },
+          {
+            "command": "cat /state/enable-ai/slot-state.json",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "ls -1 /state/enable-ai",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "tr -d '#' < /boot/efi/grubenv",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          },
+          {
+            "command": "cat /etc/enable-ai/os-version",
+            "exit_status": 0,
+            "verdict": "exit-status"
+          }
+        ],
+        "logged_in": true,
+        "reason": null
+      },
+      "elapsed_seconds": 39.4,
+      "failures": [],
       "grub_interaction": {
         "commands_issued": [
           "insmod part_gpt",
@@ -109,9 +243,9 @@
       "serial_log": "serial-grub-modules.log",
       "stages_reached": {
         "grub_started": true,
-        "health_unit_ran": false,
+        "health_unit_ran": true,
         "kernel_started": true,
-        "login_prompt": false,
+        "login_prompt": true,
         "uefi_firmware": true,
         "userspace_started": true
       }

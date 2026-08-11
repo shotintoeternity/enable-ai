@@ -88,13 +88,16 @@ second-machine runbook and evidence paths for producing that packet. It is the e
 format and capture plan, not a completed independent build.
 
 WP1 now has a concrete image build command in
-[`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py). The first ARM64
+[`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py). The current ARM64
 Debian/UEFI/A-B disk image artifact was built locally as
-`dist/enable-ai-hub-os-2026.08.09-arm64.img` with SHA-256
-`3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c`. The image is ignored
+`dist/enable-ai-hub-os-2026.08.10-arm64.img` with SHA-256
+`1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4`. The image is ignored
 build output, but the build record and command log are committed in
-[`measurements/wp1-os-image-arm64/`](measurements/wp1-os-image-arm64/). It is not boot-tested
-yet. The first signed USB update install-stage proof is recorded in
+[`measurements/wp1-os-image-arm64/`](measurements/wp1-os-image-arm64/). It boots: under
+qemu/UEFI it starts slot A, mounts all four filesystems, passes its first-boot health check,
+and accepts a root login at the serial console. The transcripts are in
+[`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/); nothing has run
+on hub hardware yet. The first signed USB update install-stage proof is recorded in
 [`measurements/wp1-usb-update-local-image/apply-log.json`](measurements/wp1-usb-update-local-image/apply-log.json).
 `scripts/simulate_slot_rollback.py` makes the A/B boot flow executable — staging a candidate,
 charging a boot attempt before each boot, promoting a healthy candidate, and returning to the
@@ -114,8 +117,9 @@ The hub also has a local maintenance console now, which every degraded outcome i
 had been quietly assuming: `console=` arguments on each kernel line so the kernel and systemd
 agree where it is, a `getty@tty1` for a hub with a screen, and a root credential the build must
 be given before it will run — without which `sulogin` at an emergency prompt refuses the
-operator, as the boot test recorded. Still not a booted image: the shipped artifact predates
-every fix since the boot test.
+operator, as the first boot test recorded. The rebuilt image has now been logged into: the boot
+test answers the prompt as `root` and asks the running hub what mounted, what failed and what
+the health check decided.
 
 Four things the code has already changed in this specification, all by contradicting it:
 

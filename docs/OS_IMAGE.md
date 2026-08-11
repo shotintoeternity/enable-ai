@@ -1,11 +1,14 @@
 # Hub OS Image Plan
 
-Status as of 10 August 2026: implementation plan, first ARM64 image artifact,
-a local signed USB update apply proof, a local A/B slot state-machine rollback simulation, both
-halves of the A/B implementation -- the bootloader's and userspace's -- and a reachable local
-maintenance console. The image has now been boot-tested under emulation and **it does not
-boot**. The findings and the evidence are in [Boot test results](#boot-test-results) below. The
-shipped artifact predates every fix since, so nothing described here has been proved by a boot.
+Status as of 10 August 2026: implementation plan, an ARM64 image artifact, a local
+signed USB update apply proof, a local A/B slot state-machine rollback simulation, both halves
+of the A/B implementation -- the bootloader's and userspace's -- and a reachable local
+maintenance console.
+The image has been rebuilt on a Linux builder from current source and boot-tested under
+emulation, and **it boots**. GRUB resolves slot A and starts it, all four filesystems mount, the
+first-boot health check passes and writes its record, and the operator logs in at the serial
+console with the credential the build was given. The transcripts are in
+[Boot test results](#boot-test-results) below. None of it has run on hub hardware.
 
 This is the first WP1 artifact: the minimal Debian image shape and the A/B rollback design
 that future image-building scripts must implement. The plan is intentionally conservative:
@@ -205,7 +208,7 @@ A real build runs:
 
 ```text
 sudo python3 scripts/build_os_image_artifact.py \
-  --version 2026.08.09 \
+  --version 2026.08.10 \
   --architecture arm64 \
   --root-password-hash-file /run/enable-ai-root-hash \
   --output-dir dist \
@@ -223,28 +226,36 @@ The credential has no default, so the build refuses to run without one; see that
 where the hash comes from. `make os-image-plan` is unaffected -- printing the plan needs no
 credential.
 
-The first local artifact was built on 9 August 2026 for ARM64 through a Docker-hosted Linux
-builder. The image itself is local build output and is not committed to git, but the build
+The current artifact was built on 10 August 2026 for ARM64 through a Docker-hosted Linux
+builder -- a `debian:bookworm-slim` aarch64 container with the tools above, running privileged
+so `debootstrap` can make device nodes and mount `/proc` in the chroot. No loop device is
+needed: the filesystems are made with `mkfs.ext4 -d` and `mtools`, which is why a container is
+enough. The image itself is local build output and is not committed to git, but the build
 record and command log are committed as
 [`measurements/wp1-os-image-arm64/build-record.json`](../measurements/wp1-os-image-arm64/build-record.json)
 and [`measurements/wp1-os-image-arm64/build.log`](../measurements/wp1-os-image-arm64/build.log):
 
 ```text
-dist/enable-ai-hub-os-2026.08.09-arm64.img
-dist/enable-ai-hub-os-2026.08.09-arm64.img.sha256
-dist/enable-ai-hub-os-2026.08.09-arm64.build.json
-dist/enable-ai-hub-os-2026.08.09-arm64.build.log
+dist/enable-ai-hub-os-2026.08.10-arm64.img
+dist/enable-ai-hub-os-2026.08.10-arm64.img.sha256
+dist/enable-ai-hub-os-2026.08.10-arm64.build.json
+dist/enable-ai-hub-os-2026.08.10-arm64.build.log
 ```
 
-The SHA-256 recorded in `dist/enable-ai-hub-os-2026.08.09-arm64.img.sha256` is:
+The SHA-256 recorded in `dist/enable-ai-hub-os-2026.08.10-arm64.img.sha256` is:
 
 ```text
-3de1ed956d8ac3e9c3c9e3da981f0f8a19594cc72232e2590c7a69588d3c942c
+1fb12a9fed4ee847db6acfb4c49885ed88dd4e74f546a4fa6a705cd1831db7b4
 ```
 
-`shasum -a 256 -c` passed, and `parted` reported the expected GPT layout with `boot`,
-`root_a`, `root_b`, `state`, and `library` partitions. The build record status remains
-`built-not-boot-tested` until the image has started in a VM or on ARM hardware.
+The build record says `built-not-boot-tested`, because that is what the build knew when it
+wrote it and the committed copy is the build's own output rather than a field edited later.
+Whether this artifact boots is a separate measurement with a separate record:
+[Boot test results](#boot-test-results), which pins the same SHA-256.
+
+It replaces the 9 August artifact, `3de1ed95...`, which did not boot. That image also turned
+out not to have been built from the committed script -- see defect 3 below -- so the rebuild is
+what put the source and the artifact back in agreement.
 
 WP1 build scripts must produce these files for each architecture:
 
@@ -466,8 +477,19 @@ that the selection logic behaves. The one construct it cannot vouch for, `-a` in
 `[ -f /vmlinuz -a -f /initrd.img ]`, was confirmed against `grub-core/commands/test.c` in the GRUB
 2.06 release tarball, which handles `-a` and `-o`.
 
-Nothing here has been booted: no artifact carries this config yet, so no rollback row in the
-verification plan has moved.
+One path through it has now been executed. The 10 August image carries this config, and the
+`as-built` boot test shows GRUB loading the modules, resolving `root_a`, and booting the entry
+its `set default="slot_$selected"` names; see [Boot test results](#boot-test-results).
+
+That path does not exercise the environment block, and saying it did would be the easiest
+mistake to make here. The config seeds `active_slot=a`, `boot_candidate=` and both counters to
+zero before `load_env`, and a freshly built block holds those same four values, so a boot where
+`load_env` worked and a boot where it silently failed produce the same menu and the same kernel
+line. Only a block that disagrees with the seed can tell them apart, and only a staged candidate
+produces one. The candidate branches -- the attempt decrement, the `save_env` charged before the
+kernel starts, the fall-through when a counter reaches zero -- are all in that unrun half. What
+is known about the block from this run comes from the other side of it: the health check read
+the same file from a booted hub and found it already correct.
 
 ## Userspace A/B Implementation
 
@@ -605,6 +627,12 @@ staged files rather than a running kernel's, and the remount and the reboot are 
 than performed. It proves the promotion, the rollback, the mirror and both writes; it does not
 prove that a bootloader ever reaches them.
 
+One scenario no longer needs that caveat. `fresh-flash` has now run for real: on the 10 August
+image the unit started on a booted hub, read the actual `/proc/cmdline` and
+`/proc/self/mountinfo`, seeded the record from the template onto an empty `state` partition, and
+left the environment block alone. See [Boot test results](#boot-test-results). The four
+scenarios that need a candidate slot are still staged files.
+
 ## Boot Test Results
 
 [`scripts/boot_test_os_image.py`](../scripts/boot_test_os_image.py) (`make os-image-boot-test`)
@@ -612,10 +640,92 @@ boots the image artifact under `qemu-system-aarch64 -machine virt` with edk2 UEF
 records the serial console. qemu runs against a qcow2 overlay, so the artifact keeps the
 sha256 in its build record; the script refuses to run if it does not.
 
+Given the console password, it also logs in at the prompt and asks the running hub thirteen
+read-only questions. That step exists because a login prompt only proves something is asking:
+the credential, the mounts and the health check's verdict are proved by answering it. The
+password is passed as a file and never reaches the record; `login` does not echo it, so it is
+not in the transcript either.
+
+The recorded run was:
+
+```text
+make os-image-boot-test ROOT_PASSWORD_FILE=/run/enable-ai-root-password
+```
+
+With no `IMAGE=`, the image is the one the build record names, so a rebuild cannot be
+boot-tested against the previous artifact by accident. The password is the plaintext behind the
+hash the build was given; there is no default, and without it the run stops at the login prompt
+and records that it did.
+
 Evidence: [`measurements/wp1-os-image-boot-test/`](../measurements/wp1-os-image-boot-test/).
 
-The first run of `enable-ai-hub-os-2026.08.09-arm64.img` found four defects stacked behind one
-another. Each was only visible once the one before it was worked around.
+### The 10 August run: it boots
+
+`enable-ai-hub-os-2026.08.10-arm64.img`, rebuilt from current source, reaches a login prompt in
+under 40 seconds with no failed unit, in both modes:
+
+| Stage | `as-built` | `grub-modules` |
+|---|---|---|
+| UEFI firmware, GRUB menu, kernel | reached | reached |
+| Userspace, health unit, login prompt | reached | reached |
+| Faults | none | none |
+| Console login and checks | logged in, 13 of 13 | logged in, 13 of 13 |
+
+`as-built` is the result that matters: the shipped `grub.cfg` now loads `part_gpt`/`ext2`
+itself, so GRUB resolves `root_a`, computes its default entry as `slot_$selected`, and boots it.
+The `grub-modules` mode has nothing left to isolate -- it is kept as the control that says so.
+
+What the console answered, from
+[`serial-as-built.log`](../measurements/wp1-os-image-boot-test/serial-as-built.log):
+
+```text
+BOOT_IMAGE=/vmlinuz root=LABEL=root_a ro quiet console=tty1 console=ttyAMA0,115200
+/dev/vda2 /      ro,relatime,errors=remount-ro
+/dev/vda1 /boot/efi ro,relatime,fmask=0022,...
+/dev/vda4 /state rw,relatime
+/dev/vda5 /library rw,relatime
+running
+enable-ai-firstboot-health[258]: run-health-checks: passed: every health check passed
+enable-ai-firstboot-health[258]: health-check: passed: health check passed on the previous good slot a
+enable-ai-firstboot-health[258]: write-slot-state: written: written to /state/enable-ai/slot-state.json
+enable-ai-firstboot-health[258]: write-environment-block: unchanged: /boot/efi/grubenv already says this
+```
+
+The `systemctl --failed` line printed nothing, which is the point of including it. The full
+console exchange, thirteen commands and their exit statuses, is in the transcript and in
+[`boot-test.json`](../measurements/wp1-os-image-boot-test/boot-test.json).
+
+Every claim in this document that needed a boot now has one, for the fresh-flash path:
+
+- The bootloader selected a slot and booted it. `/proc/cmdline` says `root=LABEL=root_a`, and
+  the menu's default was computed as `slot_$selected` rather than hardcoded. What this run does
+  **not** prove is that `load_env` did anything: the config sets `active_slot=a`,
+  `boot_candidate=` and both counters to zero before it reads the block, and a freshly built
+  block says exactly that, so the boot is identical whether GRUB read it or silently did not.
+  Discriminating the two needs a staged candidate, which is what the deferred boot-test rows in
+  [`TASKS.md`](../TASKS.md) are for.
+- All four filesystems mounted, root read-only, `state` and `library` read-write. This is what
+  defects 2 and 3 broke.
+- `systemctl is-system-running` says `running`, and `systemctl --failed` is empty. The `nofail`
+  data mounts cost nothing on a hub where they succeed.
+- The health check ran on the real kernel command line and the real mount table, passed, and
+  wrote `/state/enable-ai/slot-state.json` -- `active: a`, `good.a: true`, no candidate. It left
+  `/boot/efi/grubenv` alone because the block already said that, which is the read-only-ESP
+  common case the check was written for.
+- Root logged in at the serial console with the hash the build was given. The `$6$` field
+  replaced debootstrap's `*`, and `login` accepted it.
+
+What the emulated run still does not establish: qemu `virt` with edk2 is not a Raspberry Pi 5 or
+an RK3588 board, neither of which boots through this firmware path. And a fresh flash is one row
+of the [verification plan](#verification-plan) -- an update staged into slot B, a candidate that
+fails its health check, and a candidate that exhausts its attempts have all been proved at the
+state-machine layer and none of them at the boot layer.
+
+### The 9 August run: four stacked defects
+
+The first run, of `enable-ai-hub-os-2026.08.09-arm64.img`, found four defects stacked behind one
+another. Each was only visible once the one before it was worked around. They are kept here
+because they are what the fixes above are for.
 
 | # | Defect | Where it stops |
 |---|---|---|
@@ -624,26 +734,27 @@ another. Each was only visible once the one before it was worked around.
 | 3 | `/state` and `/library` do not exist in the shipped root slot | `state.mount` and `library.mount` fail |
 | 4 | A failed mount drops to emergency mode, and the root account is locked | Unrecoverable: no rollback, and `sulogin` refuses the operator |
 
-Defect 1 is what the `as-built` run hits, and it is fatal on its own: GRUB draws its menu,
-then reports `no such device: root_a` and exhausts every entry. `grub-mkstandalone` embeds the
-modules in `BOOTAA64.EFI` but does not activate them, and a GRUB command line confirms it --
-`ls` shows only `(hd0)` with no partitions, and after `insmod part_gpt` and `insmod ext2` the
-identical `search --no-floppy --label root_a` resolves to `hd0,gpt2`. The build script now
+Defect 1 was what the `as-built` run hit, and it was fatal on its own: GRUB drew its menu, then
+reported `no such device: root_a` and exhausted every entry. `grub-mkstandalone` embeds the
+modules in `BOOTAA64.EFI` but does not activate them, and a GRUB command line confirmed it --
+`ls` showed only `(hd0)` with no partitions, and after `insmod part_gpt` and `insmod ext2` the
+identical `search --no-floppy --label root_a` resolved to `hd0,gpt2`. The build script now
 writes those `insmod` lines into `grub.cfg`.
 
-The `grub-modules` run loads the two modules by hand and boots the same artifact past GRUB, so
-defects 2-4 are what the image does once a kernel is running. The kernel starts, the initramfs
-mounts `root_a` read-only, systemd starts -- and then all three data mounts fail because their
-mount points are missing from the read-only root. The partitions themselves are correct:
-`blkid` inside the guest lists all five with the expected labels, types and UUIDs.
+The `grub-modules` run loaded the two modules by hand and booted the same artifact past GRUB, so
+defects 2-4 were what the image did once a kernel was running. The kernel started, the initramfs
+mounted `root_a` read-only, systemd started -- and then all three data mounts failed because
+their mount points were missing from the read-only root. The partitions themselves were correct:
+`blkid` inside the guest listed all five with the expected labels, types and UUIDs.
 
-Defect 3 is a discrepancy between the artifact and the source that built it. The committed
+Defect 3 was a discrepancy between the artifact and the source that built it. The committed
 build script does create `/state` and `/library`, and `mkfs.ext4 -d` was measured inside the
-guest to copy empty directories, so a rebuild from current source will contain them. The
-shipped image does not, which means it was not built from the committed script. `/boot/efi`
-was genuinely missing from the script and has been added.
+guest to copy empty directories, so a rebuild from current source had to contain them; the
+shipped image did not, which means it was not built from the committed script. `/boot/efi` was
+genuinely missing from the script and has been added. The 10 August rebuild is what settled it:
+the same three mounts now come up.
 
-Defect 4 is the design finding rather than a build bug. A hub whose data partition fails to
+Defect 4 was the design finding rather than a build bug. A hub whose data partition fails to
 mount does not roll back to the previous good slot -- it parks at an emergency prompt that
 nobody can log into, which is the exact outcome the A/B design in this document exists to
 prevent. The `Boot failure` and `Health failure` rollback triggers above assume a failure the
@@ -651,11 +762,9 @@ bootloader or the health check can observe; a failed `local-fs.target` is neithe
 decision that resolves it is [Failed data mounts](#failed-data-mounts-must-reach-the-health-check)
 below. That decision keeps a data-mount failure out of emergency mode; it does not make an
 emergency prompt reached some other way any more answerable, and the locked root account is the
-half that does. [Local maintenance console](#local-maintenance-console) is that half.
-
-What the emulated run does not establish: qemu `virt` with edk2 is not a Raspberry Pi 5 or an
-RK3588 board, neither of which boots through this firmware path. It proves the image is
-internally consistent enough to boot, not that it boots on hub hardware.
+half that does. [Local maintenance console](#local-maintenance-console) is that half. Both
+halves are in the 10 August image; neither has been exercised by a boot that actually failed,
+because no boot has failed since.
 
 ## Failed Data Mounts Must Reach the Health Check
 
@@ -863,9 +972,12 @@ The same check passes for a `$y$` yescrypt hash from `mkpasswd`. The last line i
 this replaces: the `*` debootstrap leaves behind matches no password at all, which is why the
 boot test's emergency prompt had nothing to accept.
 
-Nothing here has been logged into. The boot test already looks for a `login:` prompt and already
-recognises *"the root account is locked"* as a failure; both are how this slice gets checked, and
-both need the rebuilt image from [`TASKS.md`](../TASKS.md) before they can say anything.
+It has now been logged into. On the 10 August image the boot test answered the prompt as `root`,
+`login` accepted the password behind the `$6$` field, and the shell that came back ran the
+thirteen console checks recorded in [Boot test results](#boot-test-results). That is the getty
+half. `sulogin` at an emergency prompt reads the same `/etc/shadow` field through the same
+`libcrypt`, and no boot has reached an emergency prompt since the credential existed, so that
+half is inference from a shared mechanism rather than a second measurement.
 
 ## Verification Plan
 
@@ -894,9 +1006,10 @@ Where each row stands locally:
   installer leaves the inactive slot bytes untouched when it does.
 - `Healthy update`, `Boot failure` and `Health failure` are simulated at the slot state-machine
   layer by [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py).
-- `Fresh flash` is exercised at the userspace layer only: a hub with an empty `state` partition
-  seeds its record from the template in the root slot and marks slot A good. Whether it boots at
-  all is the row's other half, and that is still open.
+- `Fresh flash` is the one row that has passed end to end under emulation. The 10 August image
+  boots to slot A, the root is read-only, the data partitions mount, no unit fails, and the
+  health check marks slot A good from a booted hub rather than from a staged tree. It has not
+  passed on hub hardware, which is what the row finally asks for.
 - The same three rows are exercised at the userspace layer by
   [`scripts/hub_firstboot_health.py`](../scripts/hub_firstboot_health.py), which is the code the
   hub runs rather than a model of it. It promotes, rolls back, mirrors the bootloader's own
@@ -905,10 +1018,9 @@ Where each row stands locally:
   [Bootloader A/B implementation](#bootloader-ab-implementation), checked against real GRUB but
   never executed.
 - Every row that ends with a person at the hub -- a failed candidate to diagnose, a disk fault
-  with nothing to roll back to -- now has a console to end at. What that console is, and what
-  about it is checked, is [Local maintenance console](#local-maintenance-console). No row moves
-  on it: a login prompt is proved by logging in.
-- No row is proved at the boot layer. Every row in this table still needs a booted image on a
-  VM and on hub hardware before WP1 can be called done. The first emulated boot attempt is
-  recorded in [Boot test results](#boot-test-results); the image did not boot, so no row
-  advanced.
+  with nothing to roll back to -- now has a console to end at, and the boot test has logged into
+  it. What that console is, and what about it is checked, is
+  [Local maintenance console](#local-maintenance-console).
+- One row is proved at the boot layer, under emulation: `Fresh flash`. The other six still need
+  a booted image, and every row needs one on hub hardware before WP1 can be called done. The
+  runs are recorded in [Boot test results](#boot-test-results).
