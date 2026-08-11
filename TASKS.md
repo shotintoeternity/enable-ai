@@ -4,40 +4,8 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 
 ## Now
 
-The hardware these captures are waiting on, and what each purchase unblocks, is listed in
-[`TOBUY.md`](TOBUY.md).
-
-- [ ] WP2: Capture a real Tesla P40 Hub B probe, replace the constructed fixture, and record
-      JSONL benchmark rows.
-- [ ] WP2: Capture a real Instinct MI50 Hub B probe on the chosen runtime path, replace the
-      constructed fixture, and record JSONL benchmark rows.
-- [ ] WP2: Capture a real RK3588 Hub A probe, replace the constructed fixture, and record
-      JSONL benchmark rows.
-- [ ] WP2: Capture a real Raspberry Pi 5 Hub A probe, replace the constructed fixture, and
-      record JSONL benchmark rows.
-- [ ] WP2: Regenerate [`docs/TARGET_BENCHMARKS.md`](docs/TARGET_BENCHMARKS.md) after each real
-      target run with `make target-benchmark-doc` so the table distinguishes measured rows from
-      constructed rows.
-
-## Next
-
-- [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
-      fixture.
-- [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
-- [ ] WP1: Boot the image on real hub hardware. The emulated run proves the image is internally
-      consistent; qemu `virt` with edk2 is neither a Raspberry Pi 5 nor an RK3588 board, and
-      neither boots through that firmware path. Each board's console argument and boot chain is
-      part of its own bring-up.
-- [ ] WP1: Close the window between the login prompt and the health check's verdict.
-      `enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`, which orders it
-      before the target is reached and not before the getty that target wants, so an operator can
-      log in and act while the slot state is still being decided. Two writers then race through
-      the same `/state/enable-ai/slot-state.json.new` temporary name and one loses its source.
-      Both halves need fixing: order the getty after the health check, and give `write_json` a
-      temporary name that is unique per process
-      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-login-prompt-can-beat-the-health-check)).
-- [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
-      machine.
+Everything here can be picked up today, on a development machine, with no hardware this project
+does not already have.
 
 ### Making the hub serve something
 
@@ -86,7 +54,47 @@ the library is.
       command that installs a pack onto `/library` from removable media with the signature and
       hash verification the update path already has.
 
-## Completed Local Proofs
+### Loose ends
+
+- [ ] WP1: Close the window between the login prompt and the health check's verdict.
+      `enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`, which orders it
+      before the target is reached and not before the getty that target wants, so an operator can
+      log in and act while the slot state is still being decided. Two writers then race through
+      the same `/state/enable-ai/slot-state.json.new` temporary name and one loses its source.
+      Both halves need fixing: order the getty after the health check, and give `write_json` a
+      temporary name that is unique per process
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-login-prompt-can-beat-the-health-check)).
+
+## Blocked on hardware
+
+The hardware these captures are waiting on, and what each purchase unblocks, is listed in
+[`TOBUY.md`](TOBUY.md).
+
+- [ ] WP2: Capture a real Tesla P40 Hub B probe, replace the constructed fixture, and record
+      JSONL benchmark rows.
+- [ ] WP2: Capture a real Instinct MI50 Hub B probe on the chosen runtime path, replace the
+      constructed fixture, and record JSONL benchmark rows.
+- [ ] WP2: Capture a real RK3588 Hub A probe, replace the constructed fixture, and record
+      JSONL benchmark rows.
+- [ ] WP2: Capture a real Raspberry Pi 5 Hub A probe, replace the constructed fixture, and
+      record JSONL benchmark rows.
+- [ ] WP2: Regenerate [`docs/TARGET_BENCHMARKS.md`](docs/TARGET_BENCHMARKS.md) after each real
+      target run with `make target-benchmark-doc` so the table distinguishes measured rows from
+      constructed rows.
+- [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
+      fixture.
+- [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
+- [ ] WP1: Boot the image on real hub hardware. The emulated run proves the image is internally
+      consistent; qemu `virt` with edk2 is neither a Raspberry Pi 5 nor an RK3588 board, and
+      neither boots through that firmware path. Each board's console argument and boot chain is
+      part of its own bring-up.
+
+## Blocked on a second machine
+
+- [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
+      machine.
+
+## Completed: runtime, library and client notes
 
 - [x] WP2: Hardware probe and backend selector.
 - [x] WP2: First local end-to-end llama.cpp/Metal measurement on the development machine.
@@ -121,7 +129,7 @@ the library is.
 - [x] WP5: Second concrete client device class install notes for Linux laptops
       ([`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md)).
 
-## Later
+## Completed: OS image, mesh, client and reproducibility
 
 - [x] WP1: Minimal Debian image plan with A/B rollback design
       ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md)).
