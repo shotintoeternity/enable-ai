@@ -208,6 +208,10 @@ def test_console_checks_prove_the_things_the_boot_flow_promises():
     assert "cat /proc/cmdline" in commands
     assert "/state/enable-ai/slot-state.json" in commands
     assert "/boot/efi/grubenv" in commands
+    # The prompt answering these questions started after the health check, not beside it. Asked
+    # of both gettys, and of the ordering systemd resolved rather than the text of a unit file.
+    assert "systemctl show -p After serial-getty@ttyAMA0 | grep -q enable-ai" in commands
+    assert "systemctl show -p After getty@tty1 | grep -q enable-ai" in commands
 
 
 def test_the_image_to_boot_defaults_to_the_one_the_build_record_names(tmp_path):

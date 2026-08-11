@@ -93,6 +93,14 @@ SERIAL_CONSOLES = {"arm64": "ttyAMA0", "amd64": "ttyS0", "x86_64": "ttyS0"}
 SERIAL_CONSOLE_BAUD = 115200
 VT_GETTY_UNIT = "getty@tty1.service"
 GETTY_TEMPLATE_PATH = "/lib/systemd/system/getty@.service"
+FIRSTBOOT_HEALTH_UNIT = "enable-ai-firstboot-health.service"
+# Both getty templates, because both produce a login prompt on a hub: getty@ for the screen
+# (autovt@ is a symlink to it, so it is covered too) and serial-getty@ for whatever device
+# systemd-getty-generator finds on the kernel command line. Drop-ins on a template apply to
+# every instance of it, including the instances a generator invents at boot, so neither name
+# needs a device in it -- which keeps this board-agnostic, the same as the console arguments.
+GETTY_TEMPLATES = ("getty@.service", "serial-getty@.service")
+GETTY_ORDERING_DROPIN = "10-after-enable-ai-firstboot-health.conf"
 SHADOW_PATH = "etc/shadow"
 # The two hash schemes Debian bookworm's libcrypt accepts and the two documented commands
 # produce: sha512crypt from `openssl passwd -6`, yescrypt from `mkpasswd -m yescrypt`. Anything
@@ -201,6 +209,8 @@ def build_plan(version, architecture, release=DEFAULT_DEBIAN_RELEASE, mirror=DEF
             "serial_device": SERIAL_CONSOLES.get(architecture),
             "serial_baud": SERIAL_CONSOLE_BAUD,
             "virtual_terminal_getty": VT_GETTY_UNIT,
+            # Every login prompt waits for the slot verdict. See _write_os_files.
+            "getty_ordered_after": FIRSTBOOT_HEALTH_UNIT,
             # The build has to be given one; it is never defaulted. See _install_root_password.
             "root_login": "root-password-hash-required",
         },
@@ -456,7 +466,7 @@ def _write_os_files(rootfs, version, update_public_key=None):
         ),
     )
     _write_text(
-        rootfs / "etc/systemd/system/enable-ai-firstboot-health.service",
+        rootfs / "etc/systemd/system" / FIRSTBOOT_HEALTH_UNIT,
         "\n".join(
             [
                 "[Unit]",
@@ -504,9 +514,9 @@ def _write_os_files(rootfs, version, update_public_key=None):
     _write_text(rootfs / UPDATE_PUBLIC_KEY_PATH, update_public_key)
     wants = rootfs / "etc/systemd/system/multi-user.target.wants"
     wants.mkdir(parents=True, exist_ok=True)
-    service_link = wants / "enable-ai-firstboot-health.service"
+    service_link = wants / FIRSTBOOT_HEALTH_UNIT
     if not service_link.exists():
-        service_link.symlink_to("../enable-ai-firstboot-health.service")
+        service_link.symlink_to("../" + FIRSTBOOT_HEALTH_UNIT)
     # The keyboard/display half of the maintenance console. Debian's getty.target.wants ships
     # only getty-static.service, which starts tty2-tty6 and skips tty1, and the preset that
     # would enable getty@tty1 does not run inside a debootstrap chroot. Write the symlink
@@ -521,6 +531,22 @@ def _write_os_files(rootfs, version, update_public_key=None):
     # image, so on the build host the link is dangling and exists() would answer False forever.
     if not getty_link.is_symlink():
         getty_link.symlink_to(GETTY_TEMPLATE_PATH)
+    # No login prompt before the slot has a verdict. `Before=multi-user.target` on the health
+    # check orders it before the target is *reached*, not before the units that target wants,
+    # and the getty is one of them -- so without this an operator can log in and start work on
+    # a slot still being decided, and two writers can meet in /state. The ordering goes on the
+    # getty side because the same trap is waiting on the other one: `Before=getty.target` would
+    # order the check before the target and not before the gettys wanted by it.
+    #
+    # After= and not Requires=: a health check that fails must still leave a console to find
+    # out why. A health check that hangs holds the prompt for the oneshot's start timeout and
+    # then the getty starts anyway, which is the right way round -- a delayed console beats a
+    # console that lies about which slot it is on.
+    for template in GETTY_TEMPLATES:
+        _write_text(
+            rootfs / "etc/systemd/system" / (template + ".d") / GETTY_ORDERING_DROPIN,
+            "\n".join(["[Unit]", f"After={FIRSTBOOT_HEALTH_UNIT}", ""]),
+        )
     # The template is what a hub with an empty state partition starts from. It is read-only, like
     # the rest of the root slot; the record the health check writes is on the state partition.
     _write_text(

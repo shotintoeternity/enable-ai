@@ -751,11 +751,16 @@ boots the image artifact under `qemu-system-aarch64 -machine virt` with edk2 UEF
 records the serial console. qemu runs against a qcow2 overlay, so the artifact keeps the
 sha256 in its build record; the script refuses to run if it does not.
 
-Given the console password, it also logs in at the prompt and asks the running hub thirteen
+Given the console password, it also logs in at the prompt and asks the running hub fifteen
 read-only questions. That step exists because a login prompt only proves something is asking:
 the credential, the mounts and the health check's verdict are proved by answering it. The
 password is passed as a file and never reaches the record; `login` does not echo it, so it is
 not in the transcript either.
+
+Thirteen of those questions were asked by the 11 August run recorded below. The last two ask
+each getty for the ordering systemd resolved, and were added with the fix in
+[The login prompt can beat the health check](#the-login-prompt-can-beat-the-health-check);
+they have not been through a builder yet.
 
 The recorded run was:
 
@@ -1048,9 +1053,50 @@ would have said so.
 
 The boot test now waits for `systemctl is-system-running --wait` before it stages, which is the
 right fix for a test -- it is not the hub's problem that a test was fast. The hub's half is two
-changes, and it is an open row in [`TASKS.md`](../TASKS.md): order the getty after the health
-check so a console appears only once the slot has a verdict, and give `write_json` a temporary
-name unique to the process holding it, so two writers cannot pick the same one.
+changes, and both are in the image now.
+
+**The login prompt waits for the verdict.** The ordering goes on the getty, not on the health
+check, because the health check side has the same trap waiting: `Before=getty.target` would
+order it before the target and not before the gettys wanted by it, which is the bug one step
+sideways. The build writes a drop-in on each getty template instead:
+
+```text
+/etc/systemd/system/getty@.service.d/10-after-enable-ai-firstboot-health.conf
+/etc/systemd/system/serial-getty@.service.d/10-after-enable-ai-firstboot-health.conf
+
+[Unit]
+After=enable-ai-firstboot-health.service
+```
+
+Templates, so neither file names a device -- `serial-getty@` covers whatever instance
+`systemd-getty-generator` invents from `console=`, on a board this image has never seen, and
+`getty@` covers the screen and `autovt@` with it. `After=` and not `Requires=`: a health check
+that *fails* must still leave a console to find out why, and one that hangs holds the prompt
+for the oneshot's start timeout and then lets the getty through anyway. A console that arrives
+late beats a console that lies about which slot it is on.
+
+The booted hub is asked to confirm it, once per getty, rather than being taken at its word:
+
+```text
+systemctl show -p After serial-getty@ttyAMA0 | grep -q enable-ai
+systemctl show -p After getty@tty1 | grep -q enable-ai
+```
+
+`show -p After` is the ordering systemd resolved -- drop-in and generator included -- not the
+text of a unit file. Those are the fourteenth and fifteenth console checks; the recorded run
+above predates them.
+
+**Two writers cannot pick the same temporary name.** `write_json` builds its temporary from the
+pid of the process holding it, `slot-state.json.new.257` rather than `slot-state.json.new`, and
+unlinks it if the write or the rename fails. A pid is unique among the processes alive at once,
+which is exactly the set that can collide; one process writes these sequentially, so it needs
+nothing finer. `stage_boot_candidate.py` and the update service import this function rather than
+reimplementing it, so all three writers moved together.
+
+The ordering makes the collision unreachable through the console, and the naming makes it
+harmless if some later service finds another way to it. Neither is sufficient on its own: an
+operator is not the only thing that can hold a second writer, and a getty that starts too early
+is a problem even on a hub where nothing writes.
 
 ### One root artifact, either slot
 

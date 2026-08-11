@@ -143,15 +143,18 @@ def boot(name, purpose, *, login=True, send_fixture=False, commands=(), end="pow
 
 # Wait for the boot to finish before touching anything the boot is still writing.
 #
-# `enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`, which orders it
-# before the target is *reached* and not before the units wanted by it -- so the getty starts in
-# parallel, and the login prompt can appear while the health check is still deciding. Staging
-# into that window means two processes writing /state/enable-ai/slot-state.json through the same
-# `.json.new` temporary name, and whichever renames second finds its source already gone.
+# This found the getty ordering defect by walking into it. `enable-ai-firstboot-health.service`
+# was ordered `Before=multi-user.target`, which orders it before the target is *reached* and not
+# before the units wanted by it -- so the getty started in parallel, and the login prompt could
+# appear while the health check was still deciding. Staging into that window meant two processes
+# writing /state/enable-ai/slot-state.json through the same `.json.new` temporary name, and
+# whichever renamed second found its source already gone. That is exactly what happened on the
+# one scenario with no slot copy to slow it down; the clone in the other two took long enough
+# that the race never showed, which is the worst way for a harness to be correct.
 #
-# That is exactly what happened on the one scenario with no slot copy to slow it down. The clone
-# in the other two took long enough that the race never showed, which is the worst way for a
-# harness to be correct.
+# The image carries both halves of the fix now -- the getty waits for the verdict, the temporary
+# name carries a pid -- and this wait stays regardless. A harness that reads state while a boot
+# is still settling is asking a question with no defined answer.
 SETTLE = (("systemctl is-system-running --wait", EXIT_STATUS),)
 
 CLONE_SLOT_B = (

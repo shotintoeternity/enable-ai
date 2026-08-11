@@ -10,11 +10,14 @@ against ``scripts/build_os_image_artifact.py``, which writes the same block at b
 from __future__ import annotations
 
 import argparse
+import errno
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -347,7 +350,49 @@ def test_the_record_is_replaced_atomically(tmp_path):
     health.write_json(str(path), simulator.initial_state())
 
     assert json.loads(path.read_text(encoding="utf-8")) == simulator.initial_state()
-    assert not (tmp_path / "enable-ai/slot-state.json.new").exists()
+    # Nothing left behind, whatever the temporary was called. Naming the old `.json.new` here
+    # would pass for free now that the name is never used, and prove nothing about cleanup.
+    assert [entry.name for entry in (tmp_path / "enable-ai").iterdir()] == ["slot-state.json"]
+
+
+def test_two_writers_cannot_pick_the_same_temporary_name(tmp_path):
+    # The defect: with a fixed `.json.new` suffix, two processes writing the same record build
+    # the same temporary, one rename moves it and the other finds its own source already gone.
+    # The health check and a staged candidate met exactly this way on a fast boot.
+    path = tmp_path / "enable-ai/slot-state.json"
+    names = []
+
+    real_rename = os.rename
+
+    def watch(temporary, destination):
+        names.append(temporary)
+        return real_rename(temporary, destination)
+
+    with mock.patch.object(health.os, "rename", watch):
+        with mock.patch.object(health.os, "getpid", lambda: 257):
+            health.write_json(str(path), simulator.initial_state())
+        with mock.patch.object(health.os, "getpid", lambda: 4242):
+            health.write_json(str(path), simulator.initial_state())
+
+    assert names == [str(path) + ".new.257", str(path) + ".new.4242"]
+
+
+def test_a_failed_write_leaves_no_half_written_temporary_behind(tmp_path):
+    path = tmp_path / "enable-ai/slot-state.json"
+    health.write_json(str(path), simulator.initial_state())
+    previous = path.read_text(encoding="utf-8")
+
+    def refuse(temporary, destination):
+        raise OSError(errno.EIO, "the state partition went away")
+
+    with mock.patch.object(health.os, "rename", refuse):
+        with pytest.raises(OSError):
+            health.write_json(str(path), {"schema": "replacement"})
+
+    # The rename is what replaces the record, and it did not happen: the previous one stands,
+    # and the state partition is not left with a file nobody can read by hand.
+    assert path.read_text(encoding="utf-8") == previous
+    assert [entry.name for entry in (tmp_path / "enable-ai").iterdir()] == ["slot-state.json"]
 
 
 # --- the whole check, against a staged hub ----------------------------------------------------

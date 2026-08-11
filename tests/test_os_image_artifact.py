@@ -316,6 +316,39 @@ def test_the_image_enables_a_getty_on_the_screen_it_boots_on(tmp_path):
     assert str(link.readlink()) == "/lib/systemd/system/getty@.service"
 
 
+def test_no_login_prompt_appears_before_the_health_check_has_a_verdict(tmp_path):
+    rootfs = tmp_path / "rootfs"
+
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
+
+    units = rootfs / "etc/systemd/system"
+    # Both templates, because both produce a login prompt: the screen and whatever serial device
+    # systemd-getty-generator invents from console=. A drop-in on the template reaches every
+    # instance, so no board's device name has to be known here. Pinned exactly rather than
+    # searched, because the file has to say After= and nothing stronger: a health check that
+    # fails must still leave a console to find out why, which Requires= would take away.
+    for template in ("getty@.service", "serial-getty@.service"):
+        dropin = units / (template + ".d/10-after-enable-ai-firstboot-health.conf")
+        assert dropin.is_file(), template
+        assert dropin.read_text(encoding="utf-8") == (
+            "[Unit]\nAfter=enable-ai-firstboot-health.service\n"
+        ), template
+
+
+def test_the_health_check_does_not_try_to_order_itself_before_the_gettys(tmp_path):
+    rootfs = tmp_path / "rootfs"
+
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
+
+    units_dir = rootfs / "etc/systemd/system"
+    text = (units_dir / "enable-ai-firstboot-health.service").read_text(encoding="utf-8")
+    # `Before=getty.target` is the same defect as `Before=multi-user.target` one step sideways:
+    # it orders the check before the target, not before the gettys the target wants. The
+    # ordering belongs on the getty units, which is what the test above checks.
+    assert "Before=getty.target" not in text
+    assert (units_dir / "getty@.service.d").is_dir()
+
+
 def test_the_shadow_file_is_written_with_permissions_that_do_not_leak_the_hash(tmp_path):
     rootfs = tmp_path / "rootfs"
     (rootfs / "etc").mkdir(parents=True)
@@ -363,6 +396,22 @@ def test_wp1_maintenance_console_is_recorded_with_the_decisions_behind_it():
     assert "read-only root slot, so\n`passwd` will fail on a running hub" in doc
     # The doc's build command has to stay runnable: the credential is not optional.
     assert "--root-password-hash-file /run/enable-ai-root-hash" in doc
+
+
+def test_wp1_login_prompt_race_is_recorded_as_closed_with_both_halves():
+    tasks = TASKS.read_text(encoding="utf-8")
+    doc = DOC.read_text(encoding="utf-8")
+
+    assert "- [x] WP1: Close the window between the login prompt and the health check" in tasks
+    # The section that described the defect has to describe the fix, not still call it open.
+    assert "### The login prompt can beat the health check" in doc
+    assert "10-after-enable-ai-firstboot-health.conf" in doc
+    assert "After=enable-ai-firstboot-health.service" in doc
+    assert "slot-state.json.new.257" in doc
+    assert "it is an open row in" not in doc
+    # Both halves, and the reason the ordering is not on the health check's own unit.
+    assert "Before=getty.target" in doc
+    assert "systemctl show -p After serial-getty@ttyAMA0" in doc
 
 
 def test_wp1_os_image_artifact_is_recorded_with_build_path():

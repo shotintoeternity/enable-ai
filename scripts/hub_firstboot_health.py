@@ -410,16 +410,34 @@ def _fsync_path(path):
 
 
 def write_json(path, document):
-    """Replace a JSON file atomically, so a power cut leaves the previous record intact."""
+    """Replace a JSON file atomically, so a power cut leaves the previous record intact.
+
+    The temporary name carries the writing process's pid. A fixed `.new` suffix made the write
+    atomic against a power cut but not against a second writer: two processes building the same
+    temporary name means one rename moves the file and the other finds its own source already
+    gone, losing whichever record it was holding. A pid is unique among the processes alive at
+    once, which is exactly the set that can collide here; one process writes these sequentially.
+    """
     directory = os.path.dirname(path)
     if directory and not os.path.isdir(directory):
         os.makedirs(directory)
-    temporary = path + ".new"
-    with open(temporary, "w") as handle:
-        handle.write(json.dumps(document, indent=2, sort_keys=True) + "\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.rename(temporary, path)
+    temporary = "{0}.new.{1}".format(path, os.getpid())
+    try:
+        with open(temporary, "w") as handle:
+            handle.write(json.dumps(document, indent=2, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.rename(temporary, path)
+    except BaseException:
+        # A temporary left behind is not harmless: the next run of this pid would overwrite it
+        # anyway, but a state partition littered with half-written records is a state partition
+        # nobody can read by hand. The original is untouched either way -- the rename is what
+        # replaces it, and it did not happen.
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
     if directory:
         _fsync_path(directory)
 

@@ -128,6 +128,11 @@ CONSOLE_CHECKS = (
     ("ls -1 /state/enable-ai", EXIT_STATUS),
     ("tr -d '#' < /boot/efi/grubenv", EXIT_STATUS),
     ("cat /etc/enable-ai/os-version", EXIT_STATUS),
+    # The prompt this session is typing into started after the health check, not beside it.
+    # `show -p After` is the ordering systemd actually resolved, drop-in and generator
+    # included, so it answers for the serial getty the generator invented from console=.
+    ("systemctl show -p After serial-getty@ttyAMA0 | grep -q enable-ai", EXIT_STATUS),
+    ("systemctl show -p After getty@tty1 | grep -q enable-ai", EXIT_STATUS),
 )
 
 CONSOLE_USER = "root"

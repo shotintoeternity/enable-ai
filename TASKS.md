@@ -54,17 +54,6 @@ the library is.
       command that installs a pack onto `/library` from removable media with the signature and
       hash verification the update path already has.
 
-### Loose ends
-
-- [ ] WP1: Close the window between the login prompt and the health check's verdict.
-      `enable-ai-firstboot-health.service` is ordered `Before=multi-user.target`, which orders it
-      before the target is reached and not before the getty that target wants, so an operator can
-      log in and act while the slot state is still being decided. Two writers then race through
-      the same `/state/enable-ai/slot-state.json.new` temporary name and one loses its source.
-      Both halves need fixing: order the getty after the health check, and give `write_json` a
-      temporary name that is unique per process
-      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-login-prompt-can-beat-the-health-check)).
-
 ## Blocked on hardware
 
 The hardware these captures are waiting on, and what each purchase unblocks, is listed in
@@ -226,6 +215,20 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       [`scripts/stage_boot_candidate.py`](scripts/stage_boot_candidate.py),
       `make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/path`,
       [`measurements/wp1-os-image-candidate-boot-test/`](measurements/wp1-os-image-candidate-boot-test/)).
+- [x] WP1: Close the window between the login prompt and the health check's verdict. The build
+      writes an `After=enable-ai-firstboot-health.service` drop-in on both getty templates, so
+      no login prompt — screen or serial, on any board — appears before the slot has a verdict;
+      the ordering is on the getty side because `Before=getty.target` on the health check would
+      have repeated the same defect one step sideways. `write_json` builds its temporary from
+      the writing process's pid and unlinks it on failure, so two writers cannot pick the same
+      name, and the update service and the candidate stager import that function rather than
+      reimplementing it. The booted hub is asked for the ordering systemd resolved, once per
+      getty, as the fourteenth and fifteenth console checks
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-login-prompt-can-beat-the-health-check),
+      [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py),
+      [`scripts/hub_firstboot_health.py`](scripts/hub_firstboot_health.py),
+      [`scripts/boot_test_os_image.py`](scripts/boot_test_os_image.py)). The two new console
+      checks have not been through a builder run yet.
 - [x] WP1: Local A/B slot state machine and rollback simulation covering promotion, health
       failure and exhausted boot attempts, with the staged state pinned byte-identical to the
       state the USB installer writes
