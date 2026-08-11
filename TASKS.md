@@ -9,9 +9,12 @@ does not already have.
 
 ### The product UI
 
-The thing a reader touches, and what all the rest of it is for. There is none yet:
-[`docs/CLIENT.md`](docs/CLIENT.md) says there is no browser application, and `enable-ai-client`
-is a terminal shell rather than something to hand a reader.
+The thing a reader touches, and what all the rest of it is for. There is now a first one:
+[`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) records what it is made of and what the hub
+answers when a phone asks whether it can reach the internet, and `tools/enable_ai_web` serves
+a front page, a library and a reading view. It has been read in a desktop browser and never
+on a phone. `enable-ai-client` remains a terminal shell rather than something to hand a
+reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
 network, can open a page and ask a question, receive an answer with citations it can open and
@@ -34,7 +37,11 @@ workstation; the first row below waits on nothing and constrains all of them.
       constraint, not two ways to build one. Done when the decision is recorded with its
       reasoning, states what a reader gets when JavaScript is unavailable or broken, and one
       page built the chosen way is served from a workstation on the local network and read on a
-      phone browser with the phone's mobile data off.
+      phone browser with the phone's mobile data off. **The decision is recorded** in
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) — whole pages rendered on the hub, no
+      framework, no build step, nothing a reader can do that needs JavaScript — and
+      `make web-ui-serve` serves those pages on the local network. What is left is the last
+      clause and only that clause: nobody has read one on a phone.
 - [ ] WP5: Serve the interface from the image, as a service the health check can see. The
       [Service Set](docs/OS_IMAGE.md#service-set) names an OpenAI-compatible API and a retrieval
       service; a hub also has to serve the pages themselves, and nothing in the build installs a
@@ -50,7 +57,15 @@ workstation; the first row below waits on nothing and constrains all of them.
       hub, and a phone that joins an access point with no internet will raise a captive-portal
       prompt that has to be answered or deliberately left alone. Done when the image carries the
       access point and the name service, both start on a boot the boot test can see, and the
-      captive-portal decision is recorded with its reasoning. The join itself cannot be proved
+      captive-portal decision is recorded with its reasoning. **The captive-portal half is
+      decided and built**: the hub answers the probe every platform sends, so joining the
+      network opens the interface by itself, and a device that has seen the front page is
+      answered as connected from then on so the phone stops arguing with a network it thinks
+      is broken. The reasoning, the per-platform answers and the cost of that choice are in
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#joining-the-hub-and-finding-the-page).
+      What is left is the radio and the names: hostapd, a DHCP server that advertises the
+      portal in option 114, wildcard DNS, and mDNS for `enable-ai-hub.local`, none of which the
+      build installs. Nothing asks the hub anything until those exist. The join itself cannot be proved
       here — an access point is a radio, and neither this machine nor qemu has one — so it is a
       companion row under [Blocked on hardware](#blocked-on-hardware) rather than a condition on
       this one.
@@ -71,7 +86,13 @@ workstation; the first row below waits on nothing and constrains all of them.
       in the manifest, and a reader has to be able to see, for the thing they are reading, where
       it came from and what it is licensed under. Done when a citation from an answer opens the
       source document at the cited lines, the pack list and its titles are browsable without
-      asking a question first, and each title shows its recorded provenance and licence.
+      asking a question first, and each title shows its recorded provenance and licence. **Two
+      of the three are built**: `/library` lists every pack and title on the hub, and a title
+      page shows its provenance and licence records above its text, with the upstream address
+      printed as text rather than as a link a reader on a hub with no internet cannot follow.
+      The reading view already keeps the line numbers the citation format is written against,
+      so `?lines=L9-L13` marks the cited passage. The first clause waits on the answer path,
+      because nothing yet produces a citation to follow.
 - [ ] WP5: Let a reader choose Quick, Think or Deep Think, and say what the hub decided.
       [`docs/REQUEST_MODES.md`](docs/REQUEST_MODES.md) settles the contract and says outright
       that its five feedback strings are not the final UI copy — accepted as requested, accepted
@@ -86,11 +107,6 @@ workstation; the first row below waits on nothing and constrains all of them.
       with its licence text, a page can play an answer on a phone with no network, the time to
       first audio is recorded as a measurement naming the machine it was taken on, and the build
       ships the GPL-3.0 source offer that shipping Piper obliges.
-- [ ] WP5: Prove the interface never reaches for the internet. "No CDN and no web font fetched
-      from anywhere" is the kind of promise that stays true until someone pastes in a font tag,
-      and no test in this repo would notice. Done when a check walks everything the hub serves
-      for external origins — scripts, styles, fonts, images, favicons, form targets — fails when
-      it finds one, and runs in CI alongside the other validators.
 
 ### Making the hub serve something
 
@@ -338,6 +354,13 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       `make mesh-hardware-capture-validate`).
 - [x] WP5: Offline-first client shell against the OpenAI-compatible hub endpoint
       ([`docs/CLIENT.md`](docs/CLIENT.md), `enable-ai-client`, `make client-shell-demo`).
+- [x] WP5: Prove the interface never reaches for the internet. A check asks the interface for
+      every page and asset it serves and fails on anything a browser would fetch from
+      elsewhere — scripts, styles, fonts, images, icons, form targets, CSS `@import` and
+      `url()`, and meta refresh — reading attributes rather than text, so a licence record can
+      print an upstream address without breaking the promise
+      ([`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py),
+      `make web-external-origin-check`, and a job in both CI definitions).
 - [x] WP6: Third-party build checklist and reproducibility proof
       ([`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md),
       [`scripts/validate_reproducibility_proof.py`](scripts/validate_reproducibility_proof.py)).

@@ -27,7 +27,7 @@ command, selector decision and machine state. `scripts/target_benchmark_capture_
 prints the target-specific command sequence for the P40, MI50, RK3588 and Pi 5 runs.
 
 ```
-make test                    # 182 tests, no dependencies beyond pytest
+make test                    # 344 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
 make benchmark-plan          # print benchmark cases without contacting a model
@@ -41,6 +41,8 @@ make data-sync-demo          # local interrupted data-tier bundle exchange proof
 make mesh-hardware-capture-plan SCENARIO=lora-text
 make mesh-hardware-capture-validate PLAN=/path/plan.json
 make client-shell-demo       # local offline-first client queue proof
+make web-ui-serve            # serve the reader interface on this machine's network
+make web-external-origin-check  # fail if anything the hub serves reaches the internet
 make os-image-plan VERSION=2026.08.09 ARCH=arm64
 make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path
 make slot-rollback-simulate SCENARIO=health-failure
@@ -79,6 +81,17 @@ the final Android/e-ink/Kobo/Kindle app. The first concrete device install notes
 Android phones and Android e-ink readers running Termux, in
 [`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md). The second are for Linux
 laptops and desktops, in [`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md).
+
+The first WP5 reader interface now exists too, in `tools/enable_ai_web` and documented in
+[`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md): whole pages rendered on the hub, no
+framework and nothing a reader can do that needs JavaScript, serving a front page, the
+library and a reading view that keeps the line numbers citations are written against. The hub
+also answers the connectivity probe every phone sends on joining a network, so a network with
+no internet opens the library by itself instead of only warning that something is wrong.
+`scripts/validate_no_external_origins.py` fails CI if anything the hub serves would be
+fetched from somewhere else. `make web-ui-serve` serves the pages on this machine's network.
+They have been read in a desktop browser and never on a phone, and the access point they are
+meant to be reached through does not exist yet.
 
 The first WP6 reproducibility path now exists as [`docs/REPRODUCIBLE_BUILDS.md`](docs/REPRODUCIBLE_BUILDS.md)
 and `scripts/validate_reproducibility_proof.py`: a third-party builder checklist plus a
@@ -253,6 +266,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and
 | [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) | Minimal local index and openable citation response path |
 | [`docs/SYNC.md`](docs/SYNC.md) | Store-and-forward sync design for intermittent hub links |
 | [`docs/LORA_TEXT.md`](docs/LORA_TEXT.md) | Local LoRa text queue proof of concept |
+| [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) | What the reader-facing interface is made of, and what the hub answers a phone that joins it |
 | [`docs/CLIENT.md`](docs/CLIENT.md) | Offline-first client shell and OpenAI-compatible hub sync |
 | [`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md) | Android/Termux client install notes |
 | [`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md) | Linux laptop client install notes |

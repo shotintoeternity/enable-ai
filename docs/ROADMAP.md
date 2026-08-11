@@ -138,6 +138,14 @@ mid-response.
 install path: a standard Android phone or Android e-ink reader running Termux from a source
 checkout, with local queue verification and hub sync commands.
 
+[`WEB_INTERFACE.md`](WEB_INTERFACE.md) and `tools/enable_ai_web` add the half a reader
+actually touches without installing anything: whole pages rendered on the hub, no framework
+and nothing that needs JavaScript, serving a front page, the library and a reading view that
+keeps the line numbers citations are written against. It also decides what the hub answers a
+phone that joins a network with no internet, so joining opens the library rather than a
+warning. It has been read in a desktop browser and never on a phone, and the access point it
+is meant to be reached through is not in the image yet.
+
 No hardware is designed at this tier.
 
 **Done when:** the client works on at least three device classes — one Android e-ink reader,

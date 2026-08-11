@@ -282,6 +282,9 @@ The minimal image starts with:
 - Model service supervisor for llama.cpp and related speech services.
 - Content-pack index and retrieval service.
 - OpenAI-compatible local API service.
+- Reader-facing web interface, which is what a phone on the hub's network actually opens; see
+  [`WEB_INTERFACE.md`](WEB_INTERFACE.md). It exists and runs on a workstation; nothing in this
+  build installs it or gives it a unit yet.
 - Update service for signed bundles and USB scans.
 - Mesh services: Wi-Fi access point, batman-adv/802.11s where configured, and Meshtastic
   bridge where hardware is present.

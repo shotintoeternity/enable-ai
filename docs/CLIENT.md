@@ -3,6 +3,11 @@
 Status as of 9 August 2026: implemented local proof of concept. This is not a polished
 Android, Kobo, Kindle or browser application yet.
 
+The browser half is now a separate document. [`WEB_INTERFACE.md`](WEB_INTERFACE.md) covers
+the pages a hub serves to a phone on its own network, and what the hub answers when that
+phone asks whether it can reach the internet. This document covers the shell that installable
+device clients wrap; the two share the hub's API and nothing else.
+
 The first WP5 client slice is `enable-ai-client`. It proves the client-side contract around
 the hub's OpenAI-compatible endpoint:
 

@@ -59,6 +59,17 @@ jobs:
       - run: enable-ai-detect --probe-only > /dev/null
       - run: enable-ai-detect --from tests/fixtures/hub_b_p40.json
 
+  # The interface promises every byte comes from the hub. That promise stays true until
+  # someone pastes in a font tag, and nothing else in this pipeline would notice.
+  no-external-origins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python scripts/validate_no_external_origins.py
+
   # The hardware fixture matrix, not a build matrix: one selector decision per supported machine.
   matrix:
     runs-on: ubuntu-latest

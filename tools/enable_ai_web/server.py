@@ -1,0 +1,311 @@
+"""Serve the hub interface, and answer the probes that decide whether a phone offers it.
+
+The routing here is ordinary. The part that is not is what happens to a request that was
+never meant for this hub: a phone that joins a network with no internet immediately asks a
+fixed address whether it can reach the world, and on this network every name resolves to the
+hub. Answering those probes is what turns "a page you could visit" into "a page that opens
+by itself". The reasoning, and what each platform expects, is in `docs/WEB_INTERFACE.md`.
+"""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from . import DEFAULT_HOSTNAME, DEFAULT_PORT
+from .library import (
+    LibraryError,
+    document_blocks,
+    find_pack,
+    find_title,
+    load_packs,
+    pack_summary,
+    parse_line_span,
+    read_lines,
+    readable_artifact,
+)
+from .pages import library_page, not_found_page, title_page, welcome_page
+
+ASSETS = Path(__file__).resolve().parent / "assets"
+INTERFACE_VERSION = "0.1.0"
+
+# What each platform's connectivity probe wants to hear when the network is not captive.
+# A hub answers these only after the reader has actually seen the front page; until then
+# every one of them is a redirect, which is what raises the sign-in prompt.
+PROBE_RESPONSES = {
+    "/generate_204": (204, "text/plain", b""),
+    "/gen_204": (204, "text/plain", b""),
+    "/hotspot-detect.html": (
+        200,
+        "text/html",
+        b"<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>",
+    ),
+    "/success.txt": (200, "text/plain", b"success\n"),
+    "/connecttest.txt": (200, "text/plain", b"Microsoft Connect Test"),
+    "/ncsi.txt": (200, "text/plain", b"Microsoft NCSI"),
+}
+
+CAPTIVE_PORTAL_API_PATH = "/captive-portal"
+
+# Sent on every page. The interface promises it never reaches for the internet;
+# scripts/validate_no_external_origins.py checks the pages, and this makes the browser
+# refuse anything that got past the check.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'none'; "
+    "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+)
+
+
+class Response:
+    def __init__(self, status, body=b"", content_type="text/html; charset=utf-8", headers=None):
+        self.status = status
+        self.body = body.encode("utf-8") if isinstance(body, str) else body
+        self.content_type = content_type
+        self.headers = dict(headers or {})
+
+
+def hub_config(
+    name="Enable AI Hub",
+    hostname=DEFAULT_HOSTNAME,
+    address="192.168.4.1",
+    port=DEFAULT_PORT,
+    network_name=None,
+    version=INTERFACE_VERSION,
+):
+    """Everything the pages need to say where the reader is.
+
+    `address` is the numeric address of the hub on its own network. The portal redirect uses
+    it rather than `hostname`, because a captive sign-in window is not guaranteed to resolve
+    an mDNS name; the pages then tell the reader the name to type from a real browser.
+    """
+    return {
+        "name": name,
+        "hostname": hostname,
+        "address": address,
+        "port": port,
+        "network_name": network_name,
+        "version": version,
+    }
+
+
+class HubInterface:
+    """The whole interface as one callable, independent of any HTTP server.
+
+    Keeping the request handling here rather than in the `BaseHTTPRequestHandler` is what
+    lets the tests and the external-origin check ask for every page the hub serves without
+    opening a socket.
+    """
+
+    def __init__(self, hub, library_root, assets=ASSETS):
+        self.hub = hub
+        self.library_root = Path(library_root)
+        self.assets = Path(assets)
+        # Clients that have seen the front page. Their probes are answered as success from
+        # then on, so the phone stops asking to sign in and stays on the network.
+        self._settled = set()
+
+    # -- helpers ---------------------------------------------------------------
+
+    @property
+    def portal_url(self):
+        host = self.hub["address"]
+        port = self.hub["port"]
+        base = host if port == 80 else "{0}:{1}".format(host, port)
+        return "http://{0}/?from=portal".format(base)
+
+    def own_hostnames(self):
+        names = {self.hub["hostname"], self.hub["address"], "localhost", "127.0.0.1", "[::1]"}
+        return {name.lower() for name in names if name}
+
+    def is_own_host(self, host):
+        if not host:
+            # A request with no Host header is HTTP/1.0 and cannot have been intercepted by
+            # name, so it is treated as meant for this hub.
+            return True
+        return host.split(":")[0].lower() in {n.split(":")[0] for n in self.own_hostnames()}
+
+    def packs(self):
+        try:
+            return load_packs(self.library_root)
+        except LibraryError:
+            return []
+
+    def _redirect(self, location):
+        return Response(302, b"", headers={"Location": location, "Cache-Control": "no-store"})
+
+    # -- routes ----------------------------------------------------------------
+
+    def respond(self, path, query, host=None, client=None):
+        """Answer one GET. `client` is whatever identifies the device, usually its address."""
+        if path in PROBE_RESPONSES or path == CAPTIVE_PORTAL_API_PATH:
+            return self._probe(path, client)
+
+        if not self.is_own_host(host):
+            # Every name resolves to this hub, so a request for somewhere else is a browser
+            # that does not know where it is. Send it to the front page rather than
+            # pretending to be the site it asked for.
+            return self._redirect(self.portal_url)
+
+        if path == "/":
+            if client is not None:
+                self._settled.add(client)
+            from_portal = "portal" in query.get("from", [])
+            return Response(
+                200,
+                welcome_page(self.hub, pack_summary(self.packs()), from_portal=from_portal),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        if path == "/library":
+            return Response(
+                200,
+                library_page(self.hub, self.packs()),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        if path.startswith("/library/"):
+            return self._title(path, query)
+
+        asset = self._asset(path)
+        if asset is not None:
+            return asset
+
+        return Response(
+            404,
+            not_found_page(self.hub),
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+        )
+
+    def _probe(self, path, client):
+        if path == CAPTIVE_PORTAL_API_PATH:
+            # RFC 8908. Android 11 and iOS 14 fetch this when the DHCP server hands them the
+            # URL in option 114, and act on it instead of guessing from a redirect.
+            payload = {
+                "captive": client not in self._settled,
+                "user-portal-url": self.portal_url,
+                "venue-info-url": self.portal_url,
+            }
+            return Response(
+                200,
+                json.dumps(payload) + "\n",
+                content_type="application/captive+json",
+                headers={"Cache-Control": "no-store"},
+            )
+
+        if client in self._settled:
+            status, content_type, body = PROBE_RESPONSES[path]
+            return Response(
+                status, body, content_type=content_type, headers={"Cache-Control": "no-store"}
+            )
+        return self._redirect(self.portal_url)
+
+    def _title(self, path, query):
+        parts = [unquote(part) for part in path.split("/") if part]
+        if len(parts) != 3:
+            return Response(
+                404,
+                not_found_page(self.hub),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        packs = self.packs()
+        pack = find_pack(packs, parts[1])
+        title = find_title(pack, parts[2]) if pack else None
+        if title is None:
+            return Response(
+                404,
+                not_found_page(self.hub),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        blocks = []
+        artifact = readable_artifact(title)
+        if artifact is not None:
+            try:
+                blocks = document_blocks(read_lines(pack, artifact))
+            except (LibraryError, OSError, UnicodeDecodeError):
+                blocks = []
+
+        cited = parse_line_span((query.get("lines") or [None])[0])
+        return Response(
+            200,
+            title_page(self.hub, pack, title, blocks, cited=cited),
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+        )
+
+    def _asset(self, path):
+        name = path.lstrip("/")
+        if not name or "/" in name:
+            return None
+        candidate = (self.assets / name).resolve()
+        if self.assets.resolve() not in candidate.parents or not candidate.is_file():
+            return None
+        content_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type == "image/svg+xml":
+            content_type = "{0}; charset=utf-8".format(content_type)
+        return Response(
+            200,
+            candidate.read_bytes(),
+            content_type=content_type,
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+
+    def served_paths(self):
+        """Every page and asset the hub serves, for checks that must walk all of them."""
+        paths = ["/", "/library", "/style.css", "/icon.svg", "/nowhere"]
+        for pack in self.packs():
+            for title in pack.get("titles") or []:
+                paths.append(
+                    "/library/{0}/{1}".format(pack.get("id"), title.get("id"))
+                )
+        return paths
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server_version = "enable-ai-hub"
+    sys_version = ""
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        split = urlsplit(self.path)
+        response = self.interface.respond(
+            split.path,
+            parse_qs(split.query),
+            host=self.headers.get("Host"),
+            client=self.client_address[0],
+        )
+        self._send(response)
+
+    def do_HEAD(self):
+        split = urlsplit(self.path)
+        response = self.interface.respond(
+            split.path,
+            parse_qs(split.query),
+            host=self.headers.get("Host"),
+            client=self.client_address[0],
+        )
+        self._send(response, body=False)
+
+    def _send(self, response, body=True):
+        self.send_response(response.status)
+        if response.status != 204:
+            self.send_header("Content-Type", response.content_type)
+        self.send_header("Content-Length", str(len(response.body)))
+        for key, value in response.headers.items():
+            self.send_header(key, value)
+        self.end_headers()
+        if body and response.body:
+            self.wfile.write(response.body)
+
+    def log_message(self, fmt, *args):
+        # A hub keeps no record of what anyone read. The front page promises exactly that.
+        pass
+
+
+def serve(hub, library_root, bind="0.0.0.0", port=None):
+    interface = HubInterface(hub, library_root)
+    handler = type("Handler", (_Handler,), {"interface": interface})
+    return ThreadingHTTPServer((bind, port or hub["port"]), handler)

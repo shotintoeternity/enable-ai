@@ -1,0 +1,252 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from enable_ai_web.library import document_blocks, load_packs, pack_summary, parse_line_span
+from enable_ai_web.server import PROBE_RESPONSES, HubInterface, hub_config
+
+ROOT = Path(__file__).resolve().parents[1]
+LIBRARY = ROOT / "examples/content-packs"
+SPEC = importlib.util.spec_from_file_location(
+    "validate_no_external_origins", ROOT / "scripts/validate_no_external_origins.py"
+)
+external_origins = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(external_origins)
+
+
+@pytest.fixture()
+def interface():
+    return HubInterface(hub_config(network_name="EXAMPLE-HUB"), LIBRARY)
+
+
+def _body(response):
+    return response.body.decode("utf-8")
+
+
+def test_welcome_page_names_the_hub_and_the_network(interface):
+    response = interface.respond("/", {}, host="enable-ai-hub.local", client="10.0.0.2")
+    body = _body(response)
+
+    assert response.status == 200
+    assert "Enable AI Hub" in body
+    assert "EXAMPLE-HUB" in body
+    # The first thing the page says is why the phone reported no internet.
+    assert "No internet on this network" in body
+    assert "enable-ai-hub.local" in body
+
+
+def test_welcome_page_needs_no_javascript(interface):
+    body = _body(interface.respond("/", {}, client="10.0.0.2"))
+
+    assert "<script" not in body.lower()
+    assert "onclick" not in body.lower()
+
+
+def test_pages_carry_a_policy_that_forbids_other_origins(interface):
+    response = interface.respond("/", {}, client="10.0.0.2")
+
+    assert "default-src 'self'" in response.headers["Content-Security-Policy"]
+
+
+def test_probe_redirects_to_the_portal_until_the_reader_has_seen_the_page(interface):
+    for path in PROBE_RESPONSES:
+        response = interface.respond(path, {}, host="connectivitycheck.gstatic.com", client="10.0.0.3")
+        assert response.status == 302
+        assert response.headers["Location"] == interface.portal_url
+
+
+def test_probe_reports_success_once_the_reader_has_seen_the_page(interface):
+    interface.respond("/", {}, client="10.0.0.4")
+
+    android = interface.respond("/generate_204", {}, client="10.0.0.4")
+    apple = interface.respond("/hotspot-detect.html", {}, client="10.0.0.5")
+
+    assert android.status == 204
+    # A different device has not seen the page, so its own probe still opens the portal.
+    assert apple.status == 302
+
+
+def test_apple_probe_answers_with_the_body_it_looks_for(interface):
+    interface.respond("/", {}, client="10.0.0.6")
+
+    response = interface.respond("/hotspot-detect.html", {}, client="10.0.0.6")
+
+    assert response.status == 200
+    assert b"<TITLE>Success</TITLE>" in response.body
+
+
+def test_captive_portal_api_answers_the_rfc_8908_shape(interface):
+    response = interface.respond("/captive-portal", {}, client="10.0.0.7")
+    payload = json.loads(_body(response))
+
+    assert response.content_type == "application/captive+json"
+    assert payload["captive"] is True
+    assert payload["user-portal-url"] == interface.portal_url
+
+    interface.respond("/", {}, client="10.0.0.7")
+    settled = json.loads(_body(interface.respond("/captive-portal", {}, client="10.0.0.7")))
+    assert settled["captive"] is False
+
+
+def test_a_request_for_somewhere_else_is_sent_to_the_front_page(interface):
+    response = interface.respond("/news/today", {}, host="www.example.com", client="10.0.0.8")
+
+    assert response.status == 302
+    assert response.headers["Location"] == interface.portal_url
+
+
+def test_an_unknown_page_on_the_hub_is_a_real_not_found(interface):
+    response = interface.respond("/nowhere", {}, host="enable-ai-hub.local", client="10.0.0.9")
+
+    assert response.status == 404
+    assert "Nothing at that address" in _body(response)
+
+
+def test_portal_arrival_warns_that_the_sign_in_window_closes(interface):
+    plain = _body(interface.respond("/", {}, client="10.0.0.10"))
+    from_portal = _body(interface.respond("/", {"from": ["portal"]}, client="10.0.0.11"))
+
+    assert "sign-in window" not in plain
+    assert "sign-in window" in from_portal
+
+
+def test_library_page_lists_every_title_in_every_pack(interface):
+    body = _body(interface.respond("/library", {}, client="10.0.0.12"))
+
+    assert "Demo Public Domain Pack" in body
+    assert "Community Health Notes" in body
+    assert "/library/demo-public-domain/community-health-notes" in body
+
+
+def test_title_page_shows_provenance_and_licence_for_the_thing_being_read(interface):
+    body = _body(
+        interface.respond("/library/demo-public-domain/community-health-notes", {}, client="10.0.0.13")
+    )
+
+    assert "Where this came from" in body
+    assert "Example public-domain source" in body
+    assert "Public domain" in body
+    assert "2026-08-07" in body
+    # The upstream address is recorded, and is never a link a reader can follow off the hub.
+    assert "https://example.org/community-health-notes.txt" in body
+    assert 'href="https://example.org' not in body
+
+
+def test_title_page_marks_the_lines_a_citation_pointed_at(interface):
+    body = _body(
+        interface.respond(
+            "/library/demo-public-domain/community-health-notes",
+            {"lines": ["L19-L23"]},
+            client="10.0.0.14",
+        )
+    )
+
+    assert 'id="cited"' in body
+    assert "block cited" in body
+
+
+def test_title_page_does_not_repeat_the_title_as_the_first_line(interface):
+    body = _body(
+        interface.respond("/library/demo-public-domain/community-health-notes", {}, client="10.0.0.15")
+    )
+
+    assert body.count("Community Health Notes") == 2  # the <title> and the <h1>
+
+
+def test_missing_title_is_not_found(interface):
+    response = interface.respond("/library/demo-public-domain/not-a-title", {}, client="10.0.0.16")
+
+    assert response.status == 404
+
+
+def test_stylesheet_and_icon_are_served_by_the_hub(interface):
+    css = interface.respond("/style.css", {}, client="10.0.0.17")
+    icon = interface.respond("/icon.svg", {}, client="10.0.0.17")
+
+    assert css.status == 200
+    assert css.content_type.startswith("text/css")
+    assert icon.status == 200
+    assert icon.content_type.startswith("image/svg+xml")
+
+
+def test_asset_paths_cannot_escape_the_assets_directory(interface):
+    response = interface.respond("/../server.py", {}, client="10.0.0.18")
+
+    assert response.status == 404
+
+
+def test_parse_line_span_accepts_the_citation_anchor_format():
+    assert parse_line_span("#L9-L13") == (9, 13)
+    assert parse_line_span("L9") == (9, 9)
+    assert parse_line_span("19-23") == (19, 23)
+    assert parse_line_span("") is None
+    assert parse_line_span("L13-L9") is None
+    assert parse_line_span("chapter-two") is None
+
+
+def test_document_blocks_keep_the_line_numbers_citations_are_written_against():
+    lines = ["# Title", "", "First paragraph line", "and its second line", "", "- one", "- two"]
+
+    blocks = document_blocks(lines)
+
+    assert [(block["kind"], block["line_start"], block["line_end"]) for block in blocks] == [
+        ("heading", 1, 1),
+        ("paragraph", 3, 4),
+        ("list", 6, 7),
+    ]
+    assert blocks[1]["text"] == "First paragraph line and its second line"
+    assert blocks[2]["items"] == ["one", "two"]
+
+
+def test_pack_summary_counts_what_is_on_the_hub_and_names_the_languages():
+    summary = pack_summary(load_packs(LIBRARY))
+
+    assert summary["packs"] == 1
+    assert summary["titles"] == 2
+    assert summary["languages"] == ["English"]
+
+
+def test_an_empty_library_says_so_rather_than_failing(tmp_path):
+    interface = HubInterface(hub_config(), tmp_path)
+
+    body = _body(interface.respond("/library", {}, client="10.0.0.19"))
+
+    assert "No content has been copied onto this hub yet" in body
+
+
+def test_nothing_the_hub_serves_reaches_for_the_internet():
+    result = external_origins.check_interface(LIBRARY)
+
+    assert result["findings"] == []
+    assert "/style.css" in result["checked"]
+    assert "/library/demo-public-domain/community-health-notes" in result["checked"]
+
+
+def test_the_external_origin_check_fails_on_a_pasted_font_tag(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "style.css").write_text(
+        "@import url('https://fonts.example/inter.css');\n", encoding="utf-8"
+    )
+
+    result = external_origins.check_interface(LIBRARY, assets=assets)
+
+    assert [finding["reference"] for finding in result["findings"]] == [
+        "https://fonts.example/inter.css"
+    ]
+
+
+def test_the_external_origin_check_reads_addresses_in_attributes_not_in_text():
+    findings = external_origins.check_document(
+        "page",
+        '<p>https://example.org/where-this-came-from</p>'
+        '<img src="https://example.org/logo.png">',
+        "text/html",
+    )
+
+    assert [finding["reference"] for finding in findings] == ["https://example.org/logo.png"]

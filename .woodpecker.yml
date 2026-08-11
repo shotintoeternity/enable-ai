@@ -45,6 +45,13 @@ steps:
       - enable-ai-detect --probe-only > /dev/null
       - enable-ai-detect --from tests/fixtures/hub_b_p40.json
 
+  # The interface promises every byte comes from the hub. That promise stays true until
+  # someone pastes in a font tag, and nothing else in this pipeline would notice.
+  - name: no-external-origins
+    image: python:3.11-slim
+    commands:
+      - python scripts/validate_no_external_origins.py
+
   - name: matrix
     image: python:3.11-slim
     commands:

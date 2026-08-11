@@ -20,6 +20,7 @@ enable-ai-content = "enable_ai_content.cli:main"
 enable-ai-runtime = "enable_ai_runtime.cli:main"
 enable-ai-mesh = "enable_ai_mesh.cli:main"
 enable-ai-client = "enable_ai_client.cli:main"
+enable-ai-web = "enable_ai_web.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
@@ -27,6 +28,11 @@ tts = ["piper-tts>=1.6"]
 
 [tool.setuptools.packages.find]
 where = ["tools"]
+
+# The interface is served from the image, so its stylesheet and icon are part of the
+# installed package rather than files a deployment is expected to copy separately.
+[tool.setuptools.package-data]
+enable_ai_web = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

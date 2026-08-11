@@ -1,0 +1,385 @@
+/* Enable AI hub interface.
+
+   Every byte of this file is served by the hub. There is no @import, no font host and no
+   url() pointing anywhere but at this hub, because at read time there is no internet to
+   fetch any of it from. scripts/validate_no_external_origins.py fails the build if that
+   stops being true.
+
+   Two constraints shape everything below. The audience includes an e-ink reader that
+   redraws in seconds, so there are no animations and no large flooded dark areas. The
+   audience also includes a phone several Android versions behind, so the layout is one
+   column of normal flow and the type comes from the fonts the device already has. */
+
+:root {
+  color-scheme: light dark;
+
+  --paper: #faf9f6;
+  --panel: #ffffff;
+  --ink: #14161a;
+  --ink-soft: #565c66;
+  --signal: #17564a;
+  --signal-tint: #dfeae5;
+  --edge: #e2e0da;
+
+  /* Chrome is set in the device's sans, anything out of the library is set in its serif.
+     A reader can tell what the hub said from what a book said without being told. */
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --serif: Georgia, "Noto Serif", "Droid Serif", "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, "DejaVu Sans Mono", "Droid Sans Mono",
+    monospace;
+
+  --measure: 34rem;
+  --step: 1.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16181c;
+    --panel: #1d2025;
+    --ink: #f1f0ec;
+    --ink-soft: #a6acb6;
+    --signal: #7ec7ae;
+    --signal-tint: #1f2c29;
+    --edge: #31353b;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.wrap {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+a {
+  color: var(--signal);
+  text-underline-offset: 0.15em;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip:focus {
+  position: static;
+  display: block;
+  padding: 0.75rem 1.25rem;
+  background: var(--signal-tint);
+}
+
+/* The state band. A reader arrives here from a phone that has just told them the network
+   has no internet, which on every other network in their life means something is broken.
+   The first thing the hub says is that nothing is broken. */
+.state {
+  border-top: 4px solid var(--signal);
+  background: var(--signal-tint);
+}
+
+.state p {
+  margin: 0;
+  padding: 0.9rem 0;
+  font-size: 0.9375rem;
+}
+
+.state strong {
+  display: block;
+  font-size: 1.0625rem;
+}
+
+/* Masthead: the hub's name, and under it the network name the reader tapped a moment ago
+   in their Wi-Fi list. The second line is what proves the first one is about this room. */
+.masthead {
+  padding: 2.25rem 0 1.75rem;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.masthead .network {
+  margin: 0.6rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.sitehead {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 0.9375rem;
+}
+
+.sitehead a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+main {
+  padding-bottom: 3rem;
+}
+
+h1 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 1.75rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+.lede {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+/* The one large action on the page. Sized for a thumb, not for a mouse. */
+.action {
+  display: block;
+  margin: var(--step) 0;
+  padding: 1.1rem 1.25rem;
+  min-height: 3.5rem;
+  border: 2px solid var(--signal);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.action .label {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--signal);
+}
+
+.action .detail {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.note {
+  margin: var(--step) 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  font-size: 0.9375rem;
+}
+
+.note p:last-child {
+  margin-bottom: 0;
+}
+
+.hostname {
+  font-family: var(--mono);
+  font-weight: 600;
+  /* A name a reader is being asked to type should break only when it cannot fit, never in
+     the middle because a line happened to end there. */
+  overflow-wrap: break-word;
+}
+
+.packs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.packs li {
+  border-top: 1px solid var(--edge);
+}
+
+.packs li:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+
+.packs a {
+  display: block;
+  padding: 1rem 0;
+  min-height: 3rem;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.packs .title {
+  font-weight: 600;
+}
+
+.packs .meta {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.packmeta {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+/* Provenance and licence. CONTENT_PACKS.md requires both to be recorded per title, and a
+   reader has to be able to see them for the thing in front of them. The upstream address
+   is set as text and never as a link: on a hub with no internet a link to the web is a
+   dead end that looks like a way out. */
+.record {
+  margin: var(--step) 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.record h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.record dl {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.record dt {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.record dd {
+  margin: 0 0 0.7rem;
+}
+
+.record dd:last-child {
+  margin-bottom: 0;
+}
+
+.record .url {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
+
+/* The reading view. Blocks keep the line span they came from, so the path-and-line anchor
+   RETRIEVAL.md returns -- content/example.md#L9-L13 -- lands on the passage that was cited
+   rather than near it. */
+.doc {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  line-height: 1.7;
+  margin-top: var(--step);
+}
+
+.doc h2,
+.doc h3 {
+  font-family: var(--sans);
+}
+
+.block {
+  position: relative;
+  scroll-margin-top: 1rem;
+}
+
+/* Line numbers are how a citation finds its passage, not something a reader asked for. On a
+   phone they are shown only on the block a citation actually pointed at; a screen with room
+   beside the text can afford all of them. */
+.block .lines {
+  display: none;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  user-select: none;
+}
+
+.block.cited .lines {
+  display: inline;
+  margin-right: 0.5rem;
+}
+
+/* A reader who followed a citation has to be able to see which passage was cited without
+   comparing line numbers. The tint alone is too quiet for that on a phone in daylight, so
+   the cited block also carries the rule. */
+.block.cited {
+  background: var(--signal-tint);
+  border-left: 3px solid var(--signal);
+  margin-left: -0.85rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.75rem;
+}
+
+.doc ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+/* On a screen with room beside the text, the line numbers move into the margin. On a phone
+   they stay in the flow, small and grey, above the block they belong to. */
+@media (min-width: 46rem) {
+  .block .lines,
+  .block.cited .lines {
+    display: block;
+    position: absolute;
+    left: -4.5rem;
+    top: 0.45rem;
+    width: 3.5rem;
+    margin-right: 0;
+    text-align: right;
+  }
+}
+
+footer {
+  border-top: 1px solid var(--edge);
+  padding: 1.5rem 0 2.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+footer p {
+  margin: 0 0 0.4rem;
+}

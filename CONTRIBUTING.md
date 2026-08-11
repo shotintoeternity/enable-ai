@@ -26,7 +26,7 @@ content, and that assumption needs testing by people who would actually be that 
 
 ## Checks that run on every change
 
-Five checks run on every push and pull request: the same commands the `Makefile` runs, plus a
+Six checks run on every push and pull request: the same commands the `Makefile` runs, plus a
 no-dependencies install check that has no `make` equivalent.
 
 | Check | What it proves |
@@ -35,6 +35,7 @@ no-dependencies install check that has no `make` equivalent.
 | Tests on Python 3.11 | The suite passes on the development version |
 | Tests on Python 3.9 | It also passes on the oldest Python a stable Debian ships, which is what a hub image is built on |
 | No runtime dependencies | The package installs and its CLI runs with nothing else present — if an import creeps in, it shows up here rather than on a hub with no connectivity |
+| No external origins | Nothing the hub serves would be fetched from the internet — no CDN, no web font, no remote form target |
 | Fixture matrix | The selector still reaches a decision for every supported machine |
 
 Before opening a pull request:
@@ -58,7 +59,7 @@ already hosted on GitHub. Woodpecker is the portable copy: it runs on Codeberg's
 on any self-hosted one, so a fork does not inherit a dependency on this repository staying
 where it is. The two must be changed together.
 
-**Both are verified locally; neither has produced a hosted run yet.** All five steps pass in
+**Both are verified locally; neither has produced a hosted run yet.** All six steps pass in
 the container images above, and both configuration files pass their own linters. The Actions
 workflow will first run when this work is pushed.
 
