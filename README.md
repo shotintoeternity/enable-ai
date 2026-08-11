@@ -91,7 +91,7 @@ WP1 now has a concrete image build command in
 [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py). The current ARM64
 Debian/UEFI/A-B disk image artifact was built locally as
 `dist/enable-ai-hub-os-2026.08.11-arm64.img` with SHA-256
-`746a50a93c8c498e0a30840220e674b6ff66681d9c5b70387afe98567b6c1f26`. The image is ignored
+`c8762986ef4422a0b34c09aee463ca090020a4c14606f5dd555cee307c13ba88`. The image is ignored
 build output, but the build record and command log are committed in
 [`measurements/wp1-os-image-arm64/`](measurements/wp1-os-image-arm64/). It boots: under
 qemu/UEFI it starts slot A, mounts all four filesystems, passes its first-boot health check,
@@ -129,6 +129,17 @@ mount the slot the hub did not boot. Nothing in the image names a slot now — t
 filesystem's mount options travel on the kernel command line instead — so one built artifact is
 correct in either slot, and the candidate boot test proves it by copying slot A into slot B,
 relabelling the filesystem, and changing nothing else.
+
+The hub now installs its own updates. `enable-ai-update --from-usb`
+([`scripts/hub_update_service.py`](scripts/hub_update_service.py), installed into the image)
+finds a signed bundle on media that is not the disk the hub boots from, verifies every hash and
+signature against a key baked in at build time, streams the root artifact into the inactive
+slot, relabels that slot before anything can select it, and stages the candidate for the
+bootloader. It does not reboot: that decision belongs to the person standing at the hub.
+[`scripts/build_update_bundle.py`](scripts/build_update_bundle.py) is what makes and signs a
+bundle in the first place. The whole path — build, sign, install, reboot, promote — has now run
+end to end under emulation, with a file written to `/library` first to show that a promotion
+does not take the library with it.
 
 The hub also has a local maintenance console now, which every degraded outcome in the design
 had been quietly assuming: `console=` arguments on each kernel line so the kernel and systemd

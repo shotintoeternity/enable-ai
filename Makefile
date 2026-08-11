@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -24,9 +24,10 @@ help:
 	@echo "make mesh-hardware-capture-validate PLAN=/path/plan.json - validate WP4 field evidence"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
 	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
-	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path - build the WP1 image on Linux"
+	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path UPDATE_PUBLIC_KEY_FILE=/path - build the WP1 image on Linux"
 	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] [ROOT_PASSWORD_FILE=/path] - boot the WP1 image under qemu"
-	@echo "make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/path [SCENARIO=candidate-promoted|candidate-health-failure|candidate-exhausted] - boot the WP1 A/B candidate rows"
+	@echo "make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/path [USB_IMAGE=/path] [SCENARIO=usb-update|candidate-promoted|candidate-health-failure|candidate-exhausted] - boot the WP1 A/B candidate rows"
+	@echo "make update-bundle-build FROM_IMAGE=/path PRIVATE_KEY=/path OUTPUT_DIR=/path - build and sign a WP1 update bundle"
 	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
 	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
 	@echo "make slot-rollback-simulate SCENARIO=health-failure - simulate the WP1 A/B slot state machine"
@@ -176,8 +177,10 @@ os-image-build:
 	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)
 	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
 	@test -n "$(ROOT_PASSWORD_HASH_FILE)" || (echo "ROOT_PASSWORD_HASH_FILE=/path/to/hash is required: see docs/OS_IMAGE.md" >&2; exit 2)
+	@test -n "$(UPDATE_PUBLIC_KEY_FILE)" || (echo "UPDATE_PUBLIC_KEY_FILE=/path/to/update-signing.pub is required: see docs/OS_IMAGE.md" >&2; exit 2)
 	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)" \
-		--root-password-hash-file "$(ROOT_PASSWORD_HASH_FILE)"
+		--root-password-hash-file "$(ROOT_PASSWORD_HASH_FILE)" \
+		--update-public-key-file "$(UPDATE_PUBLIC_KEY_FILE)"
 
 os-image-boot-test:
 	$(PYTHON) scripts/boot_test_os_image.py $(if $(IMAGE),--image "$(IMAGE)") $(if $(MODE),--mode "$(MODE)") \
@@ -188,7 +191,21 @@ os-image-candidate-boot-test:
 	@test -n "$(ROOT_PASSWORD_FILE)" || (echo "ROOT_PASSWORD_FILE=/path/to/password is required: every scenario stages its candidate from the hub's console" >&2; exit 2)
 	$(PYTHON) scripts/candidate_boot_test.py --root-password-file "$(ROOT_PASSWORD_FILE)" \
 		$(if $(IMAGE),--image "$(IMAGE)") $(if $(SCENARIO),--scenario "$(SCENARIO)") \
+		$(if $(USB_IMAGE),--usb-image "$(USB_IMAGE)") \
 		$(if $(BUILD_RECORD),--build-record "$(BUILD_RECORD)")
+
+update-bundle-build:
+	@test -n "$(FROM_IMAGE)" || (echo "FROM_IMAGE=/path/to/hub.img is required" >&2; exit 2)
+	@test -n "$(PRIVATE_KEY)" || (echo "PRIVATE_KEY=/path/to/update-signing.key is required" >&2; exit 2)
+	@test -n "$(OUTPUT_DIR)" || (echo "OUTPUT_DIR=/path is required" >&2; exit 2)
+	$(PYTHON) scripts/build_update_bundle.py --from-image "$(FROM_IMAGE)" \
+		--build-record "$(if $(BUILD_RECORD),$(BUILD_RECORD),measurements/wp1-os-image-arm64/build-record.json)" \
+		--bundle-id "$(if $(BUNDLE_ID),$(BUNDLE_ID),enable-ai-hub-os-update)" \
+		--version "$(if $(VERSION),$(VERSION),2026.08.11)" \
+		--architecture "$(if $(ARCH),$(ARCH),arm64)" \
+		--private-key "$(PRIVATE_KEY)" $(if $(PUBLIC_KEY),--public-key "$(PUBLIC_KEY)") \
+		--output-dir "$(OUTPUT_DIR)" $(if $(USB_IMAGE),--usb-image "$(USB_IMAGE)") \
+		$(if $(OUTPUT_RECORD),--output-record "$(OUTPUT_RECORD)")
 
 update-bundle-validate: venv
 	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)

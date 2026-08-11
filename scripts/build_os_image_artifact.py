@@ -31,6 +31,15 @@ DEFAULT_DEBIAN_MIRROR = "https://deb.debian.org/debian"
 # than a string generated here so that the test suite can run it, and so `make lint` compiles it.
 FIRSTBOOT_HEALTH_SOURCE = ROOT / "scripts/hub_firstboot_health.py"
 FIRSTBOOT_HEALTH_PATH = "usr/local/sbin/enable-ai-firstboot-health"
+# The update service and the bundle validator it shares with the workstation path. The validator
+# goes in a library directory rather than sbin because it is imported, not run by an operator.
+UPDATE_SERVICE_SOURCE = ROOT / "scripts/hub_update_service.py"
+UPDATE_SERVICE_PATH = "usr/local/sbin/enable-ai-update"
+UPDATE_VALIDATOR_SOURCE = ROOT / "scripts/validate_update_bundle.py"
+UPDATE_VALIDATOR_PATH = "usr/local/lib/enable-ai/validate_update_bundle.py"
+# The key an update has to be signed with before this hub will install it. One key, installed at
+# build time. Rotation and multiple trusted keys are deliberately not designed yet.
+UPDATE_PUBLIC_KEY_PATH = "etc/enable-ai/update-signing.pub"
 # The live slot state record lives on the state partition: the root slot is mounted read-only,
 # so the record cannot live there and still be written after a boot. The root carries the
 # template a hub starts from, and /var/lib/enable-ai is a symlink onto the state partition so
@@ -415,7 +424,7 @@ def _install_root_password(rootfs, password_hash):
     shadow.chmod(0o640)
 
 
-def _write_os_files(rootfs, version):
+def _write_os_files(rootfs, version, update_public_key=None):
     # Mount points must exist in the immutable root: it is mounted read-only, so a missing
     # directory is not something the running system can create. Every fstab entry below needs
     # its target here, /boot/efi included.
@@ -473,6 +482,26 @@ def _write_os_files(rootfs, version):
     health.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(FIRSTBOOT_HEALTH_SOURCE, health)
     health.chmod(0o755)
+    # The update service, and the bundle validator it imports. Both verbatim from scripts/ for
+    # the same reason the health check is: what runs on the hub is what the test suite covers,
+    # rather than a copy that drifted.
+    updater = rootfs / UPDATE_SERVICE_PATH
+    updater.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(UPDATE_SERVICE_SOURCE, updater)
+    updater.chmod(0o755)
+    validator = rootfs / UPDATE_VALIDATOR_PATH
+    validator.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(UPDATE_VALIDATOR_SOURCE, validator)
+    validator.chmod(0o644)
+    # The trusted signing key. A hub with no key installed would have an update service that can
+    # check nothing, so the build refuses to produce one -- the same reasoning as the console
+    # credential, one step further along.
+    if update_public_key is None:
+        raise BuildError(
+            "no update signing key was given: an image whose update service trusts no key can "
+            "verify no bundle, and installing unverified bundles is worse than not installing"
+        )
+    _write_text(rootfs / UPDATE_PUBLIC_KEY_PATH, update_public_key)
     wants = rootfs / "etc/systemd/system/multi-user.target.wants"
     wants.mkdir(parents=True, exist_ok=True)
     service_link = wants / "enable-ai-firstboot-health.service"
@@ -610,6 +639,22 @@ def _assemble_disk(image, filesystem_images, log):
         )
 
 
+def update_public_key(args):
+    """The update signing key this build was given. Public material, so the literal form is fine."""
+    if not args.update_public_key_file:
+        raise BuildError(
+            "--update-public-key-file is required: an image whose update service trusts no key "
+            "can verify no bundle"
+        )
+    value = Path(args.update_public_key_file).read_text(encoding="utf-8")
+    if "BEGIN PUBLIC KEY" not in value:
+        raise BuildError(
+            "the update signing key is not a PEM public key. openssl dgst -verify needs the "
+            "public half, not a certificate and not the private key"
+        )
+    return value
+
+
 def root_password_hash(args):
     """The console credential this build was given, from the file form or the literal form."""
     if args.root_password_hash_file:
@@ -633,6 +678,7 @@ def build_image(args):
     # invocation that would produce an unreachable console is told so wherever it was typed --
     # not after twenty minutes of debootstrap, and not behind a Linux-only complaint.
     password_hash = root_password_hash(args)
+    signing_key = update_public_key(args)
     _require_linux_root()
     _require_tools(REQUIRED_TOOLS)
 
@@ -672,6 +718,10 @@ def build_image(args):
                 "--no-install-recommends",
                 "ca-certificates",
                 "initramfs-tools",
+                # The update service verifies detached signatures by asking openssl, which
+                # debootstrap --variant=minbase does not install: it is priority important,
+                # not required.
+                "openssl",
                 "linux-image-arm64" if args.architecture == "arm64" else "linux-image-amd64",
                 # The first-boot health check is Python, so the image needs an interpreter with
                 # a standard library. `python3-minimal` is not enough: it ships no `json`, which
@@ -681,7 +731,7 @@ def build_image(args):
             ],
             log,
         )
-        _write_os_files(rootfs, args.version)
+        _write_os_files(rootfs, args.version, signing_key)
         _install_root_password(rootfs, password_hash)
         kernel_name, initrd_name = _kernel_paths(rootfs)
         _build_grub_efi(work_dir, args.architecture, kernel_name, initrd_name, log)
@@ -728,6 +778,12 @@ def main(argv=None):
         "--root-password-hash",
         help="crypt(3) hash for the root maintenance console, from openssl passwd -6 or "
         "mkpasswd -m yescrypt",
+    )
+    parser.add_argument(
+        "--update-public-key-file",
+        help="PEM public key an update bundle must be signed with before this hub installs it. "
+        "Required: an image with no trusted key can verify nothing, and an update service that "
+        "installs unverified bundles is worse than no update service",
     )
     parser.add_argument("--debian-release", default=DEFAULT_DEBIAN_RELEASE)
     parser.add_argument("--debian-mirror", default=DEFAULT_DEBIAN_MIRROR)

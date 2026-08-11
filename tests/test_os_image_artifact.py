@@ -24,6 +24,9 @@ assert SPEC.loader is not None
 SPEC.loader.exec_module(build_os_image_artifact)
 
 
+SIGNING_KEY = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----\n"
+
+
 def test_os_image_builder_plan_matches_ab_layout():
     plan = build_os_image_artifact.build_plan("2026.08.09", "arm64")
 
@@ -68,7 +71,7 @@ def test_os_image_builder_plan_cli_outputs_json():
 def test_os_image_builder_writes_boot_mount_and_health_files(tmp_path):
     rootfs = tmp_path / "rootfs"
 
-    build_os_image_artifact._write_os_files(rootfs, "2026.08.09")
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
 
     assert (rootfs / "state").is_dir()
     assert (rootfs / "library").is_dir()
@@ -87,7 +90,7 @@ def test_os_image_builder_writes_boot_mount_and_health_files(tmp_path):
 def test_a_failed_data_mount_reaches_the_health_check_instead_of_emergency_mode(tmp_path):
     rootfs = tmp_path / "rootfs"
 
-    build_os_image_artifact._write_os_files(rootfs, "2026.08.09")
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
 
     fstab = (rootfs / "etc/fstab").read_text(encoding="utf-8")
     # The root slot is not in fstab at all -- a root that will not mount is the bootloader's
@@ -304,7 +307,7 @@ def test_the_credential_can_be_read_from_a_file_so_it_stays_out_of_ps(tmp_path):
 def test_the_image_enables_a_getty_on_the_screen_it_boots_on(tmp_path):
     rootfs = tmp_path / "rootfs"
 
-    build_os_image_artifact._write_os_files(rootfs, "2026.08.09")
+    build_os_image_artifact._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
 
     # Debian's getty.target.wants ships getty-static.service, which starts tty2-tty6 only, and
     # the preset that would enable getty@tty1 does not run in a debootstrap chroot.

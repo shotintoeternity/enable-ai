@@ -32,7 +32,7 @@ Welcome to GRUB!
 grub> linux /boot/vmlinuz-6.1.0-50-arm64 root=LABEL=root_a ro quiet
 grub> initrd /boot/initrd.img-6.1.0-50-arm64
 grub> boot
-[    0.034024] Early cacheinfo failed, ret = -2
+[    0.037456] Early cacheinfo failed, ret = -2
 
 Debian GNU/Linux 12 enable-ai-hub ttyAMA0
 
@@ -72,19 +72,19 @@ root@enable-ai-hub:~# test "$(systemctl show -p Result --value enable-ai-firstbo
 root@enable-ai-hub:~# systemctl status --no-pager --lines=20 enable-ai-firstboot-health; echo __EAI_CHECK_8__$?
 ○ enable-ai-firstboot-health.service - Enable AI first boot health mark
      Loaded: loaded (/etc/systemd/system/enable-ai-firstboot-health.service; enabled; preset: enabled)
-     Active: inactive (dead) since Tue 2026-08-11 08:43:50 UTC; 827ms ago
+     Active: inactive (dead) since Tue 2026-08-11 09:27:21 UTC; 714ms ago
     Process: 235 ExecStart=/usr/local/sbin/enable-ai-firstboot-health (code=exited, status=0/SUCCESS)
    Main PID: 235 (code=exited, status=0/SUCCESS)
-        CPU: 9.516s
+        CPU: 9.626s
 
-Aug 11 08:43:39 enable-ai-hub systemd[1]: Starting enable-ai-firstboot-health.service - Enable AI first boot health mark...
-Aug 11 08:43:50 enable-ai-hub enable-ai-firstboot-health[235]: run-health-checks: passed: every health check passed
-Aug 11 08:43:50 enable-ai-hub enable-ai-firstboot-health[235]: health-check: passed: health check passed on the previous good slot a
-Aug 11 08:43:50 enable-ai-hub enable-ai-firstboot-health[235]: write-slot-state: written: written to /state/enable-ai/slot-state.json
-Aug 11 08:43:50 enable-ai-hub enable-ai-firstboot-health[235]: write-environment-block: unchanged: /boot/efi/grubenv already says this
-Aug 11 08:43:50 enable-ai-hub systemd[1]: enable-ai-firstboot-health.service: Deactivated successfully.
-Aug 11 08:43:50 enable-ai-hub systemd[1]: Finished enable-ai-firstboot-health.service - Enable AI first boot health mark.
-Aug 11 08:43:50 enable-ai-hub systemd[1]: enable-ai-firstboot-health.service: Consumed 9.516s CPU time.
+Aug 11 09:27:10 enable-ai-hub systemd[1]: Starting enable-ai-firstboot-health.service - Enable AI first boot health mark...
+Aug 11 09:27:21 enable-ai-hub enable-ai-firstboot-health[235]: run-health-checks: passed: every health check passed
+Aug 11 09:27:21 enable-ai-hub enable-ai-firstboot-health[235]: health-check: passed: health check passed on the previous good slot a
+Aug 11 09:27:21 enable-ai-hub enable-ai-firstboot-health[235]: write-slot-state: written: written to /state/enable-ai/slot-state.json
+Aug 11 09:27:21 enable-ai-hub enable-ai-firstboot-health[235]: write-environment-block: unchanged: /boot/efi/grubenv already says this
+Aug 11 09:27:21 enable-ai-hub systemd[1]: enable-ai-firstboot-health.service: Deactivated successfully.
+Aug 11 09:27:21 enable-ai-hub systemd[1]: Finished enable-ai-firstboot-health.service - Enable AI first boot health mark.
+Aug 11 09:27:21 enable-ai-hub systemd[1]: enable-ai-firstboot-health.service: Consumed 9.626s CPU time.
 __EAI_CHECK_8__3
 root@enable-ai-hub:~# cat /state/enable-ai/slot-state.json; echo __EAI_CHECK_9__$?
 {
@@ -117,4 +117,4 @@ __EAI_CHECK_11__0
 root@enable-ai-hub:~# cat /etc/enable-ai/os-version; echo __EAI_CHECK_12__$?
 2026.08.11
 __EAI_CHECK_12__0
-root@enable-ai-hub:~# qemu-system-aarch64: terminating on signal 15 from pid 58089 (<unknown process>)
+root@enable-ai-hub:~# qemu-system-aarch64: terminating on signal 15 from pid 65529 (<unknown process>)

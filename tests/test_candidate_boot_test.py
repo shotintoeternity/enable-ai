@@ -176,20 +176,61 @@ def test_staging_waits_for_the_boot_that_is_still_writing_the_state_it_stages():
         )
 
 
-def test_each_scenario_stages_before_it_watches():
+def test_each_scenario_puts_a_candidate_there_before_it_watches_one_boot():
     for name, scenario in candidate_boot_test.SCENARIOS.items():
         first = scenario["boots"][0]
-        assert first["send_fixture"], f"{name} watches a candidate it never staged"
+        # Either the fixture stages the state an install leaves behind, or the hub's own update
+        # service installs one. Nothing else may put a candidate in place.
+        installs = any("enable-ai-update" in command for command, _ in first["commands"])
+        assert first["send_fixture"] or installs, f"{name} watches a candidate it never put there"
         assert len(scenario["boots"]) > 1, f"{name} stages a candidate and never boots it"
         assert not any(spec["send_fixture"] for spec in scenario["boots"][1:])
 
 
-def test_the_three_scenarios_are_the_three_rows_the_fresh_flash_boot_left_open():
+def test_the_scenarios_are_the_verification_plan_rows_a_fresh_flash_leaves_open():
     assert set(candidate_boot_test.SCENARIOS) == {
+        "usb-update",
         "candidate-promoted",
         "candidate-health-failure",
         "candidate-exhausted",
     }
+
+
+def test_only_the_install_boot_has_the_stick_plugged_in():
+    scenario = candidate_boot_test.SCENARIOS["usb-update"]
+
+    assert scenario["media"]
+    assert scenario["boots"][0]["media"]
+    # An update that only survives while its media is attached has not been installed, it is
+    # being read. The boot that runs the update must not be able to see the stick.
+    assert not any(spec["media"] for spec in scenario["boots"][1:])
+    assert not any(
+        spec["media"]
+        for name, other in candidate_boot_test.SCENARIOS.items()
+        if name != "usb-update"
+        for spec in other["boots"]
+    )
+
+
+def test_the_usb_update_scenario_installs_with_the_hubs_own_service():
+    commands = [
+        command
+        for command, _ in candidate_boot_test.SCENARIOS["usb-update"]["boots"][0]["commands"]
+    ]
+
+    # Not the fixture. The point of this row is the command an operator types.
+    assert any(command.startswith("enable-ai-update --from-usb") for command in commands)
+    assert not candidate_boot_test.SCENARIOS["usb-update"]["boots"][0]["send_fixture"]
+    # And it must refuse a bundle built for another board rather than install it.
+    assert any("--architecture" in command for command in commands)
+
+
+def test_the_library_is_checked_across_the_update_it_is_supposed_to_survive():
+    boots = candidate_boot_test.SCENARIOS["usb-update"]["boots"]
+    wrote = [command for command, _ in boots[0]["commands"] if candidate_boot_test.LIBRARY_MARKER in command]
+    read = [command for command, _ in boots[1]["commands"] if candidate_boot_test.LIBRARY_MARKER in command]
+
+    assert wrote and read, "nothing checks that /library survives a promotion"
 
 
 def test_the_candidate_boot_is_read_from_what_grub_says_it_is_booting():

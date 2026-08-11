@@ -7,7 +7,13 @@ freshly built block holds those same four values. A boot where ``load_env`` work
 where it silently did not are the same boot. Only a block that disagrees with the seed tells
 them apart, and only a staged candidate produces one.
 
-So this stages one. Three scenarios, each a sequence of boots over one persistent qcow2 overlay:
+So this stages one. Four scenarios, each a sequence of boots over one persistent qcow2 overlay:
+
+``usb-update``
+    Plug in a stick carrying a signed bundle and let the hub's own update service install it.
+    This is the operator's path end to end: verify, write the inactive slot, stage the
+    candidate, reboot, promote -- with nothing staged by hand, and the stick unplugged before
+    the candidate boots.
 
 ``candidate-promoted``
     Clone slot A into slot B, stage the candidate, reboot. GRUB must select slot B, the health
@@ -26,10 +32,13 @@ Nothing here writes to the image artifact: qemu runs against a qcow2 overlay who
 is the image, so the recorded sha256 stays valid. The overlay persists across the boots of one
 scenario, because that is the whole point -- what one boot writes is what the next boot reads.
 
-The staging is done from inside the guest, over the serial console, by
-``scripts/stage_boot_candidate.py``. That is a fixture, not the shipped update service, which
-does not exist yet; what makes it honest is that it borrows the hub's own state projection
-rather than hand-writing a block, and that every command it took to stage is in the transcript.
+The three ``candidate-*`` scenarios stage their candidate from inside the guest with
+``scripts/stage_boot_candidate.py``, a fixture that writes the state an install leaves behind.
+They keep doing it that way on purpose: what they test is what the bootloader and the health
+check do with a candidate, and reaching those states through a real install every time would
+make them slower and no more truthful. ``candidate-exhausted`` could not use a real install at
+all -- it needs a slot with no kernel in it, which is the one thing an installer will not
+produce. ``usb-update`` is the row that does use the real thing.
 """
 
 from __future__ import annotations
@@ -113,12 +122,15 @@ def claim(text, where, contains=(), absent=()):
 
 
 def boot(name, purpose, *, login=True, send_fixture=False, commands=(), end="poweroff",
-         until=None, claims=()):
+         until=None, claims=(), media=False):
     return {
         "boot": name,
         "purpose": purpose,
         "login": login,
         "send_fixture": send_fixture,
+        # Whether this boot has the update stick plugged in. Only the install boot does: an
+        # update that only installs while its media is still attached has not really installed.
+        "media": media,
         "commands": list(commands),
         # poweroff: log in, ask, shut down cleanly. self: the guest ends the boot itself, which
         # with -no-reboot is what a health-check rollback looks like. until: watch for a string
@@ -257,7 +269,89 @@ def _stage_boot(name, purpose, clone, break_candidate=False):
     return boot(name, purpose, send_fixture=True, commands=commands, claims=claims)
 
 
+LIBRARY_MARKER = "/library/enable-ai/boot-test-marker"
+UPDATE_REPORT = "cat /state/enable-ai/update-report.json"
+
+USB_UPDATE_INSTALL = (
+    ("mkdir -p /library/enable-ai", EXIT_STATUS),
+    ("echo installed-before-the-update > " + LIBRARY_MARKER, EXIT_STATUS),
+    ("lsblk -nro NAME,TYPE,LABEL", TRANSCRIPT),
+    # The operator's command, exactly as an operator would type it. --architecture is what makes
+    # a bundle built for another board a refusal rather than an install.
+    (
+        "enable-ai-update --from-usb --architecture arm64 --json "
+        "> /state/enable-ai/update-report.json",
+        EXIT_STATUS,
+    ),
+    (UPDATE_REPORT.replace("cat ", "grep -o '\"status\": \"[a-z-]*\"' "), TRANSCRIPT),
+    ("cat /state/enable-ai/slot-state.json", EXIT_STATUS),
+    ("tr -d '#' < /boot/efi/grubenv", EXIT_STATUS),
+    ("sync", EXIT_STATUS),
+)
+
 SCENARIOS = {
+    "usb-update": {
+        "title": "A signed update installed from removable media boots and is promoted",
+        "proves": (
+            "the update service on the hub verifies a signed bundle, writes it into the inactive "
+            "slot, stages the candidate, and the hub boots and promotes what it installed"
+        ),
+        "media": True,
+        "boots": [
+            boot(
+                "install",
+                "install a signed bundle from the stick, with nothing staged by hand",
+                media=True,
+                commands=tuple(SETTLE) + USB_UPDATE_INSTALL,
+                claims=[
+                    claim(
+                        "the update service installed the bundle and is waiting for a reboot",
+                        UPDATE_REPORT.replace("cat ", "grep -o '\"status\": \"[a-z-]*\"' "),
+                        contains=['"status": "installed-waiting-for-reboot"'],
+                    ),
+                    claim(
+                        "it staged the slot the hub is not running from",
+                        SLOT_STATE,
+                        contains=['"boot_candidate": "b"', '"b": 2', '"status": "installed"'],
+                    ),
+                    claim(
+                        "the bootloader was told about it too",
+                        GRUBENV,
+                        contains=["active_slot=a", "boot_candidate=b", "attempts_b=2"],
+                    ),
+                ],
+            ),
+            boot(
+                "installed",
+                "the boot that runs what was installed, with the stick removed",
+                commands=LANDED_CHECKS + (("cat " + LIBRARY_MARKER, EXIT_STATUS),),
+                claims=[
+                    claim(
+                        "GRUB booted the slot the update service staged",
+                        "transcript",
+                        contains=[BOOTING_B],
+                        absent=[BOOTING_A],
+                    ),
+                    claim("the kernel mounted the updated slot", CMDLINE,
+                          contains=["root=LABEL=root_b"]),
+                    claim("the updated partition is the running root", ROOT_MOUNT,
+                          contains=["/dev/vda3"]),
+                    claim("no unit failed", "systemctl --failed --no-legend --plain",
+                          absent=["loaded"]),
+                    claim(
+                        "the health check promoted the installed slot",
+                        SLOT_STATE,
+                        contains=['"active": "b"', '"boot_candidate": null', '"status": "promoted"'],
+                    ),
+                    claim(
+                        "the library survived the update",
+                        "cat " + LIBRARY_MARKER,
+                        contains=["installed-before-the-update"],
+                    ),
+                ],
+            ),
+        ],
+    },
     "candidate-promoted": {
         "title": "An update staged into slot B boots and is promoted",
         "proves": (
@@ -623,7 +717,7 @@ def run_one_boot(spec, context):
     """Start qemu on the scenario's overlay, drive one boot, and record what it showed."""
     command = boot_test._qemu_command(
         context["qemu"], context["code"], context["varstore"], context["overlay"],
-        context["memory_mib"],
+        context["memory_mib"], media=context["usb_image"] if spec["media"] else None,
     )
     started = time.monotonic()
     process = subprocess.Popen(
@@ -701,6 +795,11 @@ def run_one_boot(spec, context):
 
 def run_scenario(name, context):
     scenario = SCENARIOS[name]
+    if scenario.get("media") and not context["usb_image"]:
+        raise ScenarioError(
+            name + " installs from removable media, so --usb-image is required. Build one with "
+            "scripts/build_update_bundle.py --usb-image."
+        )
     code, varstore, overlay = _prepare_scenario_disks(
         context["image"], context["firmware"], Path(context["work_dir"]) / name
     )
@@ -777,6 +876,11 @@ def parse_args(argv=None):
     parser.add_argument("--firmware", default=None, help="AArch64 UEFI code firmware blob")
     parser.add_argument("--scenario", default="all",
                         choices=("all",) + tuple(SCENARIOS), help="which scenario to run")
+    parser.add_argument(
+        "--usb-image",
+        help="raw filesystem image carrying an enable-ai-update/ directory, attached as a second "
+        "disk for the scenario that installs from it",
+    )
     parser.add_argument("--root-password-file",
                         help="file holding the root console password. Staging needs a console, "
                              "so this run cannot happen without it")
@@ -784,8 +888,9 @@ def parse_args(argv=None):
     parser.add_argument("--memory-mib", type=int, default=2048)
     parser.add_argument("--timeout", type=int, default=300,
                         help="seconds to wait for a boot to reach what it is watched for")
-    parser.add_argument("--check-timeout", type=int, default=600,
-                        help="seconds to wait for one console command; the slot copy is slow")
+    parser.add_argument("--check-timeout", type=int, default=1800,
+                        help="seconds to wait for one console command. A ceiling, not a delay: "
+                        "installing an update hashes, verifies and writes 1.5 GiB under emulation")
     parser.add_argument("--shutdown-timeout", type=int, default=180,
                         help="seconds to wait for the guest to end the boot")
     parser.add_argument("--work-dir", default=None)
@@ -826,6 +931,7 @@ def main(argv=None):
         "check_timeout": args.check_timeout,
         "shutdown_timeout": args.shutdown_timeout,
         "work_dir": args.work_dir,
+        "usb_image": args.usb_image,
     }
     names = tuple(SCENARIOS) if args.scenario == "all" else (args.scenario,)
     scenarios = []

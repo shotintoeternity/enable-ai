@@ -322,8 +322,9 @@ class SerialConsole:
         self._process.stdin.flush()
 
 
-def _qemu_command(binary, code, varstore, overlay, memory_mib):
-    return [
+def _qemu_command(binary, code, varstore, overlay, memory_mib, media=None):
+    """The boot machine. ``media`` attaches a second raw disk, which is how a stick is modelled."""
+    command = [
         binary,
         "-machine",
         "virt",
@@ -341,12 +342,15 @@ def _qemu_command(binary, code, varstore, overlay, memory_mib):
         f"if=none,file={overlay},format=qcow2,id=hd0",
         "-device",
         "virtio-blk-pci,drive=hd0",
-        "-display",
-        "none",
-        "-serial",
-        "stdio",
-        "-no-reboot",
     ]
+    if media:
+        command += [
+            "-drive",
+            f"if=none,file={media},format=raw,id=media",
+            "-device",
+            "virtio-blk-pci,drive=media",
+        ]
+    return command + ["-display", "none", "-serial", "stdio", "-no-reboot"]
 
 
 def _drive_grub_modules(console, kernel_version, kernel_cmdline_extra):

@@ -36,10 +36,6 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       Both halves need fixing: order the getty after the health check, and give `write_json` a
       temporary name that is unique per process
       ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-login-prompt-can-beat-the-health-check)).
-- [ ] WP1: Install a candidate on the hub instead of staging one. The staged-candidate boot test
-      writes the state an installed update leaves behind, using the hub's own projection, because
-      `enable-ai-update --from-usb` does not exist yet. The `USB update` row of the verification
-      plan is the one row of the update flow that still has no runnable path on a booted hub.
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
@@ -139,6 +135,20 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       `make os-image-boot-test ROOT_PASSWORD_FILE=/path`,
       [`measurements/wp1-os-image-arm64/build-record.json`](measurements/wp1-os-image-arm64/build-record.json),
       [`measurements/wp1-os-image-boot-test/`](measurements/wp1-os-image-boot-test/)).
+- [x] WP1: Install a candidate on the hub instead of staging one. `enable-ai-update --from-usb`
+      exists and runs on the hub: it finds a bundle on media that is not the disk the hub boots
+      from, verifies every hash and signature against a key installed at build time, writes the
+      root artifact into the inactive slot, relabels it before anything can select it, and
+      stages the candidate in both representations. The bundle it installs is made and signed by
+      `build_update_bundle.py`. Proved end to end under emulation, with the stick unplugged
+      before the candidate boots, and a file written to `/library` first to show a promotion
+      does not take the library with it
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#the-update-service),
+      [`scripts/hub_update_service.py`](scripts/hub_update_service.py),
+      [`scripts/build_update_bundle.py`](scripts/build_update_bundle.py),
+      `make update-bundle-build`,
+      `make os-image-candidate-boot-test ... USB_IMAGE=/path SCENARIO=usb-update`,
+      [`measurements/wp1-os-image-candidate-boot-test/`](measurements/wp1-os-image-candidate-boot-test/)).
 - [x] WP1: One root artifact, either slot. The image no longer names its own root slot in
       `/etc/fstab`; the root filesystem's mount options travel on the kernel command line as
       `rootflags=`, on all four kernel lines, and `/` comes from the mount table the initramfs

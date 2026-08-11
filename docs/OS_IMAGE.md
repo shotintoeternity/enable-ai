@@ -162,7 +162,100 @@ enable-ai-update/
 ```
 
 A local operator can insert the USB stick, run `enable-ai-update --from-usb`, and receive a
-plain status result: rejected, installed and waiting for reboot, promoted, or rolled back.
+plain status result: rejected, installed and waiting for reboot, promoted, or rolled back. That
+command exists; see [the update service](#the-update-service) for what it does and what it
+deliberately does not.
+
+## The Update Service
+
+Every part of the update flow above had been proved except the part an operator performs.
+[`validate_update_bundle.py`](../scripts/validate_update_bundle.py) checked a bundle,
+[`apply_update_bundle_to_image.py`](../scripts/apply_update_bundle_to_image.py) wrote one into a
+disk image on a workstation, and the boot test staged the state an install leaves behind with a
+fixture. Nothing installed an update on a running hub.
+
+[`scripts/hub_update_service.py`](../scripts/hub_update_service.py) does, and it is installed
+verbatim into the image as `/usr/local/sbin/enable-ai-update` -- the same arrangement the health
+check has, for the same reason: what runs on the hub is the file the test suite exercises. The
+bundle validator goes in beside it at `/usr/local/lib/enable-ai/`, because both paths through
+the format have to agree about what a valid bundle is, and the surest way to agree is to be the
+same file.
+
+```text
+enable-ai-update --from-usb --architecture arm64
+```
+
+### What it does, in order
+
+1. **Find a bundle.** `--from-usb` lists block devices, skips the disk the hub is running from,
+   and mounts each of the rest read-only looking for `enable-ai-update/`. The disk to skip comes
+   from the mount table -- `/dev/vda2` means leave `/dev/vda` alone -- so an update can never be
+   read out of the hub's own other slot.
+2. **Verify.** Every hash in the manifest, and every detached signature against
+   `/etc/enable-ai/update-signing.pub`. A bundle built for another architecture is refused here.
+3. **Choose the slot.** The kernel command line says which slot is running; the update goes in
+   the other one. The partition is found with `blkid -L root_b`, off the superblock, rather than
+   through `/dev/disk/by-label` -- those symlinks belong to udev, and this has to work on a hub
+   where udev has not populated them.
+4. **Write the root artifact**, streamed, hashing what actually lands and refusing to continue
+   if it does not match the manifest.
+5. **Relabel the slot.**
+6. **Stage the candidate** in both representations, the JSON record and the environment block,
+   from the same projection the health check uses.
+
+Step 7 of the update flow, rebooting, it does not do. An update service that reboots a hub out
+from under the person standing at it has made a decision that is not its to make; it prints
+what it installed and says to reboot.
+
+### Why the relabel is a step, and why it is where it is
+
+The root artifact is slot-neutral by design -- see
+[one root artifact, either slot](#one-root-artifact-either-slot) -- which means it carries the
+filesystem label of whatever slot it was built from. Written into slot B it arrives labelled
+`root_a`, and for the moment between that write and the relabel, two filesystems on one disk
+answer to the same name. `search --no-floppy --label root_a` would resolve to whichever GRUB
+found first.
+
+So the order is: write, relabel, and only then stage the candidate. Nothing selects a slot until
+the labels are unambiguous again. An install interrupted anywhere before the last step leaves a
+hub that stages no candidate and boots exactly what it was booting before, with a scratch slot
+it was not using. That is the same reasoning as charging the boot attempt before the kernel
+starts: put the irreversible step where an interruption is survivable.
+
+### A hub that trusts one key
+
+The build now requires `--update-public-key-file` and installs it at
+`/etc/enable-ai/update-signing.pub`. It is required for the same reason the console credential
+is: an image whose update service trusts no key can verify nothing, and an updater that installs
+unverified bundles is worse than having none. `openssl` joins the package set, since
+`--variant=minbase` does not carry it and the validator shells out to it.
+
+One key, installed at build time. Rotation, multiple trusted keys, and revocation are not
+designed yet, and the signing key used for the proof below is a throwaway generated for it.
+`openssl dgst -sha256 -verify` is what checks a signature, which rules out ed25519 keys --
+openssl will not put those through `dgst` -- so the key is EC P-256.
+
+### Making a bundle
+
+[`scripts/build_update_bundle.py`](../scripts/build_update_bundle.py)
+(`make update-bundle-build`) is the other half that did not exist: the format had a validator and
+an installer but nothing that produced one. It takes a root filesystem, writes the manifest and
+the detached signatures, and lays the result out as the `enable-ai-update/` directory an operator
+sees. With `--usb-image` it also writes the FAT32 filesystem that carries it.
+
+A root artifact comes from a built image today, because that is where one exists:
+`--from-image` reads the root slot's offset and length out of the build record's own partition
+table and lifts the slot out. Everything is streamed, and the bundle is validated with the
+public half before the command exits, rather than trusting that writing it correctly and reading
+it correctly are the same thing.
+
+### One artifact, larger than the machine checking it
+
+The validator used to hash an artifact by reading it into memory. A root artifact is a whole
+root filesystem -- 1.5 GiB in this layout -- and the machine that has to validate one is a hub
+with 2 GiB of RAM, so the one place that check had to work is the one place it would have failed.
+It hashes a chunk at a time now, through the same file handle abstraction the directory and tar
+bundle classes already had.
 
 ## Rollback Triggers
 
@@ -249,7 +342,7 @@ dist/enable-ai-hub-os-2026.08.11-arm64.build.log
 The SHA-256 recorded in `dist/enable-ai-hub-os-2026.08.11-arm64.img.sha256` is:
 
 ```text
-746a50a93c8c498e0a30840220e674b6ff66681d9c5b70387afe98567b6c1f26
+c8762986ef4422a0b34c09aee463ca090020a4c14606f5dd555cee307c13ba88
 ```
 
 The build record says `built-not-boot-tested`, because that is what the build knew when it
@@ -257,7 +350,14 @@ wrote it and the committed copy is the build's own output rather than a field ed
 Whether this artifact boots is a separate measurement with a separate record:
 [Boot test results](#boot-test-results), which pins the same SHA-256.
 
-It replaces the 10 August artifact, `1fb12a9f...`, which booted and was the first one to. The
+The version string is the build date, and 11 August was built twice: once for
+[one root artifact, either slot](#one-root-artifact-either-slot), and again when
+[the update service](#the-update-service) was added to the image. The sha256 is what identifies
+an artifact, not the filename, which is why every boot-test record pins one and refuses to run
+against an image that does not match. The first 11 August build, `746a50a9...`, is in git
+history with its own command log; nothing was measured on it that is claimed here.
+
+This one replaces the 10 August artifact, `1fb12a9f...`, which booted and was the first one to. The
 rebuild is what carries [one root artifact, either slot](#one-root-artifact-either-slot): the
 root filesystem's mount options moved from `/etc/fstab` to the kernel command line, so nothing
 in the image names the slot it happens to be installed in. That artifact in turn replaced the
@@ -803,16 +903,26 @@ disk the next boot starts from.
 The recorded run was:
 
 ```text
-make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/run/enable-ai-root-password
+make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/run/enable-ai-root-password \
+  USB_IMAGE=.build/usb-update.img
 ```
 
 Evidence:
 [`measurements/wp1-os-image-candidate-boot-test/`](../measurements/wp1-os-image-candidate-boot-test/).
 
-### How a candidate is staged
+### How a candidate gets there
 
-The image has no update service yet, so something has to put the hub into the state an installed
-update leaves behind. That is
+One scenario installs a real signed bundle with the hub's own update service; see
+[the update service](#the-update-service) for what that is, and `usb-update` below for what it
+showed. The other three stage the state an install leaves behind, without installing anything.
+
+That is not laziness about the ones that stage. What those three test is what the bootloader and
+the health check do once a candidate exists, and reaching that state through a 1.5 GiB verify
+and write every time would make them slower without making them truer. One of them could not use
+a real install at all: `candidate-exhausted` needs a slot with no kernel in it, which is the one
+thing a working installer will never produce.
+
+The state is staged by
 [`scripts/stage_boot_candidate.py`](../scripts/stage_boot_candidate.py), typed into the guest
 over the serial console and run there.
 
@@ -834,9 +944,30 @@ is in the transcript, and the guest is asked for the fixture's sha256 before it 
 
 | Scenario | Boots | Claims | Elapsed |
 |---|---|---|---|
-| `candidate-promoted` | stage, candidate, promoted | 18 of 18 | 116s |
-| `candidate-health-failure` | stage, candidate, rolled-back | 14 of 14 | 137s |
-| `candidate-exhausted` | stage, attempt-1, attempt-2, fell-through | 14 of 14 | 117s |
+| `usb-update` | install, installed | 9 of 9 | 131s |
+| `candidate-promoted` | stage, candidate, promoted | 18 of 18 | 122s |
+| `candidate-health-failure` | stage, candidate, rolled-back | 14 of 14 | 134s |
+| `candidate-exhausted` | stage, attempt-1, attempt-2, fell-through | 14 of 14 | 84s |
+
+`usb-update`. A second disk carrying a FAT32 filesystem is attached -- `vdb`, labelled
+`EAIUPDATE` -- and the operator's command is the only thing that touches the hub:
+
+```text
+enable-ai-update --from-usb --architecture arm64
+```
+
+It took 94 seconds to hash 1.5 GiB, verify two signatures against the key in the image, write
+the artifact into `/dev/vda3`, relabel it and stage the candidate. Its own report names every
+step: `found`, `passed`, `passed`, `written`, `written`, `written`, `written`, `installed`, and
+finally `installed-waiting-for-reboot`. Nothing rebooted the hub; the test did, which is the
+division of labour the service is written for.
+
+The boot after that has the stick detached, and comes up on `root=LABEL=root_b` running from
+`/dev/vda3` with no failed unit. The health check promotes it -- `active: b`, both slots good,
+`last_update.status: promoted` against the bundle id the stick carried. And
+`/library/enable-ai/boot-test-marker`, written before the update was installed, still reads
+`installed-before-the-update`: that is the `Library preservation` row, checked across a real
+promotion rather than argued from the partition layout.
 
 `candidate-promoted`. The staging boot copies slot A into slot B and writes
 `boot_candidate=b`, `attempts_b=2`. The next boot comes up on `root=LABEL=root_b`, running from
@@ -883,6 +1014,10 @@ written for against a hub rather than a temporary directory.
 **A candidate is promoted, and a bad one is not.** Both halves of `record_health` now have a
 boot behind them: a promotion that moved `active` to the slot the bootloader selected, and a
 failure that marked it bad and rebooted.
+
+**The whole update path runs on the hub.** Build a bundle, sign it, put it on a stick, plug it
+in, run one command, reboot: the slot the hub is now running is one it verified and installed
+itself. Nothing in `usb-update` was staged by hand.
 
 ### The login prompt can beat the health check
 
@@ -1205,13 +1340,19 @@ Where each row stands locally:
   [`scripts/validate_update_bundle.py`](../scripts/validate_update_bundle.py) rejects a bad
   hash, a missing signature, a foreign architecture and a path-traversing member, and the
   installer leaves the inactive slot bytes untouched when it does.
-- `Healthy update`, `Boot failure` and `Health failure` are proved at the boot layer, under
-  emulation, by [Staged candidate boot tests](#staged-candidate-boot-tests). An update staged
-  into slot B boots and is promoted; a candidate that fails its health check is marked bad and
-  reboots the hub onto the previous good slot; a candidate that never reaches a kernel spends
-  both attempts and the bootloader returns to slot A on its own. What is staged is the state an
-  installed update leaves behind, written by a fixture rather than by an update service the
-  image does not carry yet.
+- `USB update` and `Healthy update` are proved at the boot layer, under emulation, by the
+  `usb-update` scenario in [Staged candidate boot tests](#staged-candidate-boot-tests). A signed
+  bundle on removable media is verified and installed by the hub's own
+  [update service](#the-update-service), and the boot after it -- with the media detached --
+  runs and promotes what was installed.
+- `Boot failure` and `Health failure` are proved at the boot layer too, by the three
+  `candidate-*` scenarios: a candidate that fails its health check is marked bad and reboots the
+  hub onto the previous good slot, and a candidate that never reaches a kernel spends both
+  attempts until the bootloader returns to slot A on its own. Those three stage the state an
+  install leaves behind rather than installing one, for the reasons in
+  [how a candidate gets there](#how-a-candidate-gets-there).
+- `Library preservation` is checked across the real promotion: a file written to `/library`
+  before the update is read back after it, on the slot the update installed.
 - Those three rows are also simulated at the slot state-machine layer by
   [`scripts/simulate_slot_rollback.py`](../scripts/simulate_slot_rollback.py), and exercised at
   the userspace layer by
@@ -1228,10 +1369,9 @@ Where each row stands locally:
   with nothing to roll back to -- now has a console to end at, and the boot test has logged into
   it. What that console is, and what about it is checked, is
   [Local maintenance console](#local-maintenance-console).
-- Four rows are proved at the boot layer, under emulation: `Fresh flash`, `Healthy update`,
-  `Boot failure` and `Health failure`. `USB update` still needs the update service that installs
-  a bundle on the hub rather than a fixture that stages its result, and `Library preservation`
-  needs content on `/library` to survive a promotion that was watched -- nothing was put there
-  to check. Every row needs a run on hub hardware before WP1 can be called done. The runs are
-  recorded in [Boot test results](#boot-test-results) and
+- Every row is now proved at the boot layer under emulation, except `Corrupt root image`, which
+  is proved at the install layer where it belongs -- a bundle that fails verification never
+  reaches a boot. What no row has is a run on hub hardware, which is what the plan actually
+  asks for and what [`TASKS.md`](../TASKS.md) still carries. The runs are recorded in
+  [Boot test results](#boot-test-results) and
   [Staged candidate boot tests](#staged-candidate-boot-tests).

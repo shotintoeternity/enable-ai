@@ -110,8 +110,22 @@ def _load_bundle(path):
     raise BundleError(f"bundle path does not exist: {source}")
 
 
-def _sha256(data):
-    return hashlib.sha256(data).hexdigest()
+# A root artifact is a whole root filesystem -- 1.5 GiB in the current layout -- and the machine
+# that has to validate one is a hub with 2 GiB of RAM. Reading an artifact into memory to hash it
+# fails on exactly the hardware this is for, so artifacts are hashed a chunk at a time.
+HASH_CHUNK = 1024 * 1024
+
+
+def _sha256_stream(handle):
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: handle.read(HASH_CHUNK), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _sha256_artifact(bundle, path):
+    with bundle.open(path) as handle:
+        return _sha256_stream(handle)
 
 
 def _require_string(manifest, field):
@@ -231,7 +245,7 @@ def validate_bundle(path, architecture=None, public_key=None):
             raise BundleError(f"bundle is missing signature {signature}")
 
     for artifact in artifacts:
-        digest = _sha256(bundle.read_bytes(artifact["path"]))
+        digest = _sha256_artifact(bundle, artifact["path"])
         if digest != artifact["sha256"]:
             raise BundleError(
                 f"{artifact['path']} sha256 mismatch: expected {artifact['sha256']}, got {digest}"

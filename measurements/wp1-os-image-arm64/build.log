@@ -474,14 +474,15 @@ I: Base system installed successfully.
 $ chroot /tmp/os-image-arm64/rootfs apt-get update
 Hit:1 https://deb.debian.org/debian bookworm InRelease
 Get:2 https://deb.debian.org/debian bookworm/main Translation-en [6107 kB]
-Fetched 6107 kB in 3s (2407 kB/s)
+Fetched 6107 kB in 2s (2700 kB/s)
 Reading package lists...
 [exit 0]
 
-$ chroot /tmp/os-image-arm64/rootfs apt-get install -y --no-install-recommends ca-certificates initramfs-tools linux-image-arm64 python3 systemd-sysv
+$ chroot /tmp/os-image-arm64/rootfs apt-get install -y --no-install-recommends ca-certificates initramfs-tools openssl linux-image-arm64 python3 systemd-sysv
 Reading package lists...
 Building dependency tree...
 ca-certificates is already the newest version (20230311+deb12u1).
+openssl is already the newest version (3.0.20-1~deb12u2).
 The following additional packages will be installed:
   cpio dmsetup initramfs-tools-core klibc-utils kmod libapparmor1 libargon2-1
   libcryptsetup12 libdevmapper1.02.1 libexpat1 libfdisk1 libgssapi-krb5-2
@@ -558,7 +559,7 @@ Get:41 https://deb.debian.org/debian bookworm/main arm64 initramfs-tools all 0.1
 Get:42 https://deb.debian.org/debian bookworm/main arm64 linux-image-6.1.0-50-arm64 arm64 6.1.176-1 [59.5 MB]
 Get:43 https://deb.debian.org/debian bookworm/main arm64 linux-image-arm64 arm64 6.1.176-1 [1444 B]
 debconf: delaying package configuration, since apt-utils is not installed
-Fetched 73.9 MB in 28s (2626 kB/s)
+Fetched 73.9 MB in 56s (1322 kB/s)
 E: Can not write log (Is /dev/pts mounted?) - posix_openpt (19: No such device)
 Selecting previously unselected package libargon2-1:arm64.
 (Reading database ... 6579 files and directories currently installed.)
@@ -847,30 +848,30 @@ sh: 1: udevadm: not found
 $ dd if=/tmp/os-image-arm64/boot.vfat of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=1 conv=notrunc
 128+0 records in
 128+0 records out
-134217728 bytes (134 MB, 128 MiB) copied, 0.115517 s, 1.2 GB/s
+134217728 bytes (134 MB, 128 MiB) copied, 0.157619 s, 852 MB/s
 [exit 0]
 
 $ dd if=/tmp/os-image-arm64/root_a.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=129 conv=notrunc
 1536+0 records in
 1536+0 records out
-1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.88538 s, 854 MB/s
+1610612736 bytes (1.6 GB, 1.5 GiB) copied, 2.05649 s, 783 MB/s
 [exit 0]
 
 $ dd if=/tmp/os-image-arm64/root_b.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=1665 conv=notrunc
 1536+0 records in
 1536+0 records out
-1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.8459 s, 873 MB/s
+1610612736 bytes (1.6 GB, 1.5 GiB) copied, 1.66896 s, 965 MB/s
 [exit 0]
 
 $ dd if=/tmp/os-image-arm64/state.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=3201 conv=notrunc
 256+0 records in
 256+0 records out
-268435456 bytes (268 MB, 256 MiB) copied, 0.237714 s, 1.1 GB/s
+268435456 bytes (268 MB, 256 MiB) copied, 0.255677 s, 1.0 GB/s
 [exit 0]
 
 $ dd if=/tmp/os-image-arm64/library.ext4 of=dist/enable-ai-hub-os-2026.08.11-arm64.img bs=1M seek=3457 conv=notrunc
 512+0 records in
 512+0 records out
-536870912 bytes (537 MB, 512 MiB) copied, 0.584689 s, 918 MB/s
+536870912 bytes (537 MB, 512 MiB) copied, 0.577646 s, 929 MB/s
 [exit 0]
 

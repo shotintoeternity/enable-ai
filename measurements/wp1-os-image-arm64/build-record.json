@@ -29,7 +29,7 @@
   },
   "debian_mirror": "https://deb.debian.org/debian",
   "debian_release": "bookworm",
-  "image_sha256": "746a50a93c8c498e0a30840220e674b6ff66681d9c5b70387afe98567b6c1f26",
+  "image_sha256": "c8762986ef4422a0b34c09aee463ca090020a4c14606f5dd555cee307c13ba88",
   "image_size_mib": 4096,
   "partition_table": "gpt",
   "partitions": [

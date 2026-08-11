@@ -1,0 +1,99 @@
+UEFI firmware (version edk2-stable202408-prebuilt.qemu.org built at 16:28:50 on Sep 12 2024)
+ArmTrngLib could not be correctly initialized.
+Error: Image at 000BFDB6000 start failed: 00000001
+Error: Image at 000BFD6D000 start failed: Not Found
+Error: Image at 000BFCBA000 start failed: Unsupported
+Error: Image at 000BFC3F000 start failed: Not Found
+Error: Image at 000BFB65000 start failed: Aborted
+Tpm2SubmitCommand - Tcg2 - Not Found
+Tpm2GetCapabilityPcrs fail!
+Tpm2SubmitCommand - Tcg2 - Not Found
+Image type X64 can't be loaded on AARCH64 UEFI system.
+BdsDxe: loading Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+BdsDxe: starting Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+Welcome to GRUB!
+
+GNU GRUB  version 2.06-13+deb12u2
+
+/----------------------------------------------------------------------------\||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||\----------------------------------------------------------------------------/     Use the ^ and v keys to select which entry is highlighted.          
+      Press enter to boot the selected OS, `e' to edit the commands       
+      before booting or `c' for a command-line.                            *Enable AI Hub OS root A                                                     Enable AI Hub OS root B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        The highlighted entry will be executed automatically in 1s.                    The highlighted entry will be executed automatically in 0s.                   Booting `Enable AI Hub OS root A'
+
+[    0.040406] Early cacheinfo failed, ret = -2
+
+Debian GNU/Linux 12 enable-ai-hub ttyAMA0
+
+enable-ai-hub login: root
+Password: 
+Linux enable-ai-hub 6.1.0-50-arm64 #1 SMP Debian 6.1.176-1 (2026-07-02) aarch64
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+root@enable-ai-hub:~# stty cols 200
+root@enable-ai-hub:~# systemctl is-system-running --wait; echo __EAI_CHECK_0__$?
+running
+__EAI_CHECK_0__0
+root@enable-ai-hub:~# mkdir -p /library/enable-ai; echo __EAI_CHECK_1__$?
+__EAI_CHECK_1__0
+root@enable-ai-hub:~# echo installed-before-the-update > /library/enable-ai/boot-test-marker; echo __EAI_CHECK_2__$?
+__EAI_CHECK_2__0
+root@enable-ai-hub:~# lsblk -nro NAME,TYPE,LABEL; echo __EAI_CHECK_3__$?
+vda disk 
+vda1 part EAIBOOT
+vda2 part root_a
+vda3 part root_b
+vda4 part state
+vda5 part library
+vdb disk EAIUPDATE
+__EAI_CHECK_3__0
+root@enable-ai-hub:~# enable-ai-update --from-usb --architecture arm64 --json > /state/enable-ai/update-report.json; echo __EAI_CHECK_4__$?
+__EAI_CHECK_4__0
+root@enable-ai-hub:~# grep -o '"status": "[a-z-]*"' /state/enable-ai/update-report.json; echo __EAI_CHECK_5__$?
+"status": "found"
+"status": "passed"
+"status": "passed"
+"status": "written"
+"status": "written"
+"status": "written"
+"status": "written"
+"status": "installed"
+"status": "installed-waiting-for-reboot"
+__EAI_CHECK_5__0
+root@enable-ai-hub:~# cat /state/enable-ai/slot-state.json; echo __EAI_CHECK_6__$?
+{
+  "active": "a",
+  "attempts_remaining": {
+    "a": 0,
+    "b": 2
+  },
+  "boot_candidate": "b",
+  "good": {
+    "a": true,
+    "b": false
+  },
+  "last_update": {
+    "applied_at": "2026-08-11T09:29:09Z",
+    "bundle_id": "enable-ai-hub-os-2026.08.11-usb-proof",
+    "status": "installed",
+    "target_slot": "b",
+    "version": "2026.08.11-usb-proof"
+  },
+  "schema": "enable-ai/os-slot-state/1"
+}
+__EAI_CHECK_6__0
+root@enable-ai-hub:~# tr -d '#' < /boot/efi/grubenv; echo __EAI_CHECK_7__$?
+ GRUB Environment Block
+active_slot=a
+boot_candidate=b
+attempts_a=0
+attempts_b=2
+__EAI_CHECK_7__0
+root@enable-ai-hub:~# sync; echo __EAI_CHECK_8__$?
+__EAI_CHECK_8__0
+root@enable-ai-hub:~# poweroff
+Failed to connect to bus: No such file or directory
+[   86.273114] reboot: Power down

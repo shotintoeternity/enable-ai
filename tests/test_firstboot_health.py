@@ -50,6 +50,9 @@ def scenarios(tmp_path_factory):
 # --- the state machine, pinned against the simulated one -------------------------------------
 
 
+SIGNING_KEY = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----\n"
+
+
 def test_the_hub_starts_from_the_same_state_the_builder_bakes_in():
     assert health.initial_slot_state() == builder.initial_slot_state()
     assert health.initial_slot_state() == simulator.initial_state()
@@ -451,7 +454,7 @@ def test_the_proof_fails_when_the_two_representations_disagree(tmp_path, monkeyp
 def test_the_image_installs_the_health_check_verbatim(tmp_path):
     rootfs = tmp_path / "rootfs"
 
-    builder._write_os_files(rootfs, "2026.08.09")
+    builder._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
 
     installed = rootfs / builder.FIRSTBOOT_HEALTH_PATH
     assert installed.read_bytes() == (ROOT / "scripts/hub_firstboot_health.py").read_bytes()
@@ -465,7 +468,7 @@ def test_the_image_installs_the_health_check_verbatim(tmp_path):
 def test_the_record_lives_on_the_state_partition_not_in_the_read_only_root(tmp_path):
     rootfs = tmp_path / "rootfs"
 
-    builder._write_os_files(rootfs, "2026.08.09")
+    builder._write_os_files(rootfs, "2026.08.09", SIGNING_KEY)
 
     # The root slot is mounted read-only, so a record baked in here could never be updated after
     # a boot. The root carries the template; the record is written to the state partition.
