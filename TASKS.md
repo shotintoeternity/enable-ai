@@ -39,6 +39,53 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
       machine.
 
+### Making the hub serve something
+
+Nothing in the image serves anything yet. A booted hub carries a kernel, systemd, Python, the
+first-boot health check and the update service; the five other entries in the
+[Service Set](docs/OS_IMAGE.md#service-set) do not exist. These are in dependency order — the
+UI has nothing to talk to until the API is on the hub, and the API has nothing to retrieve until
+the library is.
+
+- [ ] WP1/WP2: Put a model service and the OpenAI-compatible API into the image. `tools/` has a
+      working selector and admission path, and `docs/REQUEST_MODES.md` has the request contract,
+      but the build installs none of it and the image has no llama.cpp. Until something serves,
+      the rollback trigger "required services fail before the first health mark" has no services
+      to observe, and the health check's step 4 list stays prose. Done when a booted hub answers
+      a `/v1/chat/completions` request over the local network, the boot test proves it from the
+      console, and the health check fails a slot whose model service does not start.
+- [ ] WP3: Build one real Project Gutenberg content pack, replacing the two-file demo pack in
+      `examples/content-packs/demo-public-domain`. Done when a script selects and fetches a
+      titled set, records per-title provenance and licence in the manifest that
+      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) requires, builds the index, and the pack's
+      byte size, build time and index size are recorded as measurements. One question has to be
+      answered on the way: [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) cites line spans in plain
+      text, and Gutenberg ships EPUB and HTML, so either the pack normalises to text at build
+      time or the citation format grows a second kind. Decide it and record why.
+- [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
+      writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
+      the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
+      and needs article-URL citations that the retrieval path does not have. MediaWiki is a PHP
+      and database service a site can write to, which is a real feature — local knowledge
+      authored on site, surviving without a network — and a much heavier runtime to justify on a
+      Pi 5, with a backup story on `/library` that nothing else needs. Done when the decision is
+      recorded with its reasoning and the retrieval path for the chosen one is implemented
+      against a real archive rather than a fixture.
+- [ ] WP5: The product UI — a browser interface the hub serves to devices on its own network.
+      [`docs/CLIENT.md`](docs/CLIENT.md) says there is no browser application yet, and
+      `enable-ai-client` is a terminal shell rather than something to hand a reader. Done when a
+      phone with no internet connection, joined to the hub's network, can open a page and ask a
+      question, receive an answer with citations it can open and read, browse the library, and
+      play a Piper voice answer — with the whole interface served from the hub, no CDN and no
+      web font fetched from anywhere.
+- [ ] WP1/WP3: Get a real content pack onto a hub. Building a pack on a workstation and having a
+      hub carry one are different problems, and the current partition layout cannot hold the
+      answer: `/library` is 512 MiB, against roughly 75,000 Gutenberg books and a Wikipedia ZIM
+      measured in tens of gigabytes. Done when the layout is revisited against real content
+      sizes — including whether `/library` belongs on the same disk at all — and there is a
+      command that installs a pack onto `/library` from removable media with the signature and
+      hash verification the update path already has.
+
 ## Completed Local Proofs
 
 - [x] WP2: Hardware probe and backend selector.
