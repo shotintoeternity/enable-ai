@@ -392,3 +392,77 @@ footer p {
   font-size: 1.0625rem;
   color: var(--ink-soft);
 }
+
+/* The catalogue search. A form and a list -- no script, because a reader with none still has
+   to be able to find out whether the hub has the book. */
+.find {
+  margin: var(--step) 0;
+}
+
+.find label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.find input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.find input:focus {
+  border-color: var(--signal);
+}
+
+.find button {
+  margin-top: 0.6rem;
+  min-height: 3rem;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--signal);
+  border-radius: 3px;
+  background: var(--signal);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+}
+
+.catalogue li {
+  padding: 0.9rem 0;
+}
+
+.catalogue .held,
+.catalogue .absent {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.catalogue .held {
+  font-weight: 600;
+}
+
+.catalogue .absent {
+  color: var(--ink-soft);
+}
+
+.pager {
+  margin-top: var(--step);
+  font-size: 0.9375rem;
+}
+
+/* The second action on the front page is quieter than the first: a reader who can read
+   something now should be offered that before a directory of what we do not have. */
+.action.secondary {
+  border-color: var(--edge);
+}
+
+.action.secondary .label {
+  color: var(--ink);
+}

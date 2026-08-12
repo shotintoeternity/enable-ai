@@ -20,6 +20,26 @@ READABLE_MEDIA_TYPES = ("text/markdown", "text/plain")
 # useful than nothing.
 LANGUAGE_NAMES = {
     "am": "Amharic",
+    "ca": "Catalan",
+    "cs": "Czech",
+    "da": "Danish",
+    "de": "German",
+    "el": "Greek",
+    "eo": "Esperanto",
+    "fi": "Finnish",
+    "he": "Hebrew",
+    "hu": "Hungarian",
+    "is": "Icelandic",
+    "it": "Italian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "la": "Latin",
+    "nl": "Dutch",
+    "no": "Norwegian",
+    "pl": "Polish",
+    "ro": "Romanian",
+    "sv": "Swedish",
+    "tl": "Tagalog",
     "ar": "Arabic",
     "bn": "Bangla",
     "en": "English",
@@ -229,8 +249,10 @@ def pack_summary(packs):
         for title in pack.get("titles") or []:
             for language in title.get("languages") or []:
                 languages.add(language)
+    # Sorted by the name a reader sees rather than by the code behind it, so the list does
+    # not read "de, English, Spanish".
     return {
         "packs": len(packs),
         "titles": titles,
-        "languages": language_names(sorted(languages)),
+        "languages": sorted(language_names(sorted(languages))),
     }

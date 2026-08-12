@@ -1,5 +1,5 @@
 """Local content-pack indexing and citation retrieval for Enable AI hubs."""
 
-CONTENT_INDEX_SCHEMA = "enable-ai/content-index/1"
+CONTENT_INDEX_SCHEMA = "enable-ai/content-index/2"
 RETRIEVAL_RESPONSE_SCHEMA = "enable-ai/retrieval-response/1"
 GROUNDED_ANSWER_SCHEMA = "enable-ai/grounded-answer/1"

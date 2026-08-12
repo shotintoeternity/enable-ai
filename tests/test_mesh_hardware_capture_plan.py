@@ -34,7 +34,7 @@ def test_data_sync_hardware_capture_plan_interrupts_then_resumes():
     plan = mesh_hardware_capture_plan.capture_plan(
         "data-sync",
         bundle_id="content-pack-demo",
-        source="examples/content-packs/demo-public-domain/index.json",
+        source="examples/content-packs/demo-public-domain/index.sqlite3",
     )
 
     assert plan["scenario"] == "data-sync"

@@ -59,6 +59,17 @@ jobs:
       - run: enable-ai-detect --probe-only > /dev/null
       - run: enable-ai-detect --from tests/fixtures/hub_b_p40.json
 
+  # The content index is a SQLite FTS5 database. sqlite3 is in the standard library, but FTS5
+  # is a compile-time option, so the thing worth checking is the interpreter a hub is built
+  # from rather than a developer's Mac.
+  sqlite-fts5:
+    runs-on: ubuntu-latest
+    container: debian:bookworm-slim
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update -qq && apt-get install -y -qq python3
+      - run: python3 -c "import sqlite3; sqlite3.connect(':memory:').execute('CREATE VIRTUAL TABLE t USING fts5(x)')"
+
   # The interface promises every byte comes from the hub. That promise stays true until
   # someone pastes in a font tag, and nothing else in this pipeline would notice.
   no-external-origins:

@@ -272,7 +272,7 @@ def capture_plan(scenario, **kwargs):
             sender=kwargs.get("sender") or "hub-a",
             receiver=kwargs.get("receiver") or "hub-b",
             bundle_id=kwargs.get("bundle_id") or "content-pack-field-smoke-2026.08.09",
-            source=kwargs.get("source") or "examples/content-packs/demo-public-domain/index.json",
+            source=kwargs.get("source") or "examples/content-packs/demo-public-domain/index.sqlite3",
             kind=kwargs.get("kind") or "content-pack",
             version=kwargs.get("version") or "2026.08.09",
             block_size=kwargs.get("block_size") or 16,

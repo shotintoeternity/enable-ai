@@ -148,7 +148,7 @@ def _proof_template(proof_id, repository, architecture, builder_name, evidence_r
                 "name": "retrieval citation",
                 "command": (
                     "PYTHONPATH=tools python3 -m enable_ai_content.cli answer "
-                    "examples/content-packs/demo-public-domain/index.json "
+                    "examples/content-packs/demo-public-domain/index.sqlite3 "
                     "'what should I ask a fever patient?' --model qwen3-4b-quick --limit 1"
                 ),
                 "status": "pass",
@@ -220,7 +220,7 @@ def capture_plan(
         _redirect(
             (
                 "PYTHONPATH=tools python3 -m enable_ai_content.cli answer "
-                "examples/content-packs/demo-public-domain/index.json "
+                "examples/content-packs/demo-public-domain/index.sqlite3 "
                 "'what should I ask a fever patient?' --model qwen3-4b-quick --limit 1"
             ),
             logs / "retrieval-answer.json",

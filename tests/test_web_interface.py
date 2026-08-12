@@ -250,3 +250,117 @@ def test_the_external_origin_check_reads_addresses_in_attributes_not_in_text():
     )
 
     assert [finding["reference"] for finding in findings] == ["https://example.org/logo.png"]
+
+
+def _catalogue_library(tmp_path):
+    """A library root with a small catalogue in it, shaped the way a hub's would be."""
+    from enable_ai_content.catalogue import build_catalogue
+
+    csv_path = tmp_path / "pg_catalog.csv"
+    csv_path.write_text(
+        "Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelves\n"
+        '45,Text,1908-01-01,Anne of Green Gables,en,"Montgomery, L. M., 1874-1942",Orphans,PR,\n'
+        '2600,Text,1869-01-01,War and Peace,en,"Tolstoy, Leo, 1828-1910",Russia,PG,\n',
+        encoding="utf-8",
+    )
+    build_catalogue(
+        csv_path, tmp_path / "gutenberg-catalogue.sqlite3", "https://example.invalid/x", "2026-08-11"
+    )
+    return tmp_path
+
+
+def test_the_catalogue_lists_works_the_hub_does_not_have(tmp_path):
+    interface = HubInterface(hub_config(), _catalogue_library(tmp_path))
+
+    body = _body(interface.respond("/catalogue", {"q": ["war and peace"]}, client="10.0.1.1"))
+
+    assert "War and Peace" in body
+    assert "Not on this hub" in body
+
+
+def test_the_catalogue_marks_what_can_be_read_now(tmp_path):
+    library = _catalogue_library(tmp_path)
+    pack = library / "demo"
+    (pack / "content").mkdir(parents=True)
+    (pack / "content" / "anne.md").write_text("# Anne\n\ntext\n", encoding="utf-8")
+    (pack / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schema": "enable-ai/content-pack-manifest/1",
+                "pack": {
+                    "id": "demo",
+                    "name": "Demo",
+                    "version": "1.0.0",
+                    "description": "d",
+                    "languages": ["en"],
+                    "jurisdictions": ["US"],
+                    "created_at": "2026-08-11",
+                },
+                "contents": [
+                    {
+                        "id": "anne",
+                        "title": "Anne of Green Gables",
+                        "kind": "ebook",
+                        "languages": ["en"],
+                        "upstream": {
+                            "name": "Project Gutenberg",
+                            "source_url": "https://www.gutenberg.org/cache/epub/45/pg45.txt",
+                            "retrieved_at": "2026-08-11",
+                        },
+                        "licence": {
+                            "expression": "Public-Domain",
+                            "name": "Public domain",
+                            "url": "https://example.org/l",
+                            "checked_at": "2026-08-11",
+                            "redistributable": True,
+                            "field_of_use_restriction": False,
+                            "requires_account_or_clickthrough": False,
+                            "default_image_allowed": True,
+                        },
+                        "artifacts": [
+                            {
+                                "path": "content/anne.md",
+                                "media_type": "text/markdown",
+                                "size_bytes": 1,
+                                "sha256": "0" * 64,
+                            }
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    interface = HubInterface(hub_config(), library)
+
+    body = _body(interface.respond("/catalogue", {"q": ["green gables"]}, client="10.0.1.2"))
+
+    assert "On this hub" in body
+    assert "/library/demo/anne" in body
+
+
+def test_the_catalogue_search_needs_no_javascript(tmp_path):
+    interface = HubInterface(hub_config(), _catalogue_library(tmp_path))
+
+    body = _body(interface.respond("/catalogue", {}, client="10.0.1.3"))
+
+    assert '<form class="find" method="get" action="/catalogue">' in body
+    assert "<script" not in body.lower()
+
+
+def test_a_hub_with_no_catalogue_does_not_offer_one(tmp_path):
+    interface = HubInterface(hub_config(), tmp_path)
+
+    front = _body(interface.respond("/", {}, client="10.0.1.4"))
+    catalogue = interface.respond("/catalogue", {}, client="10.0.1.4")
+
+    assert "Search every book Gutenberg has" not in front
+    assert catalogue.status == 404
+
+
+def test_languages_are_named_and_ordered_by_the_name_a_reader_sees():
+    from enable_ai_web.library import language_names
+
+    assert language_names(["de", "en", "es"]) == ["German", "English", "Spanish"]
+    # An unknown code is still more useful than dropping the language entirely.
+    assert language_names(["qqq"]) == ["qqq"]

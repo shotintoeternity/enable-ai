@@ -30,6 +30,10 @@ measurements/wp1-os-image-boot-test/work/
 *.zim
 *.bin
 
+# Built content indexes. Derived from the pack beside them, and on a real pack they are
+# measured in gigabytes.
+index.sqlite3
+
 # macOS
 .DS_Store
 measurements/wp1-os-image-candidate-boot-test/work/

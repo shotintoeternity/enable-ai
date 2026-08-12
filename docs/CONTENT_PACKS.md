@@ -17,8 +17,8 @@ The machine-checkable schema is
 [`schemas/content-pack-manifest.schema.json`](../schemas/content-pack-manifest.schema.json).
 A constructed example lives at
 [`examples/content-packs/demo-public-domain/manifest.json`](../examples/content-packs/demo-public-domain/manifest.json).
-That fixture now includes two markdown records and a generated local index at
-[`examples/content-packs/demo-public-domain/index.json`](../examples/content-packs/demo-public-domain/index.json).
+That fixture includes two markdown records. Its index is built by `make content-demo` and is
+not committed, because an index is derived from the pack beside it.
 
 ## Required Shape
 
@@ -169,3 +169,68 @@ The builder fails rather than producing a pack that is wrong in a way nobody wou
 
 `--cache-dir` keeps the fetched text locally so that changing the title list or the
 normalisation does not mean asking someone else's server for the same twelve books again.
+
+### Bulk: mirrors, not the website
+
+Project Gutenberg's [robot-access policy](https://www.gutenberg.org/policy/robot_access.html)
+is unambiguous:
+
+> The Project Gutenberg website is intended for human users only. Any perceived use of
+> automated tools to access the Project Gutenberg website will result in a temporary or
+> permanent block of your IP address.
+
+So the HTTP fetch above is for hand-sized curated packs only, and the builder refuses more than
+fifty titles that way. Anything larger reads from a local mirror, which is the route the policy
+itself points at:
+
+```sh
+make gutenberg-catalogue                            # the directory: one request, 79,134 works
+make gutenberg-fetch MIRROR=mirror LIMIT=1000       # the texts, several rsync jobs at once
+make gutenberg-bulk-pack MIRROR=mirror LIMIT=1000   # the pack
+```
+
+The `gutenberg-epub` rsync module is rooted at the generated-files tree, so a title's plain
+text is `<id>/pg<id>.txt`. `make gutenberg-fetch` resumes: it asks only for what is not on
+disk, and remembers which works have no plain-text edition so it does not ask twice.
+
+**The whole plain-text archive is 77,599 works and 30.4 GB** — an exact figure from the
+filelist every mirror publishes, not an extrapolation. Fetching it takes roughly five to ten
+hours on a domestic connection. Compression does not help, the prepared zips cover only 38% of
+the archive, and the circulating torrents are stale third-party snapshots with no provenance;
+all three were measured before `--jobs` was settled on. See
+[`MEASUREMENTS.md`](MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive).
+
+At that scale two things change, and both are recorded rather than assumed:
+
+- **Selection becomes a query.** A curated pack is a list somebody wrote and can defend, one
+  reason per line. Ten thousand books is `--from-catalogue --language en --limit N`, because a
+  definition file with ten thousand hand-written entries is not something anyone can review.
+- **A refused title stops the build only when the set is small.** With `--from-catalogue` the
+  guards still run, but a title that fails is skipped and named in the build record instead of
+  ending the run. The count is printed on stderr, so it is never silent.
+
+One guard is deliberately relaxed for bulk: the title check. When the ebook number came out of
+the catalogue it cannot be the transposed digit that check exists to catch, and catalogue
+metadata disagrees with a file's own header often enough on punctuation alone -- `Moby Dick;
+Or, The Whale` against `Moby-Dick; or, The Whale` -- that enforcing it would discard real books
+over typography.
+
+## The catalogue: every work, whether or not the hub has it
+
+A hub cannot carry Project Gutenberg. It can carry the knowledge that a book exists, which is
+21 MB of published catalogue against tens of gigabytes of text, and that turns out to be most
+of what a reader in front of a small library wants: whether the thing they are after is here,
+and if not, what it is called and who wrote it so somebody can bring it next time.
+
+```sh
+make gutenberg-catalogue
+```
+
+[`scripts/build_gutenberg_catalogue.py`](../scripts/build_gutenberg_catalogue.py) fetches the
+catalogue feed -- one request, the route the robot policy points automated users at -- and
+builds `enable-ai/content-catalogue/1`: 79,134 works searchable by title, author and subject
+in under a millisecond, in a 29 MB database.
+
+The reader view lists the whole catalogue and marks the works the hub actually holds. Which
+those are is derived from the pack manifests' own `upstream.source_url`, so the mark cannot
+disagree with the library; there is no second list.

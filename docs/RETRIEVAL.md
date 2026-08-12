@@ -1,10 +1,27 @@
 # Retrieval
 
-The first retrieval path is deliberately small: build a JSON index from one content-pack
-manifest, then search it lexically and return passages with citations a reader can open.
-
-It has no embeddings and no database. That is intentional. The first contract to prove is
+Build an index from one content-pack manifest, then search it and return passages with
+citations a reader can open. No embeddings, and no ranking model. The contract that matters is
 that local content can be traced back to a local source.
+
+The index is a SQLite database with an FTS5 full-text index over it, versioned
+`enable-ai/content-index/2`. `sqlite3` is in the standard library and Debian builds it with
+FTS5, so this costs a hub no runtime dependency; CI checks that on the Python a hub image is
+built from.
+
+**It replaced a single JSON document, and the reason is measured.** The first index held every
+chunk, its term counts and its text in one file that every query loaded into memory. On the
+first real content pack that was 40.4 MB for 7.3 MB of books -- 5.6 times the corpus -- and a
+hub that also has to hold a model cannot load a library. The same pack now indexes to 5.1 MB,
+which is 0.70 times the corpus, opens in no measurable time and answers in about 1.5 ms with a
+28 MB resident set. The numbers are in
+[`MEASUREMENTS.md`](MEASUREMENTS.md#the-first-real-content-pack).
+
+Two things are deliberately not stored. **The text of a chunk** is already on disk in the
+artifact, at the line span the citation names, so it is read back at query time -- which makes
+the citation and the passage one fact rather than two copies that can disagree. **Term counts
+per chunk** are replaced by FTS5's own posting lists, which hold the same information once
+rather than once per chunk.
 
 ## Demo
 
@@ -12,15 +29,18 @@ Build the demo index:
 
 ```
 PYTHONPATH=tools python3 -m enable_ai_content.cli index examples/content-packs/demo-public-domain \
-  --output examples/content-packs/demo-public-domain/index.json
+  --output examples/content-packs/demo-public-domain/index.sqlite3
 ```
 
 Search it:
 
 ```
-PYTHONPATH=tools python3 -m enable_ai_content.cli search examples/content-packs/demo-public-domain/index.json \
+PYTHONPATH=tools python3 -m enable_ai_content.cli search examples/content-packs/demo-public-domain/index.sqlite3 \
   "fever headache rash"
 ```
+
+The index is build output and is not committed: it is derived from the pack beside it, and on
+a real pack it is measured in gigabytes.
 
 Or run both:
 
@@ -51,15 +71,23 @@ Long sections are split into whole-line windows capped at 120 tokens with a 30-t
 so nearby context is not lost at a boundary and every citation still points at real local
 lines.
 
-The index stores lexical term counts after filtering common English stopwords. The same
-filter is applied to queries, so a query made only of words such as `the`, `should`, and
+Terms are filtered against a common-English stopword list before they are indexed, and the
+same filter is applied to queries, so a query made only of words such as `the`, `should` and
 `whether` returns no hits instead of ranking whatever section happens to contain the most
-grammar.
+grammar. A word that cannot be searched for is not indexed either.
+
+Ranking is SQLite's BM25 rather than the hand-rolled tf-idf the first index used. That is a
+consequence of moving the index into FTS5 rather than a separate decision, and it replaced a
+scorer that recomputed each term's index-wide weight once per chunk.
 
 ## Current Limits
 
 - Markdown and plain text only.
 - Lexical scoring only; no embeddings or semantic ranking.
+- One index per pack. A hub with several packs searches them one at a time.
+- The first query against a large index pays for reading it off disk -- about a second for an
+  0.85 GB index -- and every query after it is warm. A hub that cares can touch the index once
+  at boot.
 - Citations use line spans, not EPUB CFIs or ZIM article URLs.
 - Stopword filtering is English-only.
 
@@ -72,7 +100,7 @@ The next slice builds the model request from the retrieved citations:
 
 ```
 PYTHONPATH=tools python3 -m enable_ai_content.cli answer \
-  examples/content-packs/demo-public-domain/index.json \
+  examples/content-packs/demo-public-domain/index.sqlite3 \
   "what should I ask a fever patient?" \
   --model qwen3-4b-quick \
   --limit 1
@@ -84,7 +112,7 @@ OpenAI-compatible request body that would be sent to the hub model. With an endp
 
 ```
 PYTHONPATH=tools python3 -m enable_ai_content.cli answer \
-  examples/content-packs/demo-public-domain/index.json \
+  examples/content-packs/demo-public-domain/index.sqlite3 \
   "what should I ask a fever patient?" \
   --model qwen3-4b-quick \
   --endpoint http://127.0.0.1:8081
@@ -115,6 +143,11 @@ endpoint. Generated answers start only from retrieved local citations.
 
 The grounded answer path has been run against a live `llama-server` on a disposable AWS
 `c6i.xlarge` CPU-only VM using `Qwen3-4B-Q4_K_M.gguf`.
+
+**Recorded on 7 August 2026 against `content-index/1`**, the JSON index this page's first
+section describes replacing. The retrieval contract and the citation format are unchanged, so
+the transcript still describes the path; the timings are the model's rather than the index's.
+It has not been re-run against `content-index/2`.
 
 Artifact:
 

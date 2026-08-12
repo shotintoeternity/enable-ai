@@ -1,0 +1,13 @@
+{
+  "schema": "enable-ai/content-pack-definition/1",
+  "pack": {
+    "id": "gutenberg-en-bulk",
+    "name": "Gutenberg English",
+    "version": "1.0.0",
+    "description": "A bulk slice of Project Gutenberg's English text works, selected by catalogue query.",
+    "languages": ["en"],
+    "jurisdictions": ["US"],
+    "notes": "Built from a local rsync mirror. Selection is a catalogue query, not a curated list."
+  },
+  "titles": []
+}

@@ -1,16 +1,17 @@
-"""Build and search the smallest useful local content index.
+"""Chunk a content pack into passages a citation can point at, and build its index.
 
-The first retrieval slice is intentionally lexical and dependency-free. It proves the contract
-that matters most: a hub can return local passages with citations a reader can open.
+The chunking is deliberately lexical and dependency-free: headings become sections, long
+sections are split into overlapping whole-line windows, and every chunk keeps the line span it
+came from. That contract is what makes a citation openable.
+
+Where the chunks go, and how they are searched, is [`store.py`](store.py).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 import re
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -185,11 +186,31 @@ def _verify_artifact(path, artifact):
         )
 
 
-def build_index(pack_root, manifest_path=None, built_at=None):
+def build_index(pack_root, output, manifest_path=None, built_at=None):
+    """Build the on-disk index for one content pack.
+
+    Chunking is unchanged -- headings, whole-line windows with overlap, real line spans. What
+    changed is where it goes: `store.IndexWriter` streams each chunk into SQLite instead of
+    accumulating a document in memory, so building a pack costs roughly one chunk of memory
+    rather than the whole corpus plus its term counts.
+    """
+    from .store import IndexWriter
+
     pack_root = Path(pack_root)
     manifest_path = Path(manifest_path) if manifest_path else pack_root / "manifest.json"
     manifest = read_json(manifest_path)
-    chunks = []
+
+    try:
+        manifest_ref = manifest_path.resolve().relative_to(pack_root.resolve()).as_posix()
+    except ValueError:
+        manifest_ref = str(manifest_path)
+
+    writer = IndexWriter(
+        output,
+        manifest["pack"],
+        manifest_ref,
+        built_at or datetime.now(timezone.utc).isoformat(),
+    )
 
     for content in manifest["contents"]:
         for artifact_number, artifact in enumerate(content["artifacts"], start=1):
@@ -197,111 +218,40 @@ def build_index(pack_root, manifest_path=None, built_at=None):
                 continue
             path = pack_root / artifact["path"]
             _verify_artifact(path, artifact)
+            document_id = writer.add_document(content, artifact["path"])
             lines = path.read_text(encoding="utf-8").splitlines()
-            for chunk_number, (section, window_number, line_start, line_end, text) in enumerate(
+            for chunk_number, (section, _window, line_start, line_end, text) in enumerate(
                 _section_chunks(lines), start=1
             ):
-                term_counts = Counter(index_tokens(text))
-                chunks.append(
-                    {
-                        "id": f"{content['id']}:{artifact_number}:{chunk_number}",
-                        "content_id": content["id"],
-                        "title": content["title"],
-                        "section": section,
-                        "kind": content["kind"],
-                        "languages": content["languages"],
-                        "artifact_path": artifact["path"],
-                        "line_start": line_start,
-                        "line_end": line_end,
-                        "text": text,
-                        "chunk": {
-                            "number": chunk_number,
-                            "section_window": window_number,
-                            "max_tokens": CHUNK_TOKEN_LIMIT,
-                            "overlap_tokens": CHUNK_TOKEN_OVERLAP,
-                        },
-                        "term_counts": dict(sorted(term_counts.items())),
-                    }
+                writer.add_chunk(
+                    document_id,
+                    "{0}:{1}:{2}".format(content["id"], artifact_number, chunk_number),
+                    section,
+                    line_start,
+                    line_end,
+                    text,
                 )
 
+    summary = writer.close()
+    summary["schema"] = CONTENT_INDEX_SCHEMA
+    summary["pack"] = manifest["pack"]
+    summary["path"] = str(output)
+    return summary
+
+
+def search(index, query, limit=3, pack_root=None):
+    """Kept as a module-level convenience; the ranking now lives in the index itself."""
+    from .store import open_index
+
+    opened, should_close = open_index(index, pack_root=pack_root)
     try:
-        manifest_ref = manifest_path.resolve().relative_to(pack_root.resolve()).as_posix()
-    except ValueError:
-        manifest_ref = str(manifest_path)
-
-    return {
-        "schema": CONTENT_INDEX_SCHEMA,
-        "built_at": built_at or datetime.now(timezone.utc).isoformat(),
-        "pack": manifest["pack"],
-        "manifest": {
-            "path": manifest_ref,
-            "schema": manifest["schema"],
-        },
-        "chunks": chunks,
-    }
+        return opened.search(query, limit=limit)
+    finally:
+        if should_close:
+            opened.close()
 
 
-def _idf(index, term):
-    total = len(index["chunks"])
-    containing = sum(1 for chunk in index["chunks"] if term in chunk["term_counts"])
-    return math.log((1 + total) / (1 + containing)) + 1
+def retrieval_response(index, query, limit=3, pack_root=None):
+    from .store import retrieval_response as _retrieval_response
 
-
-def search(index, query, limit=3):
-    query_terms = Counter(index_tokens(query))
-    if not query_terms:
-        return []
-
-    # A term's inverse document frequency is a property of the index and the term, not of the
-    # chunk being scored, so it is computed once per term rather than once per term per chunk.
-    # Each one walks every chunk; doing that inside the loop below made the whole search
-    # quadratic, which cost nothing on a two-file fixture and 67 seconds on the first real
-    # content pack. The scores are identical either way.
-    idf = {term: _idf(index, term) for term in query_terms}
-
-    scored = []
-    for chunk in index["chunks"]:
-        counts = chunk["term_counts"]
-        score = sum(
-            query_count * counts.get(term, 0) * idf[term]
-            for term, query_count in query_terms.items()
-        )
-        if score > 0:
-            scored.append((score, chunk))
-
-    scored.sort(key=lambda item: (-item[0], item[1]["id"]))
-    return scored[:limit]
-
-
-def retrieval_response(index, query, limit=3):
-    hits = []
-    for rank, (score, chunk) in enumerate(search(index, query, limit), start=1):
-        citation_id = f"C{rank}"
-        open_ref = f"{chunk['artifact_path']}#L{chunk['line_start']}-L{chunk['line_end']}"
-        hits.append(
-            {
-                "rank": rank,
-                "score": round(score, 6),
-                "chunk_id": chunk["id"],
-                "text": chunk["text"],
-                "citation": {
-                    "id": citation_id,
-                    "title": chunk["title"],
-                    "section": chunk["section"],
-                    "path": chunk["artifact_path"],
-                    "line_start": chunk["line_start"],
-                    "line_end": chunk["line_end"],
-                    "open": open_ref,
-                },
-            }
-        )
-
-    return {
-        "schema": RETRIEVAL_RESPONSE_SCHEMA,
-        "query": query,
-        "pack": {
-            "id": index["pack"]["id"],
-            "version": index["pack"]["version"],
-        },
-        "hits": hits,
-    }
+    return _retrieval_response(index, query, limit=limit, pack_root=pack_root)

@@ -43,7 +43,9 @@ people maintaining a deployment in five years are not the people who wrote this.
 ### What a reader gets when JavaScript is unavailable or broken
 
 Everything. Every page is complete when it arrives, every navigation is a link, and every
-input will be a form. Nothing in the interface is added by script.
+input is a form -- the catalogue search over 79,134 works is a `GET` form with server-rendered,
+paginated results, and it works with scripting off. Nothing in the interface is added by
+script.
 
 That is a rule rather than an aspiration: `tests/test_web_interface.py` asserts that the
 pages contain no `<script>` element and no event-handler attribute, and the
@@ -169,6 +171,7 @@ into the build is what makes anything ask.
 |---|---|
 | `/` | The front page. What this is, what is on it, and the name to type to come back. |
 | `/library` | Every content pack on the hub and every title in it. |
+| `/catalogue` | Every work Project Gutenberg has, searchable, with the ones this hub holds marked. Served only when the hub carries a catalogue. |
 | `/library/<pack>/<title>` | One title, with its provenance and licence, and its text. |
 | `/style.css`, `/icon.svg` | The interface's own bytes. |
 

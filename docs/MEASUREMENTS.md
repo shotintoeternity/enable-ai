@@ -322,7 +322,7 @@ archives.
 | Titles | 12 |
 | Text, after stripping Gutenberg's boilerplate | 7.28 MB |
 | Manifest | 21.6 kB |
-| Index | 40.4 MB |
+| Index | 40.4 MB (`content-index/1`; see [the rebuild](#the-index-rebuilt)) |
 | Index chunks | 16,837 |
 | Whole pack on disk | 47.7 MB |
 | Normalise 12 titles, from cache | 0.2 s |
@@ -335,16 +335,19 @@ downloaded all twelve and is dominated by the deliberate two-second spacing betw
 rather than by anything this project does. Both numbers are in the table because a build
 record that did not say which kind of build it was would make its own fetch time meaningless.
 
-Two numbers here are findings rather than statistics.
+Two numbers here are findings rather than statistics. Both were measured against
+`content-index/1`, the single-JSON-document index; the first of them is why there is now a
+`content-index/2`, measured in [the section after next](#the-index-rebuilt).
 
-**The index is 5.6 times the size of the text it indexes.** 7.3 MB of books produce a 40.4 MB
+**The index was 5.6 times the size of the text it indexed.** 7.3 MB of books produce a 40.4 MB
 index, because [`RETRIEVAL.md`](RETRIEVAL.md)'s index stores a term-count map per chunk as
 JSON. Twelve books is a rounding error against the roughly 75,000 books Gutenberg has and the
 tens of gigabytes a Wikipedia ZIM occupies, and at this ratio the index is the thing that
 fills a disk rather than the library. It is measured here so the `/library` sizing row in
-[`TASKS.md`](../TASKS.md) is argued against a number instead of an intuition.
+[`TASKS.md`](../TASKS.md) is argued against a number instead of an intuition. The rebuilt
+index brings the ratio to 0.70.
 
-**Search was 67 seconds per query, and is now 0.015.** The first query against a real pack
+**Search was 67 seconds per query, and became 0.015.** The first query against a real pack
 took 67 s. `search()` was calling `_idf()` — which walks every chunk — once per term *per
 chunk*, so the cost grew with the square of the chunk count. On the two-file demo fixture that
 was a few hundred operations and invisible; on 16,837 chunks it was about 1.1 billion. Hoisting
@@ -364,6 +367,161 @@ Median of five runs each, index already loaded; loading the 40.4 MB index costs 
 The general point is the one this file keeps making: the fixture was not small enough to be
 wrong, it was small enough to hide being wrong. Nothing about the code changed when the real
 content arrived — only the size of what it ran against.
+
+## The index, rebuilt
+
+Same machine, 11 August 2026, same twelve-book pack. The index moved from one JSON document
+loaded per query to a SQLite database with an FTS5 index, opened rather than loaded.
+
+| | Before | After |
+|---|---:|---:|
+| Index size | 40.4 MB | **5.1 MB** |
+| Index as a multiple of the 7.3 MB corpus | 5.55× | **0.70×** |
+| One query | 67.2 s | **0.0015 s** |
+| Resident memory while querying | the whole index | **28 MB** |
+
+The 8× size drop is three things: the chunk text is no longer stored a second time, term
+counts are replaced by FTS5's own posting lists, and per-chunk metadata is columns rather than
+repeated JSON keys. The memory figure is the one that decides whether a library can be large
+at all — it is now a property of the query rather than of the corpus.
+
+## The catalogue: every work Gutenberg has
+
+| | |
+|---|---:|
+| Works listed | 79,134 |
+| Published CSV, as fetched | 20.2 MB |
+| Directory built from it | 29.2 MB |
+| Build time | 1.3 s |
+| One search across all of it | under 0.001 s |
+
+That is the whole of Project Gutenberg's catalogue on a hub, in 29 MB. It lists what exists;
+the library holds the texts a deployment chose. Record:
+[`measurements/wp3-gutenberg-catalogue/build-record.json`](../measurements/wp3-gutenberg-catalogue/build-record.json).
+
+## Validating the pipeline at scale
+
+The twelve-book pack was too small to price anything. This is the same pipeline over the 200
+lowest-numbered English text works, read from a local rsync mirror rather than from
+Gutenberg's website.
+
+| | |
+|---|---:|
+| Requested | 200 |
+| Built | 165 |
+| Refused by the guards | 35 |
+| Text | 85.8 MB |
+| Index | 64.5 MB (**0.75×**, against 0.70× at twelve books) |
+| Chunks | 219,462 |
+| Index build | 12.8 s |
+| One query across 219,462 chunks | 0.002–0.005 s |
+| Resident memory while querying | 34 MB |
+
+Search cost and memory barely moved between 16,837 chunks and 219,462, which is the property
+the index was rebuilt for.
+
+**The refusal rate is real but not representative.** Of the 35, thirty-one still named Project
+Gutenberg inside the work and four were missing or malformed. The lowest ids are the archive's
+oldest files, from the era when the boilerplate was pasted into the text; they are the worst
+case, and a run across the whole archive would have to measure its own rate rather than
+inherit this one.
+
+**Fetching, over rsync.** 199 texts, 132 MB, 207 s from `aleph.gutenberg.org::gutenberg-epub`
+— about 1.0 s per title. What that extrapolates to is measured properly in the next section
+rather than guessed at from this sample.
+
+That fetch is a job someone runs against a disk they have chosen, not something this
+repository claims. Nothing here has downloaded the whole archive.
+
+## What it costs to fetch the whole archive
+
+The earlier extrapolation said "roughly 18 hours and 30–55 GB". Both halves are now measured
+instead, because Project Gutenberg publishes the numbers and because the obvious shortcuts
+turn out not to work.
+
+**The size is exact, not estimated.** Every mirror carries `metadata.json` and a filelist of
+every file with its size. Summing the plain-text ebooks in the generated collection:
+
+| | |
+|---|---:|
+| Plain-text ebooks (`<id>/pg<id>.txt`) | **77,599 files, 30.4 GB** |
+| Average per book | 391 kB |
+| The whole mirror, all formats and languages | 1.07 TB main + 1.36 TB generated |
+
+30.4 GB is the corpus. The 2.4 TB is what "mirror Project Gutenberg" means if you do not
+filter, and is mostly MOBI, EPUB, generated HTML, cover images and logs.
+
+**Three shortcuts, all measured, none of them the answer:**
+
+| Shortcut | What was measured | Verdict |
+|---|---|---|
+| `rsync -z`, compression on the wire | 40 files in 28.97 s compressed against 28.31 s uncompressed | **No gain.** The transfer is paced by per-file round trips, not by bytes, so squeezing the bytes saves nothing. |
+| Gutenberg's prepared text zips | UTF-8 text zips exist for 29,281 of 77,599 works, 4.8 GB | **Coverage gaps.** A fetch built on them silently skips 62% of the archive. |
+| A torrent of the corpus | Third-party snapshots exist; the best-known stops at 2016 | **Wrong source.** It misses a decade of additions and carries no provenance chain, which is the one thing every pack manifest here is required to record. |
+
+**Parallelism is what works**, because latency is the thing being waited on:
+
+| | Same 40 works |
+|---|---:|
+| One rsync process | 28.3 s |
+| Four rsync processes | **18.2 s** |
+
+Single-stream HTTP from `aleph` measured 0.79 MB/s; four concurrent streams measured 1.66 MB/s
+in aggregate, so a single connection leaves about half the link idle. `gutenberg.pglaf.org`
+measured 0.75 MB/s, within noise of `aleph`.
+
+**So the honest figure for all 77,599 plain-text works is 30.4 GB and roughly five to ten
+hours** on this connection — bounded below by 1.66 MB/s of aggregate bandwidth, not by
+18 hours of round trips. On a faster link the bandwidth floor drops and the per-file cost
+starts to dominate again, which is what `--jobs` exists for.
+
+`scripts/fetch_gutenberg_mirror.py` does this: it splits the work list round-robin across a
+few rsync processes, resumes by only asking for what is not already on disk, and remembers
+which works have no plain-text edition at all so a resumed fetch does not ask again. `--jobs`
+defaults to 4 rather than to however many the machine will allow, because these are
+volunteer-run mirrors.
+
+### The fetch, actually run
+
+| | |
+|---|---:|
+| Works requested | 20,000 (all languages, lowest ids first) |
+| Fetched | **19,871** in 7.4 GB |
+| Wall clock, 6 rsync jobs | **2,739 s (46 minutes)** |
+| Rate | 7.3 works/s |
+
+That is 4.4× faster than the 1.0 works/s the first 200-title sample suggested, because the
+lowest ids are the archive's largest files and the sample was drawn entirely from them. At
+7.3 works/s the whole 77,599-work archive is **under three hours**, not the five to ten
+estimated above — bandwidth stopped being the binding constraint once six connections were
+running.
+
+The fetch stopped at 20,000 works because this machine had 13 GB free against a 30.4 GB
+archive, not because anything failed.
+
+### Indexing 2,954 books, and the bug it found
+
+| | |
+|---|---:|
+| Books indexed | 2,954 (of 4,000 selected; the rest refused by the guards) |
+| Normalised text | 1.1 GB |
+| Index | 0.85 GB (**0.77×**) |
+| Chunks | **2,830,054** |
+| Search, warm | 23 ms median, 58 ms worst |
+| Search, cold | about 1 s for the first query against an 0.85 GB file |
+| Resident memory | 69 MB |
+
+Twenty-three milliseconds across 2.8 million chunks, on 69 MB of memory, is the number the
+index rewrite existed to produce. It is 13× the chunk count of the previous measurement for
+about 5× the query time, and the memory did not move.
+
+**The first attempt filled the disk, and that was a real defect rather than bad luck.** The
+index reached 0.85 GB with a 0.75 GB rollback journal beside it, and then `VACUUM` asked for a
+third full copy: peak build space was roughly three times the finished index. An index is
+built from scratch or not at all — if the build fails the file is deleted and started again —
+so the journal was protecting nothing. With `journal_mode = OFF`, periodic commits and no
+`VACUUM`, peak space is now the size of the index. A hub building a library on a small disk
+would have hit this every time.
 
 ## Still owed
 

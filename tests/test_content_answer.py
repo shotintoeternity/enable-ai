@@ -5,13 +5,22 @@ from pathlib import Path
 from enable_ai_content import GROUNDED_ANSWER_SCHEMA
 from enable_ai_content.answer import NO_SOURCE_FOUND_MESSAGE, grounded_answer, request_body
 from enable_ai_content.index import build_index, retrieval_response
+from enable_ai_content.store import ContentIndex
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
 
 
-def test_quick_answer_request_includes_sources_and_disables_thinking():
-    index = build_index(PACK, built_at="test")
+@pytest.fixture(scope="module")
+def index(tmp_path_factory):
+    path = tmp_path_factory.mktemp("answer-index") / "index.sqlite3"
+    build_index(PACK, path, built_at="2026-08-07T00:00:00+00:00")
+    return ContentIndex(path, pack_root=PACK)
+
+
+def test_quick_answer_request_includes_sources_and_disables_thinking(index):
     retrieval = retrieval_response(index, "fever headache rash", limit=1)
 
     body = request_body("What should I ask?", retrieval, "qwen3-4b-quick", mode="quick")
@@ -27,8 +36,7 @@ def test_quick_answer_request_includes_sources_and_disables_thinking():
     assert "Fever Checklist" in body["messages"][1]["content"]
 
 
-def test_think_answer_request_leaves_qwen_thinking_enabled():
-    index = build_index(PACK, built_at="test")
+def test_think_answer_request_leaves_qwen_thinking_enabled(index):
     retrieval = retrieval_response(index, "fever headache rash", limit=1)
 
     body = request_body("What should I ask?", retrieval, "qwen3-4b-think", mode="think")
@@ -37,8 +45,7 @@ def test_think_answer_request_leaves_qwen_thinking_enabled():
     assert body["max_tokens"] == 1024
 
 
-def test_grounded_answer_dry_run_returns_request_and_citations():
-    index = build_index(PACK, built_at="test")
+def test_grounded_answer_dry_run_returns_request_and_citations(index):
 
     answer = grounded_answer(index, "fever headache rash", "qwen3-4b-quick", limit=1)
 
@@ -59,8 +66,7 @@ def test_grounded_answer_dry_run_returns_request_and_citations():
     ]
 
 
-def test_grounded_answer_can_call_openai_compatible_endpoint(monkeypatch):
-    index = build_index(PACK, built_at="test")
+def test_grounded_answer_can_call_openai_compatible_endpoint(index, monkeypatch):
 
     def fake_call(endpoint, body):
         assert endpoint == "http://127.0.0.1:8081"
@@ -89,8 +95,7 @@ def test_grounded_answer_can_call_openai_compatible_endpoint(monkeypatch):
     assert answer["wall_seconds"] == 1.25
 
 
-def test_grounded_answer_refuses_generation_without_sources(monkeypatch):
-    index = build_index(PACK, built_at="test")
+def test_grounded_answer_refuses_generation_without_sources(index, monkeypatch):
 
     def fail_call(endpoint, body):
         raise AssertionError("endpoint should not be called without retrieved sources")

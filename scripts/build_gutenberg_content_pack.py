@@ -46,6 +46,15 @@ HOMEPAGE_URL = "https://www.gutenberg.org/ebooks/{id}"
 LICENCE_URL = "https://www.gutenberg.org/policy/license.html"
 
 USER_AGENT = "enable-ai-content-pack-builder/0.1 (offline library project)"
+
+# The rsync module `gutenberg-epub` on any Project Gutenberg mirror is rooted at the
+# generated-files tree, so a title's plain text is `<id>/pg<id>.txt`. Populating a local
+# mirror is the route Gutenberg's robot-access policy points bulk users at, and it is the only
+# route this builder will use for more than a handful of titles:
+#
+#   rsync -a --files-from=ids.txt aleph.gutenberg.org::gutenberg-epub mirror/
+MIRROR_TEXT_PATH = "{id}/pg{id}.txt"
+BULK_TITLE_LIMIT = 50
 REQUEST_SPACING_SECONDS = 2.0
 RETRIES = 3
 
@@ -123,6 +132,75 @@ def fetch_text(url, opener=None, retries=RETRIES, sleep=time.sleep):
             if attempt < retries:
                 sleep(attempt * REQUEST_SPACING_SECONDS)
     raise PackBuildError("{0}: gave up after {1} attempts: {2}".format(url, retries, last_error))
+
+
+def mirror_fetch(mirror_root, stats=None):
+    """Read titles from a local Project Gutenberg mirror instead of asking a server.
+
+    Gutenberg's robot-access policy is explicit that the website is for human users and that
+    automated access will get an address blocked. A local mirror populated by rsync is the
+    sanctioned route, and it is also the only one that makes sense at scale: sixty thousand
+    HTTP requests is a bad way to ask for something that can be one connection.
+    """
+    stats = {"network": 0, "cache": 0} if stats is None else stats
+    root = Path(mirror_root)
+
+    def read(url):
+        work_id = re.search(r"pg(\d+)\.txt$", url)
+        if not work_id:
+            raise PackBuildError("cannot tell which title {0} is".format(url))
+        path = root / MIRROR_TEXT_PATH.format(id=work_id.group(1))
+        if not path.is_file():
+            raise PackBuildError(
+                "{0} is not in the mirror; rsync it first".format(path)
+            )
+        stats["cache"] += 1
+        return path.read_text(encoding="utf-8-sig", errors="replace")
+
+    return read
+
+
+def titles_from_catalogue(catalogue_path, language, limit, offset=0):
+    """Select a titled set by querying the catalogue rather than typing it out.
+
+    A curated pack is a list somebody wrote and can defend, one line each. A pack of ten
+    thousand books is a query, and pretending otherwise would mean a definition file nobody
+    can read or review.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    from enable_ai_content.catalogue import Catalogue
+
+    with Catalogue(catalogue_path) as catalogue:
+        rows = catalogue.connection.execute(
+            "SELECT id, title, author FROM work WHERE kind = 'Text'"
+            + (" AND language = ?" if language else "")
+            + " ORDER BY id LIMIT ? OFFSET ?",
+            ([language] if language else []) + [limit, offset],
+        ).fetchall()
+
+    titles = []
+    for row in rows:
+        titles.append(
+            {
+                "id": "pg{0}-{1}".format(row["id"], _slug(row["title"])),
+                "gutenberg_id": row["id"],
+                "expect_title": row["title"],
+                # The id came out of the catalogue, so it cannot be the transposed digit the
+                # title check exists to catch. Catalogue metadata and the file's own header
+                # disagree about typography often enough -- "Moby Dick; Or, The Whale" against
+                # "Moby-Dick; or, The Whale" -- that enforcing it here would throw away real
+                # books over punctuation.
+                "trust_id": True,
+                "topics": [],
+                "why": "selected from the Project Gutenberg catalogue",
+            }
+        )
+    return titles
+
+
+def _slug(value):
+    slug = re.sub(r"[^a-z0-9]+", "-", (value or "").lower()).strip("-")
+    return (slug or "untitled")[:60].rstrip("-")
 
 
 def cached_fetch(cache_dir, fetch=fetch_text, stats=None):
@@ -279,7 +357,7 @@ def build_title(entry, text, retrieved_at):
     fields = header_fields(text)
     found = fields.get("Title", "")
     expected = entry.get("expect_title", "")
-    if _normalise_title(found) != _normalise_title(expected):
+    if not entry.get("trust_id") and _normalise_title(found) != _normalise_title(expected):
         raise PackBuildError(
             "Gutenberg id {0} is {1!r}, and the definition says {2!r}".format(
                 entry["gutenberg_id"], found, expected
@@ -357,10 +435,21 @@ def build_pack(
     fetch=fetch_text,
     sleep=time.sleep,
     cache_dir=None,
+    titles=None,
+    space_requests=True,
+    skip_failures=False,
 ):
     definition = json.loads(Path(definition_path).read_text(encoding="utf-8"))
     if definition.get("schema") != DEFINITION_SCHEMA:
         raise PackBuildError("not a content-pack definition: {0}".format(definition_path))
+    if titles is not None:
+        definition = dict(definition, titles=titles)
+    if len(definition["titles"]) > BULK_TITLE_LIMIT and space_requests:
+        raise PackBuildError(
+            "{0} titles is past the point where one-request-at-a-time is polite; use "
+            "--mirror-root against an rsync mirror, which is what Gutenberg asks bulk "
+            "users to do".format(len(definition["titles"]))
+        )
 
     retrieved_at = retrieved_at or date.today().isoformat()
     output = Path(output_dir)
@@ -371,16 +460,23 @@ def build_pack(
     started = time.time()
     contents = []
     records = []
+    skipped = []
     for position, entry in enumerate(definition["titles"]):
         url = TEXT_URL.format(id=entry["gutenberg_id"])
         cached = cache_dir and (Path(cache_dir) / url.rsplit("/", 1)[-1]).is_file()
-        if position and not cached:
+        if position and space_requests and not cached:
             sleep(REQUEST_SPACING_SECONDS)
-        text = fetch(url)
         try:
+            text = fetch(url)
             content, encoded, record = build_title(entry, text, retrieved_at)
         except PackBuildError as exc:
-            raise PackBuildError("{0}: {1}".format(entry["id"], exc))
+            # At twelve titles a bad edition is a decision to make. At ten thousand it is a
+            # statistic, and stopping the build for each one would mean never finishing; the
+            # skipped titles are recorded by name so the count is never silent.
+            if not skip_failures:
+                raise PackBuildError("{0}: {1}".format(entry["id"], exc))
+            skipped.append({"id": entry["id"], "reason": str(exc)})
+            continue
         (output / content["artifacts"][0]["path"]).write_bytes(encoded)
         contents.append(content)
         records.append(record)
@@ -392,8 +488,9 @@ def build_pack(
     fetched_seconds = time.time() - started
 
     index_started = time.time()
-    index = build_index(output, built_at=retrieved_at + "T00:00:00+00:00")
-    write_json(index, output / "index.json")
+    index = build_index(
+        output, output / "index.sqlite3", built_at=retrieved_at + "T00:00:00+00:00"
+    )
     index_seconds = time.time() - index_started
 
     artifact_bytes = sum(record["artifact_bytes"] for record in records)
@@ -404,15 +501,17 @@ def build_pack(
         "built_at": retrieved_at,
         "definition": Path(definition_path).name,
         "titles": records,
+        "skipped": skipped,
         "measurements": {
             "titles": len(records),
+            "skipped": len(skipped),
             "content_bytes": artifact_bytes,
             "manifest_bytes": (output / "manifest.json").stat().st_size,
-            "index_bytes": (output / "index.json").stat().st_size,
-            "index_chunks": len(index["chunks"]),
+            "index_bytes": (output / "index.sqlite3").stat().st_size,
+            "index_chunks": index["chunks"],
             "pack_bytes": artifact_bytes
             + (output / "manifest.json").stat().st_size
-            + (output / "index.json").stat().st_size,
+            + (output / "index.sqlite3").stat().st_size,
             "network_fetches": fetch_stats["network"],
             "cache_hits": fetch_stats["cache"],
             "fetch_and_normalise_seconds": round(fetched_seconds, 1),
@@ -439,15 +538,44 @@ def main(argv=None):
         "--cache-dir",
         help="keep the fetched text here, so a rebuild needs no network",
     )
+    parser.add_argument(
+        "--mirror-root",
+        help="read titles from a local Project Gutenberg rsync mirror instead of the website",
+    )
+    parser.add_argument(
+        "--from-catalogue",
+        help="select the titled set from a catalogue database instead of the definition",
+    )
+    parser.add_argument("--language", default="en", help="language to select, with --from-catalogue")
+    parser.add_argument(
+        "--limit", type=int, default=1000, help="how many titles to select, with --from-catalogue"
+    )
+    parser.add_argument("--offset", type=int, default=0, help="where to start, with --from-catalogue")
     parser.add_argument("--record", help="where to write the build record JSON")
     args = parser.parse_args(argv)
+
+    titles = None
+    if args.from_catalogue:
+        titles = titles_from_catalogue(
+            args.from_catalogue, args.language, args.limit, offset=args.offset
+        )
+
+    fetch = fetch_text
+    if args.mirror_root:
+        fetch = mirror_fetch(args.mirror_root)
 
     try:
         record = build_pack(
             args.definition,
             args.output_dir,
             retrieved_at=args.retrieved_at,
-            cache_dir=args.cache_dir,
+            fetch=fetch,
+            cache_dir=None if args.mirror_root else args.cache_dir,
+            titles=titles,
+            # A mirror is a local disk. Spacing requests to it protects nothing, and the
+            # spacing exists to be polite to a server rather than to be slow on principle.
+            space_requests=not args.mirror_root,
+            skip_failures=bool(args.mirror_root or args.from_catalogue),
         )
     except (PackBuildError, OSError, ValueError) as exc:
         print("pack build failed: {0}".format(exc), file=sys.stderr)
@@ -457,6 +585,13 @@ def main(argv=None):
         write_json(record, Path(args.record))
 
     measurements = record["measurements"]
+    if measurements.get("skipped"):
+        print(
+            "skipped {0} titles the guards refused; they are named in the build record".format(
+                measurements["skipped"]
+            ),
+            file=sys.stderr,
+        )
     print(
         "built {0} {1}: {2} titles, {3:.1f} MiB of text, {4:.1f} MiB index over {5} chunks".format(
             record["pack_id"],

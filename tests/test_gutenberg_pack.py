@@ -237,7 +237,7 @@ def test_build_pack_writes_a_manifest_the_schema_accepts(tmp_path):
     assert content["licence"]["default_image_allowed"] is True
     assert record["measurements"]["titles"] == 1
     assert record["measurements"]["index_chunks"] >= 1
-    assert (tmp_path / "pack" / "index.json").is_file()
+    assert (tmp_path / "pack" / "index.sqlite3").is_file()
 
 
 def test_the_manifest_records_the_hash_of_the_file_it_shipped(tmp_path):

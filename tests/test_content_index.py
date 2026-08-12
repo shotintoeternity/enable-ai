@@ -1,23 +1,43 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
 
 from enable_ai_content import CONTENT_INDEX_SCHEMA, RETRIEVAL_RESPONSE_SCHEMA
-from enable_ai_content.index import ContentPackError, build_index, retrieval_response, write_json
+from enable_ai_content.index import ContentPackError, build_index
+from enable_ai_content.store import ContentIndex, ContentIndexError
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
 
 
-def test_build_index_chunks_markdown_sections_with_line_citations():
-    index = build_index(PACK, built_at="test")
+@pytest.fixture(scope="module")
+def demo_index(tmp_path_factory):
+    """The demo pack's index, built once.
 
-    assert index["schema"] == CONTENT_INDEX_SCHEMA
-    assert index["pack"]["id"] == "demo-public-domain"
-    assert [chunk["section"] for chunk in index["chunks"]] == [
+    The index is build output and is not committed, for the same reason the packs themselves
+    are not: it is derived from files the repository already has.
+    """
+    path = tmp_path_factory.mktemp("demo-index") / "index.sqlite3"
+    build_index(PACK, path, built_at="2026-08-07T00:00:00+00:00")
+    with ContentIndex(path, pack_root=PACK) as index:
+        yield index
+
+
+def _sections(index):
+    return [
+        row["section"]
+        for row in index.connection.execute("SELECT section FROM chunk ORDER BY id").fetchall()
+    ]
+
+
+def test_build_index_chunks_markdown_sections_with_line_citations(demo_index):
+    assert demo_index.meta["schema"] == CONTENT_INDEX_SCHEMA
+    assert demo_index.pack["id"] == "demo-public-domain"
+    assert _sections(demo_index) == [
         "Example Public Domain Reader",
         "Clean Water",
         "Fever Checklist",
@@ -29,40 +49,33 @@ def test_build_index_chunks_markdown_sections_with_line_citations():
         "Long Clinic Queue Notes",
     ]
 
-    fever = index["chunks"][2]
+    fever = demo_index.connection.execute(
+        "SELECT c.*, d.artifact_path FROM chunk c JOIN document d ON d.id = c.document_id"
+        " WHERE c.section = 'Fever Checklist'"
+    ).fetchone()
     assert fever["artifact_path"] == "content/example-public-domain-reader.md"
     assert fever["line_start"] == 9
     assert fever["line_end"] == 13
-    assert fever["term_counts"]["fever"] == 2
-    assert "whether" not in fever["term_counts"]
 
 
-def test_long_sections_are_split_into_overlapping_line_windows():
-    index = build_index(PACK, built_at="test")
-    queue_chunks = [
-        chunk for chunk in index["chunks"] if chunk["section"] == "Long Clinic Queue Notes"
-    ]
+def test_long_sections_are_split_into_overlapping_line_windows(demo_index):
+    rows = demo_index.connection.execute(
+        "SELECT line_start, line_end FROM chunk WHERE section = 'Long Clinic Queue Notes'"
+        " ORDER BY id"
+    ).fetchall()
 
-    assert len(queue_chunks) == 2
-    assert queue_chunks[0]["line_start"] == 17
-    assert queue_chunks[0]["line_end"] == 27
-    assert queue_chunks[0]["chunk"]["section_window"] == 1
-    assert queue_chunks[1]["line_start"] == 26
-    assert queue_chunks[1]["line_end"] == 33
-    assert queue_chunks[1]["chunk"]["section_window"] == 2
-    assert queue_chunks[1]["line_start"] <= queue_chunks[0]["line_end"]
+    assert len(rows) == 2
+    assert (rows[0]["line_start"], rows[0]["line_end"]) == (17, 27)
+    assert (rows[1]["line_start"], rows[1]["line_end"]) == (26, 33)
+    assert rows[1]["line_start"] <= rows[0]["line_end"]
 
 
-def test_stopwords_are_ignored_when_indexing_and_searching():
-    index = build_index(PACK, built_at="test")
-
-    assert retrieval_response(index, "the and should whether how what", limit=3)["hits"] == []
+def test_stopwords_are_ignored_when_indexing_and_searching(demo_index):
+    assert demo_index.retrieval_response("the and should whether how what", limit=3)["hits"] == []
 
 
-def test_retrieval_response_returns_openable_citations():
-    index = build_index(PACK, built_at="test")
-
-    response = retrieval_response(index, "headache rash", limit=2)
+def test_retrieval_response_returns_openable_citations(demo_index):
+    response = demo_index.retrieval_response("headache rash", limit=2)
 
     assert response["schema"] == RETRIEVAL_RESPONSE_SCHEMA
     assert response["pack"] == {"id": "demo-public-domain", "version": "0.1.0"}
@@ -80,35 +93,90 @@ def test_retrieval_response_returns_openable_citations():
     assert "danger sign" in hit["text"]
 
 
-def test_retrieval_searches_the_second_fixture():
-    index = build_index(PACK, built_at="test")
-
-    response = retrieval_response(
-        index, "clinic queue routine registration private names", limit=2
+def test_retrieval_searches_the_second_fixture(demo_index):
+    response = demo_index.retrieval_response(
+        "clinic queue routine registration private names", limit=2
     )
 
     assert [hit["chunk_id"] for hit in response["hits"]] == [
         "community-health-notes:1:4",
         "community-health-notes:1:5",
     ]
-    assert response["hits"][0]["citation"] == {
-        "id": "C1",
-        "title": "Community Health Notes",
-        "section": "Long Clinic Queue Notes",
-        "path": "content/community-health-notes.md",
-        "line_start": 17,
-        "line_end": 27,
-        "open": "content/community-health-notes.md#L17-L27",
-    }
+    assert response["hits"][0]["citation"]["open"] == "content/community-health-notes.md#L17-L27"
 
 
-def test_committed_demo_index_matches_builder_output(tmp_path):
-    expected = json.loads((PACK / "index.json").read_text(encoding="utf-8"))
-    output = tmp_path / "index.json"
+def test_the_passage_is_read_back_from_the_lines_the_citation_names(demo_index):
+    """The citation and the passage are one fact rather than two copies that can disagree."""
+    hit = demo_index.retrieval_response("headache rash", limit=1)["hits"][0]
+    citation = hit["citation"]
 
-    write_json(build_index(PACK, built_at="2026-08-07T00:00:00+00:00"), output)
+    lines = (PACK / citation["path"]).read_text(encoding="utf-8").splitlines()
+    span = lines[citation["line_start"] - 1 : citation["line_end"]]
 
-    assert json.loads(output.read_text(encoding="utf-8")) == expected
+    assert hit["text"] == "\n".join(line.rstrip() for line in span).strip()
+
+
+def test_the_index_does_not_store_a_second_copy_of_the_corpus(demo_index):
+    """The invariant that keeps an index smaller than the library it indexes.
+
+    The first index stored each chunk's text beside its term counts, which made it 5.6 times
+    the size of the corpus and meant a hub had to hold the whole library in memory to search
+    it. The FTS5 table here is contentless: it keeps the term index and none of the text.
+    """
+    corpus = (PACK / "content/example-public-domain-reader.md").read_text(encoding="utf-8")
+    distinctive = "danger sign"
+    assert distinctive in corpus
+
+    raw = Path(demo_index.path).read_bytes()
+
+    assert distinctive.encode("utf-8") not in raw
+
+
+def test_searching_reads_only_the_artifacts_it_cites(demo_index, monkeypatch):
+    """A query must not cost a read of every book on the hub."""
+    demo_index._lines.clear()
+    reads = []
+    original = demo_index._artifact_lines
+
+    def counting(artifact_path):
+        reads.append(artifact_path)
+        return original(artifact_path)
+
+    monkeypatch.setattr(demo_index, "_artifact_lines", counting)
+    response = demo_index.retrieval_response("headache rash", limit=1)
+
+    assert len(response["hits"]) == 1
+    assert reads == ["content/example-public-domain-reader.md"]
+
+
+def test_an_index_from_an_older_build_is_refused_rather_than_misread(tmp_path):
+    path = tmp_path / "old.sqlite3"
+    connection = sqlite3.connect(str(path))
+    connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    connection.execute("INSERT INTO meta VALUES ('schema', 'enable-ai/content-index/1')")
+    connection.commit()
+    connection.close()
+
+    with pytest.raises(ContentIndexError, match="content-index/1"):
+        ContentIndex(path)
+
+
+def test_building_the_same_pack_twice_gives_the_same_rows(tmp_path):
+    first = tmp_path / "first.sqlite3"
+    second = tmp_path / "second.sqlite3"
+    build_index(PACK, first, built_at="2026-08-07T00:00:00+00:00")
+    build_index(PACK, second, built_at="2026-08-07T00:00:00+00:00")
+
+    def rows(path):
+        with ContentIndex(path, pack_root=PACK) as index:
+            return [
+                tuple(row)
+                for row in index.connection.execute(
+                    "SELECT chunk_key, section, line_start, line_end FROM chunk ORDER BY id"
+                ).fetchall()
+            ]
+
+    assert rows(first) == rows(second)
 
 
 def test_index_rejects_manifest_hash_mismatch(tmp_path):
@@ -162,30 +230,4 @@ def test_index_rejects_manifest_hash_mismatch(tmp_path):
     (pack / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(ContentPackError, match="sha256 mismatch"):
-        build_index(pack)
-
-
-def test_term_weights_are_computed_once_per_term_not_once_per_chunk(monkeypatch):
-    """The scoring loop must not recompute a term's index-wide weight for every chunk.
-
-    Each `_idf` call walks the whole index. Called from inside the per-chunk loop the search
-    is quadratic in chunk count, which is invisible on a two-file fixture and took 67 seconds
-    on the first real Project Gutenberg pack. The scores are the same either way, so only the
-    call count can catch a regression.
-    """
-    from enable_ai_content import index as index_module
-
-    built = build_index(PACK, built_at="2026-08-07T00:00:00+00:00")
-    assert len(built["chunks"]) > 3
-
-    calls = []
-    real_idf = index_module._idf
-
-    def counting_idf(index, term):
-        calls.append(term)
-        return real_idf(index, term)
-
-    monkeypatch.setattr(index_module, "_idf", counting_idf)
-    index_module.search(built, "fever headache rash")
-
-    assert sorted(calls) == ["fever", "headache", "rash"]
+        build_index(pack, tmp_path / "index.sqlite3")

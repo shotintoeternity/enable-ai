@@ -131,13 +131,13 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       to observe, and the health check's step 4 list stays prose. Done when a booted hub answers
       a `/v1/chat/completions` request over the local network, the boot test proves it from the
       console, and the health check fails a slot whose model service does not start.
-- [ ] WP1/WP3: Serve a real pack from a hub-sized disk. The starter pack measures 47.7 MB for
-      twelve books, of which 40.4 MB is index — 5.6 times the 7.3 MB of text it indexes,
-      because [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md)'s index stores a JSON term-count map per
-      chunk. Twelve books is a rounding error against Gutenberg's seventy-five thousand, so at
-      this ratio it is the index rather than the library that fills a disk. Done when the
-      index format is changed or the ratio is justified against a measured target pack size,
-      and the answer feeds the `/library` sizing row below rather than being decided twice.
+- [ ] WP1/WP3: Fetch the whole archive, on a machine that can hold it. Everything needed
+      exists and works; what is missing is somewhere to put 30.4 GB. See
+      [Blocked on a machine to build on](#blocked-on-a-machine-to-build-on) — this row cannot
+      start until that one is answered. Done when a full-archive fetch has been run, its
+      refusal rate measured against the whole archive rather than its oldest two hundred
+      files, and the result installed on a hub, which also needs the `/library` layout row
+      below because 512 MiB does not hold it.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
@@ -185,6 +185,43 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       neither boots through that firmware path. Each board's console argument and boot chain is
       part of its own bring-up.
 
+## Blocked on a machine to build on
+
+**Read [`CLAUDE.md`](CLAUDE.md) first. Nothing heavy runs on the development Mac.** A Gutenberg
+fetch was run there on 11 August 2026 and took the machine to 993 MB free before a SQLite index
+build failed with "database or disk is full"; all 10.8 GB of it was deleted afterwards. The
+local Colima VM is not a substitute, because its disk image lives on the Mac's own filesystem.
+
+Everything below the fetch is already built and measured — the catalogue of all 79,134 works,
+an index at 0.75× the corpus rather than 5.6×, mirror fetching, packing and serving. The whole
+pipeline has run end to end at 19,871 books and 2.83 million chunks. Only the full size is
+untried.
+
+- [ ] WP1/WP3: Provision a machine for corpus builds, keep its storage, terminate it after.
+      The storage outliving the instance is the point: the library survives, the compute bill
+      does not. What it needs, from
+      [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive):
+      **30.4 GB** for the plain-text archive and about **1.75×** that again once normalised
+      text and index are built, so a **64 GB** volume with room to work. Memory matters more
+      than cores — indexing streams, but 0.5 GiB is too thin — and an arm64 instance keeps the
+      architecture the same as the hub images. Done when a standalone EBS volume exists, an
+      instance can mount it, the test suite runs there, and terminating the instance leaves
+      the volume and its contents intact.
+      - The two existing instances do not qualify: `i-08106835cc5495abc` and
+        `i-06149a1a52a126f0c` are `t4g.nano`, 0.5 GiB RAM, 8 GiB root volumes, and their
+        `zztmmo-test-key` private key is not on the development Mac. A new key pair is needed
+        whatever else is decided.
+      - The AWS CLI on the Mac has working credentials, so this is a decision rather than
+        access to arrange. **It costs money and is the owner's call.**
+- [ ] WP1/WP3: Refuse to start a fetch that will not fit. `scripts/fetch_gutenberg_mirror.py`
+      fills whatever disk it is pointed at, which is how the Mac ran out. Done when the fetch
+      checks free space at the destination against what was asked for plus the 1.75× the pack
+      and index will need, and refuses rather than warns.
+- [ ] WP6: Run a build on the VM rather than by hand. Each of the existing `scripts/*aws*`
+      files hard-codes its own ssh invocation, so there is no single answer to "run this over
+      there". Done when one command runs a build on the provisioned machine and brings its
+      measurements back.
+
 ## Blocked on a second machine
 
 - [ ] WP6: Produce one full reproducibility proof packet from a clean checkout on a second
@@ -231,6 +268,26 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       pack normalises to text and the citation format does not grow a second kind. The demo
       pack stays in `examples/` as the fixture the tests use; it is no longer what a hub would
       carry.
+- [x] WP3: A searchable directory of every work Project Gutenberg has. 79,134 works with
+      title, author, language and subjects, from Gutenberg's published catalogue feed, in a
+      29 MB database searched in under a millisecond; the reader view lists all of them and
+      marks the ones the hub holds the text of, derived from the pack manifests so it cannot
+      disagree with the library
+      ([`scripts/build_gutenberg_catalogue.py`](scripts/build_gutenberg_catalogue.py),
+      `make gutenberg-catalogue`,
+      [`measurements/wp3-gutenberg-catalogue/`](measurements/wp3-gutenberg-catalogue/)).
+- [x] WP3: An index a hub can hold. The JSON index was 5.6 times the size of the corpus and
+      was loaded into memory per query. It is now SQLite with FTS5, opened rather than loaded:
+      0.70 times the corpus, 1.5 ms per query, and 34 MB resident across 219,462 chunks. The
+      chunk text is no longer stored twice — a passage is read back from the line span its
+      citation names, which makes the citation and the text one fact
+      ([`tools/enable_ai_content/store.py`](tools/enable_ai_content/store.py),
+      [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md)).
+- [x] WP3: Fetch in bulk the way Gutenberg asks. Its robot policy forbids automated access to
+      the website, so packs above fifty titles are refused over HTTP and read from a local
+      rsync mirror instead, with selection by catalogue query rather than a hand-written list
+      (`make gutenberg-mirror-list`, `make gutenberg-bulk-pack`,
+      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#bulk-mirrors-not-the-website)).
 - [x] WP3: Make search usable on a real pack. `search()` recomputed each term's index-wide
       weight once per chunk rather than once per query, which cost nothing on the two-file
       fixture and 67 seconds per query on the first real pack. Hoisting it out of the loop

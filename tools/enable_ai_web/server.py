@@ -27,9 +27,10 @@ from .library import (
     read_lines,
     readable_artifact,
 )
-from .pages import library_page, not_found_page, title_page, welcome_page
+from .pages import catalogue_page, library_page, not_found_page, title_page, welcome_page
 
 ASSETS = Path(__file__).resolve().parent / "assets"
+CATALOGUE_FILENAME = "gutenberg-catalogue.sqlite3"
 INTERFACE_VERSION = "0.1.0"
 
 # What each platform's connectivity probe wants to hear when the network is not captive.
@@ -106,6 +107,7 @@ class HubInterface:
         # Clients that have seen the front page. Their probes are answered as success from
         # then on, so the phone stops asking to sign in and stays on the network.
         self._settled = set()
+        self._catalogue = None
 
     # -- helpers ---------------------------------------------------------------
 
@@ -133,6 +135,32 @@ class HubInterface:
         except LibraryError:
             return []
 
+    def catalogue(self):
+        """The Gutenberg directory, if this hub carries one.
+
+        Opened once and kept open: it is a 29 MB file on disk that is queried rather than
+        loaded, so holding it costs nothing and reopening it per request would.
+        """
+        if self._catalogue is None:
+            path = self.library_root / CATALOGUE_FILENAME
+            if not path.is_file():
+                return None
+            try:
+                from enable_ai_content.catalogue import Catalogue
+
+                self._catalogue = Catalogue(path)
+            except Exception:
+                return None
+        return self._catalogue
+
+    def summary(self):
+        packs = self.packs()
+        summary = pack_summary(packs)
+        catalogue = self.catalogue()
+        if catalogue is not None:
+            summary["catalogue_works"] = catalogue.works
+        return summary
+
     def _redirect(self, location):
         return Response(302, b"", headers={"Location": location, "Cache-Control": "no-store"})
 
@@ -155,9 +183,12 @@ class HubInterface:
             from_portal = "portal" in query.get("from", [])
             return Response(
                 200,
-                welcome_page(self.hub, pack_summary(self.packs()), from_portal=from_portal),
+                welcome_page(self.hub, self.summary(), from_portal=from_portal),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
+
+        if path == "/catalogue":
+            return self._catalogue_page(query)
 
         if path == "/library":
             return Response(
@@ -201,6 +232,43 @@ class HubInterface:
                 status, body, content_type=content_type, headers={"Cache-Control": "no-store"}
             )
         return self._redirect(self.portal_url)
+
+    def _catalogue_page(self, query):
+        catalogue = self.catalogue()
+        if catalogue is None:
+            return Response(
+                404,
+                not_found_page(self.hub),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        from enable_ai_content.catalogue import held_ids
+
+        text = (query.get("q") or [""])[0]
+        try:
+            page = max(1, int((query.get("page") or ["1"])[0]))
+        except ValueError:
+            page = 1
+        page_size = 25
+        total, rows = (0, [])
+        if text.strip():
+            total, rows = catalogue.search(
+                text, limit=page_size, offset=(page - 1) * page_size
+            )
+        return Response(
+            200,
+            catalogue_page(
+                self.hub,
+                catalogue,
+                text,
+                page,
+                page_size,
+                total,
+                rows,
+                held_ids(self.packs()),
+            ),
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+        )
 
     def _title(self, path, query):
         parts = [unquote(part) for part in path.split("/") if part]
@@ -255,7 +323,7 @@ class HubInterface:
 
     def served_paths(self):
         """Every page and asset the hub serves, for checks that must walk all of them."""
-        paths = ["/", "/library", "/style.css", "/icon.svg", "/nowhere"]
+        paths = ["/", "/library", "/catalogue", "/style.css", "/icon.svg", "/nowhere"]
         for pack in self.packs():
             for title in pack.get("titles") or []:
                 paths.append(

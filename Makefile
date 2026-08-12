@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -24,6 +24,9 @@ help:
 	@echo "make mesh-hardware-capture-validate PLAN=/path/plan.json - validate WP4 field evidence"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
 	@echo "make gutenberg-pack [OUTPUT=/path] [CACHE=/path] - build the WP3 Project Gutenberg content pack"
+	@echo "make gutenberg-catalogue [CATALOGUE_OUT=/path] - build the searchable directory of every Gutenberg work"
+	@echo "make gutenberg-fetch MIRROR=/path [LIMIT=1000] [JOBS=4] - fetch texts from a Gutenberg mirror in parallel"
+	@echo "make gutenberg-bulk-pack MIRROR=/path [LIMIT=1000] - build a pack from a local Gutenberg rsync mirror"
 	@echo "make web-ui-serve [PORT=8080] [LIBRARY=/path] - serve the WP5 reader interface on this machine"
 	@echo "make web-ui-render [PAGE=/library] - print one interface page without opening a socket"
 	@echo "make web-external-origin-check - fail if anything the hub serves reaches for the internet"
@@ -92,11 +95,11 @@ target-benchmark-doc: venv
 
 content-demo: venv
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli index examples/content-packs/demo-public-domain \
-		--output examples/content-packs/demo-public-domain/index.json \
+		--output examples/content-packs/demo-public-domain/index.sqlite3 \
 		--built-at 2026-08-07T00:00:00+00:00
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli search examples/content-packs/demo-public-domain/index.json \
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli search examples/content-packs/demo-public-domain/index.sqlite3 \
 		"fever headache rash"
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli answer examples/content-packs/demo-public-domain/index.json \
+	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli answer examples/content-packs/demo-public-domain/index.sqlite3 \
 		"what should I ask a fever patient?" --model qwen3-4b-quick --limit 1
 
 request-admission-demo: venv
@@ -184,6 +187,55 @@ gutenberg-pack: venv
 		--output-dir $(OUTPUT) \
 		--cache-dir $(CACHE) \
 		--record $(OUTPUT)-build-record.json
+
+# Every work Gutenberg has, as a directory the hub can search. One request to the catalogue
+# feed, which is the route Gutenberg's robot-access policy points automated users at.
+CATALOGUE_OUT ?= dist/content-packs/gutenberg-catalogue.sqlite3
+
+gutenberg-catalogue: venv
+	$(BIN)/python scripts/build_gutenberg_catalogue.py \
+		--output $(CATALOGUE_OUT) \
+		--cache-dir $(CACHE) \
+		--record $(CATALOGUE_OUT)-record.json
+
+# A pack of many books, read from a local mirror. Populate the mirror first -- the website is
+# for human users, and bulk access to it will get an address blocked:
+#
+#   rsync -a --files-from=ids.txt aleph.gutenberg.org::gutenberg-epub $(MIRROR)/
+#
+# where ids.txt holds one `<id>/pg<id>.txt` per line. `make gutenberg-mirror-list` writes one.
+LIMIT     ?= 1000
+LANGUAGE  ?= en
+BULK_OUT  ?= dist/content-packs/gutenberg-$(LANGUAGE)-bulk
+
+gutenberg-mirror-list: venv
+	@test -n "$(CATALOGUE_OUT)" || (echo "CATALOGUE_OUT is required" >&2; exit 2)
+	@$(BIN)/python -c "import sqlite3,sys; \
+c=sqlite3.connect('$(CATALOGUE_OUT)'); \
+[sys.stdout.write('%d/pg%d.txt\n' % (r[0], r[0])) for r in \
+c.execute(\"SELECT id FROM work WHERE kind='Text' AND language=? ORDER BY id LIMIT ?\", ('$(LANGUAGE)', $(LIMIT)))]"
+
+JOBS ?= 4
+
+gutenberg-fetch: venv
+	@test -n "$(MIRROR)" || (echo "MIRROR=/path/to/local/mirror is required" >&2; exit 2)
+	$(BIN)/python scripts/fetch_gutenberg_mirror.py \
+		--catalogue $(CATALOGUE_OUT) \
+		--destination $(MIRROR) \
+		--language $(LANGUAGE) \
+		--limit $(LIMIT) \
+		--jobs $(JOBS)
+
+gutenberg-bulk-pack: venv
+	@test -n "$(MIRROR)" || (echo "MIRROR=/path/to/rsync/mirror is required" >&2; exit 2)
+	$(BIN)/python scripts/build_gutenberg_content_pack.py \
+		--definition content-packs/gutenberg-bulk.json \
+		--from-catalogue $(CATALOGUE_OUT) \
+		--language $(LANGUAGE) \
+		--limit $(LIMIT) \
+		--mirror-root $(MIRROR) \
+		--output-dir $(BULK_OUT) \
+		--record $(BULK_OUT)-record.json
 
 # The reader-facing interface, served the way a hub serves it. LISTEN defaults to every
 # interface on this machine so the page can be opened from a phone on the same network,

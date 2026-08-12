@@ -41,7 +41,7 @@ sha256sum "$MODEL_FILE"
 cd "$HOME/enable-ai"
 PYTHONPATH=tools .venv/bin/python -m enable_ai_content.cli index \
   examples/content-packs/demo-public-domain \
-  --output examples/content-packs/demo-public-domain/index.json \
+  --output examples/content-packs/demo-public-domain/index.sqlite3 \
   --built-at 2026-08-07T00:00:00+00:00
 
 SERVER_COMMAND="$HOME/llama.cpp/build/bin/llama-server -m $MODEL_FILE --host 127.0.0.1 --port $PORT -c 4096 -ngl 0 --no-webui"
@@ -57,7 +57,7 @@ for _ in $(seq 1 180); do
 done
 
 PYTHONPATH=tools .venv/bin/python -m enable_ai_content.cli answer \
-  examples/content-packs/demo-public-domain/index.json \
+  examples/content-packs/demo-public-domain/index.sqlite3 \
   "$QUERY" \
   --model "$MODEL_LABEL" \
   --mode quick \

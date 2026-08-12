@@ -125,6 +125,15 @@ def welcome_page(hub, summary, from_portal=False):
 """.format(
         summary=_summary_sentence(summary)
     )
+    if summary.get("catalogue_works"):
+        # The second door: what the hub knows about, as opposed to what it holds. Kept below
+        # the library because a reader who can read something now should be offered that
+        # first.
+        action += """      <a class="action secondary" href="/catalogue">
+        <span class="label">Search every book Gutenberg has</span>
+        <span class="detail">{works:,} works listed &middot; {held} of them here to read</span>
+      </a>
+""".format(works=summary["catalogue_works"], held=summary["titles"])
 
     body = """  <div class="state">
     <div class="wrap">
@@ -163,6 +172,101 @@ def welcome_page(hub, summary, from_portal=False):
         body,
         description="An offline library served by this hub. No internet required.",
     )
+
+
+def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
+    """Every work Gutenberg has, searchable, with the ones this hub holds marked.
+
+    The hub carries the directory in full and the texts in part, and the page says which is
+    which. A reader who cannot find a book here still leaves knowing its title and its author,
+    which is what somebody needs in order to bring it on the next stick.
+    """
+    form = """      <form class="find" method="get" action="/catalogue">
+        <label for="q">Search by title, author or subject</label>
+        <input id="q" type="search" name="q" value="{query}" autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+""".format(query=_attr(query or ""))
+
+    if not (query or "").strip():
+        results = """      <p class="lede">{works} works are listed here. The hub holds the full text of
+      {held}; for the rest it knows the title, the author and where to find them.</p>""".format(
+            works="{0:,}".format(catalogue.works), held="{0:,}".format(len(held))
+        )
+    elif not total:
+        results = """      <p class="lede">Nothing in the catalogue matches that. Try an author's
+      surname, or a single distinctive word from the title.</p>"""
+    else:
+        entries = []
+        for row in rows:
+            location = held.get(row["id"])
+            if location:
+                mark = '<a class="held" href="/library/{0}/{1}">On this hub &mdash; read it</a>'.format(
+                    quote(str(location[0]), safe=""), quote(str(location[1]), safe="")
+                )
+            else:
+                mark = '<span class="absent">Not on this hub</span>'
+            meta = " &middot; ".join(
+                _text(part) for part in (row["author"], row["language"], row["issued"][:4]) if part
+            )
+            entries.append(
+                """        <li>
+          <span class="title">{title}</span>
+          <span class="meta">{meta}</span>
+          {mark}
+        </li>""".format(title=_text(row["title"]), meta=meta, mark=mark)
+            )
+
+        first = (page - 1) * page_size + 1
+        last = min(page * page_size, total)
+        pager = []
+        if page > 1:
+            pager.append(
+                '<a href="/catalogue?q={0}&amp;page={1}">Previous</a>'.format(
+                    quote(query or "", safe=""), page - 1
+                )
+            )
+        if last < total:
+            pager.append(
+                '<a href="/catalogue?q={0}&amp;page={1}">Next</a>'.format(
+                    quote(query or "", safe=""), page + 1
+                )
+            )
+
+        results = """      <p class="packmeta">{first}&ndash;{last} of {total:,}</p>
+      <ul class="packs catalogue">
+{entries}
+      </ul>
+      <p class="pager">{pager}</p>""".format(
+            first=first,
+            last=last,
+            total=total,
+            entries="\n".join(entries),
+            pager=" &middot; ".join(pager),
+        )
+
+    body = _sitehead(hub) + """  <main id="main">
+    <div class="wrap">
+      <h1>Every book Gutenberg has</h1>
+{form}
+{results}
+    </div>
+    <div class="wrap">
+      <div class="note">
+        <p>This is a directory, not the books. It was copied from Project Gutenberg's
+        published catalogue on {retrieved}, and lists {works:,} works in {languages} languages.
+        A hub holds the full text of whichever ones its deployment chose.</p>
+      </div>
+    </div>
+  </main>
+""".format(
+        form=form,
+        results=results,
+        retrieved=_text(catalogue.retrieved_at),
+        works=catalogue.works,
+        languages=len(catalogue.languages(minimum=1)),
+    )
+    return document(hub, "Every book Gutenberg has", body)
 
 
 def library_page(hub, packs):

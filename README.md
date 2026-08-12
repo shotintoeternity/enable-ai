@@ -27,7 +27,7 @@ command, selector decision and machine state. `scripts/target_benchmark_capture_
 prints the target-specific command sequence for the P40, MI50, RK3588 and Pi 5 runs.
 
 ```
-make test                    # 359 tests, no dependencies beyond pytest
+make test                    # 389 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
 make benchmark-plan          # print benchmark cases without contacting a model
@@ -42,6 +42,8 @@ make mesh-hardware-capture-plan SCENARIO=lora-text
 make mesh-hardware-capture-validate PLAN=/path/plan.json
 make client-shell-demo       # local offline-first client queue proof
 make gutenberg-pack          # build the twelve-title Project Gutenberg pack
+make gutenberg-catalogue     # every work Gutenberg has, searchable, in 29 MB
+make gutenberg-fetch MIRROR=/path LIMIT=1000   # texts from a mirror, in parallel, resumable
 make web-ui-serve            # serve the reader interface on this machine's network
 make web-external-origin-check  # fail if anything the hub serves reaches the internet
 make os-image-plan VERSION=2026.08.09 ARCH=arm64
@@ -83,12 +85,18 @@ Android phones and Android e-ink readers running Termux, in
 [`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md). The second are for Linux
 laptops and desktops, in [`docs/CLIENT_LINUX_LAPTOP.md`](docs/CLIENT_LINUX_LAPTOP.md).
 
-The first real content pack now exists too: `make gutenberg-pack` fetches twelve public-domain
-books from Project Gutenberg, strips the boilerplate, records provenance and licence per title,
-and builds the index. The selection, the format decision and the licence reasoning are in
-[`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#project-gutenberg-packs). It found two things a
-two-file fixture could not: the index is 5.6× the size of the text it indexes, and search was
-quadratic in chunk count — 67 seconds per query, now 15 milliseconds. Both are in
+The library is real now. `make gutenberg-pack` fetches twelve public-domain books from Project
+Gutenberg, strips the boilerplate, records provenance and licence per title and builds the
+index; the selection, the format decision and the licence reasoning are in
+[`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#project-gutenberg-packs). `make
+gutenberg-catalogue` puts **every one of the 79,134 works Gutenberg has** on the hub as a 29 MB
+searchable directory, and the reader view marks which of them the hub can actually open.
+
+Real content found what a two-file fixture could not. Search was quadratic in chunk count — 67
+seconds per query, now 1.5 ms. The index was 5.6× the size of the corpus and was loaded into
+memory per query; it is now SQLite with FTS5, opened rather than loaded, at 0.70× and 34 MB
+resident across 219,462 chunks. Bulk fetching moved to an rsync mirror, because Gutenberg's
+robot policy forbids automated access to its website. All of it is in
 [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#the-first-real-content-pack).
 
 The first WP5 reader interface now exists too, in `tools/enable_ai_web` and documented in
