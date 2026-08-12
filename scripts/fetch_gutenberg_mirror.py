@@ -14,11 +14,17 @@ sounded better than it is. The numbers are in
 So this splits the work list across a few rsync processes. `--jobs` is deliberately small by
 default: these are volunteer-run mirrors, and the point is to stop wasting their round trips,
 not to open as many connections as the machine will allow.
+
+It also refuses to start a fetch the destination cannot hold. That guard exists because this
+script filled a disk on 11 August 2026: it took a machine to 993 MB free and the index build
+that followed died with *"database or disk is full"*. A fetch that stops before it starts is a
+message; a fetch that stops halfway is 10.8 GB to delete and a build to run again.
 """
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,6 +42,24 @@ MIRROR_TEXT_PATH = "{id}/pg{id}.txt"
 # fetch does not ask for them again: over seventy-seven thousand works, retrying the permanent
 # absences on every run is a long wait for a known answer.
 ABSENT_FILE = "no-plain-text.txt"
+
+# What a work costs on disk, and what building on it costs again. Both come from
+# [`MEASUREMENTS.md`](../docs/MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive).
+#
+# The average is derived from the filelist every mirror publishes: 77,599 plain-text ebooks in
+# 30.4 GB. It is an average over a distribution that spans two orders of magnitude, and the
+# lowest ids -- the ones a default `--limit` asks for first -- run well above it, so every
+# number this guard prints is labelled an estimate.
+AVERAGE_TEXT_BYTES = 392_000
+# Indexing 2,954 books produced 1.1 GB of normalised text and 0.85 GB of index over roughly
+# 1.15 GB of source text: 1.7×, rounded up to the 1.75× `CLAUDE.md` plans volumes against.
+# Charged against everything at the destination, not only against this run's share, because
+# that is what the pack and the index are built over.
+BUILD_MULTIPLIER = 1.75
+
+
+class NotEnoughRoom(Exception):
+    """The destination cannot hold what was asked for, plus what will be built on it."""
 
 
 def work_ids(catalogue_path, language, limit, offset=0):
@@ -73,6 +97,95 @@ def missing(ids, destination, skip_absent=True):
         if work_id not in absent
         and not (destination / MIRROR_TEXT_PATH.format(id=work_id)).is_file()
     ]
+
+
+def bytes_present(destination):
+    """What the destination already holds, measured rather than estimated.
+
+    A resumed fetch builds its pack and index over everything here, not only over what this
+    run adds, so the earlier gigabytes are part of what the next build will need room for.
+    """
+    total = 0
+    for path in Path(destination).rglob("*"):
+        if path.is_file() and not path.is_symlink():
+            total += path.stat().st_size
+    return total
+
+
+def bytes_free(destination):
+    """Free space at the destination, which the fetch has not created yet on a first run, so
+    ask the nearest parent that does exist."""
+    path = Path(destination).resolve()
+    while not path.exists() and path.parent != path:
+        path = path.parent
+    return shutil.disk_usage(str(path)).free
+
+
+def room_needed(outstanding, present=0):
+    fetch = outstanding * AVERAGE_TEXT_BYTES
+    build = int(BUILD_MULTIPLIER * (present + fetch))
+    return {
+        "works": outstanding,
+        "fetch_bytes": fetch,
+        "present_bytes": present,
+        "build_bytes": build,
+        # The bytes already on disk are already spent; what has to be free is this run's text
+        # and everything the build will write beside it.
+        "required_bytes": fetch + build,
+    }
+
+
+def works_that_fit(free, present=0):
+    """How many more works this disk has room for, on the same arithmetic."""
+    spare = free - BUILD_MULTIPLIER * present
+    return max(0, int(spare / (AVERAGE_TEXT_BYTES * (1 + BUILD_MULTIPLIER))))
+
+
+def _size(count):
+    if count < 1_000_000_000:
+        return "{0:.0f} MB".format(count / 1_000_000)
+    return "{0:.1f} GB".format(count / 1_000_000_000)
+
+
+def refusal(estimate):
+    return "\n".join(
+        [
+            "refusing to fetch: {0:,} works need an estimated {1} and {2} is free at {3}".format(
+                estimate["works"],
+                _size(estimate["required_bytes"]),
+                _size(estimate["free_bytes"]),
+                estimate["destination"],
+            ),
+            "  {0:>8}  the text itself, estimated at {1} kB per work".format(
+                _size(estimate["fetch_bytes"]), AVERAGE_TEXT_BYTES // 1000
+            ),
+            "  {0:>8}  already at the destination, measured".format(
+                _size(estimate["present_bytes"])
+            ),
+            "  {0:>8}  normalised text and index built over both, at {1}x".format(
+                _size(estimate["build_bytes"]), BUILD_MULTIPLIER
+            ),
+            "This disk has room for about {0:,} works. Ask for fewer with --limit, or point"
+            " --destination at a disk that has room.".format(
+                works_that_fit(estimate["free_bytes"], estimate["present_bytes"])
+            ),
+        ]
+    )
+
+
+def check_room(outstanding, destination, free=None):
+    """Refuse a fetch that will not fit, before a byte of it is asked for.
+
+    This is a refusal and not a warning on purpose: the failure it prevents is not the fetch
+    running out of space -- that is recoverable -- but the index build afterwards dying on a
+    disk the fetch had already filled, with nothing left to build in.
+    """
+    estimate = room_needed(len(outstanding), bytes_present(destination))
+    estimate["destination"] = str(destination)
+    estimate["free_bytes"] = bytes_free(destination) if free is None else free
+    if estimate["free_bytes"] < estimate["required_bytes"]:
+        raise NotEnoughRoom(refusal(estimate))
+    return estimate
 
 
 def _chunks(ids, count):
@@ -151,9 +264,21 @@ def main(argv=None):
         )
         return 0
 
+    try:
+        estimate = check_room(outstanding, args.destination)
+    except NotEnoughRoom as refused:
+        print(refused, file=sys.stderr)
+        return 2
+
     print(
-        "fetching {0} of {1} works into {2} with {3} rsync processes".format(
-            len(outstanding), len(ids), args.destination, args.jobs
+        "fetching {0} of {1} works into {2} with {3} rsync processes;"
+        " an estimated {4} including what will be built on it, {5} free".format(
+            len(outstanding),
+            len(ids),
+            args.destination,
+            args.jobs,
+            _size(estimate["required_bytes"]),
+            _size(estimate["free_bytes"]),
         ),
         file=sys.stderr,
     )

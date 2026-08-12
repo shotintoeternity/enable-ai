@@ -200,6 +200,21 @@ the archive, and the circulating torrents are stale third-party snapshots with n
 all three were measured before `--jobs` was settled on. See
 [`MEASUREMENTS.md`](MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive).
 
+**The fetch refuses a disk that cannot hold what is being asked for.** It weighs the works
+still outstanding at the measured 392 kB average, adds what the destination already holds —
+measured, because a resumed fetch's pack and index are built over that too — and charges 1.75×
+the pair for the normalised text and index that follow. If that is more than the free space at
+the destination, nothing is fetched. What that prints, asked for the whole archive on a machine
+with 13.1 GB free, is in
+[`MEASUREMENTS.md`](MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive): an estimated
+84.0 GB wanted, and the count that would fit instead named in the same message.
+
+There is no flag to override it, because the failure it prevents is not the fetch running out
+of room — that is recoverable — but the index build afterwards dying on a disk the fetch has
+already filled. That happened on 11 August 2026, cost 10.8 GB of deleting and a build run
+again, and is why `CLAUDE.md` opens the way it does. The count it advises is one the guard
+would then accept, so the number in the message is an answer rather than a hint.
+
 At that scale two things change, and both are recorded rather than assumed:
 
 - **Selection becomes a query.** A curated pack is a list somebody wrote and can defend, one

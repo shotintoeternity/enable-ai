@@ -499,6 +499,31 @@ running.
 The fetch stopped at 20,000 works because this machine had 13 GB free against a 30.4 GB
 archive, not because anything failed.
 
+**That is now a refusal rather than a judgement call.** The fetch weighs the outstanding works
+at 392 kB each, measures what the destination already holds, and charges 1.75× the pair for the
+normalised text and index built over it; if the total is more than the free space at the
+destination it refuses, and names the count that would fit rather than only saying no. Asked
+for the whole archive on the development Mac (M-series, 13.1 GB free), 11 August 2026, against
+the real catalogue — `check_room()` called directly rather than through
+`make gutenberg-fetch`, because a fetch command is not something to run on this machine:
+
+```
+refusing to fetch: 77,883 works need an estimated 84.0 GB and 13.1 GB is free at /private/tmp/claude-501/-Users-kevincarter-oi-enable-ai/edd87d14-a868-4c1f-9231-06233e92be44/scratchpad/mirror
+   30.5 GB  the text itself, estimated at 392 kB per work
+      0 MB  already at the destination, measured
+   53.4 GB  normalised text and index built over both, at 1.75x
+This disk has room for about 12,124 works. Ask for fewer with --limit, or point --destination at a disk that has room.
+```
+
+**84.0 GB and 83.6 GB are the same figure arrived at twice**: the guard's per-work estimate
+across the catalogue's 77,883 text works, and the filelist's exact 30.4 GB priced through the
+same 2.75×. Their agreement is the check that the 392 kB average is not doing anything silly.
+Either way a volume provisioned for the full fetch and the build after it needs about 96 GB
+rather than the 64 GB
+[`TASKS.md`](../TASKS.md) originally proposed
+([`fetch_gutenberg_mirror.py`](../scripts/fetch_gutenberg_mirror.py),
+[`CONTENT_PACKS.md`](CONTENT_PACKS.md#bulk-mirrors-not-the-website)).
+
 ### Indexing 2,954 books, and the bug it found
 
 | | |

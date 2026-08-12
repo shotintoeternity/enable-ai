@@ -85,6 +85,73 @@ def test_each_job_gets_its_own_rsync_against_the_named_mirror(tmp_path, monkeypa
     assert not any(Path(part.split("=", 1)[1]).exists() for part in listings)
 
 
+def test_what_is_already_at_the_destination_is_measured_not_estimated(tmp_path):
+    """A resumed fetch builds its index over everything here, so the earlier gigabytes are
+    part of what the next build needs room for."""
+    _place(tmp_path, 11)
+    _place(tmp_path, 45)
+    fetcher.write_absent(tmp_path, {40})
+
+    assert fetcher.bytes_present(tmp_path) == len("text\n") * 2 + len("40\n")
+
+
+def test_free_space_is_asked_of_a_destination_that_does_not_exist_yet(tmp_path):
+    """The fetch creates its destination, so on a first run the guard has to ask the disk the
+    directory is about to appear on rather than fail on a missing path."""
+    assert fetcher.bytes_free(tmp_path / "not" / "made" / "yet") > 0
+
+
+def test_the_build_is_charged_against_the_whole_destination(tmp_path):
+    """Not only against this run's share: 1.75x of what is already here plus what arrives."""
+    estimate = fetcher.room_needed(10, present=1_000_000)
+    text = 10 * fetcher.AVERAGE_TEXT_BYTES
+
+    assert estimate["fetch_bytes"] == text
+    assert estimate["build_bytes"] == int(1.75 * (1_000_000 + text))
+    # The bytes already on disk are already spent; what has to be free is the rest.
+    assert estimate["required_bytes"] == text + estimate["build_bytes"]
+
+
+def test_a_fetch_that_will_not_fit_is_refused_before_a_byte_is_asked_for(tmp_path, monkeypatch):
+    """The Mac ran out of disk this way on 11 August 2026: the fetch filled it, and the index
+    build afterwards died with nothing left to build in."""
+    started = []
+    monkeypatch.setattr(fetcher.subprocess, "Popen", lambda command: started.append(command))
+    monkeypatch.setattr(fetcher, "work_ids", lambda *a, **k: list(range(1, 20_001)))
+    monkeypatch.setattr(fetcher, "bytes_free", lambda destination: 13_000_000_000)
+
+    code = fetcher.main(
+        ["--catalogue", str(tmp_path / "c.sqlite3"), "--destination", str(tmp_path)]
+    )
+
+    assert code == 2
+    assert started == []
+
+
+def test_the_refusal_names_the_numbers_and_what_would_make_it_succeed(tmp_path):
+    try:
+        fetcher.check_room(list(range(1, 20_001)), tmp_path, free=13_000_000_000)
+    except fetcher.NotEnoughRoom as refused:
+        message = str(refused)
+    else:  # pragma: no cover - the guard failing to fire is the defect under test
+        raise AssertionError("a 20,000-work fetch was allowed onto a 13 GB disk")
+
+    assert "20,000 works" in message  # what was asked for
+    assert "21.6 GB" in message  # what it needs, including the build
+    assert "13.0 GB" in message  # what is free
+    # And how much smaller a --limit would have to be to fit, rather than only that it failed.
+    assert "about 12,059 works" in message
+    # And the number it advises is one it would then accept, rather than one off the edge.
+    fetcher.check_room(list(range(1, 12_060)), tmp_path, free=13_000_000_000)
+
+
+def test_a_fetch_that_fits_is_not_refused(tmp_path):
+    estimate = fetcher.check_room([1, 2, 3], tmp_path, free=100_000_000_000)
+
+    assert estimate["free_bytes"] == 100_000_000_000
+    assert estimate["works"] == 3
+
+
 def test_a_failing_rsync_is_counted_rather_than_hidden(tmp_path, monkeypatch):
     class _Process:
         def __init__(self, command):
