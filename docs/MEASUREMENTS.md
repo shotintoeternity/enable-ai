@@ -548,6 +548,73 @@ so the journal was protecting nothing. With `journal_mode = OFF`, periodic commi
 `VACUUM`, peak space is now the size of the index. A hub building a library on a small disk
 would have hit this every time.
 
+## The whole archive, actually fetched
+
+12 August 2026, on the build machine in [`BUILD_MACHINE.md`](BUILD_MACHINE.md) — `m7g.xlarge`,
+4 vCPU aarch64, Debian 12, corpus on a 200 GB gp3 volume. The full record, including the
+per-mirror timings and the refusal breakdown, is in
+[`measurements/wp3-gutenberg-full-archive/`](../measurements/wp3-gutenberg-full-archive/).
+
+| | |
+|---|---:|
+| Works present | **77,597** of 77,883 asked for |
+| Size | **30.7 GB** — the published filelist says 77,599 files, 30.4 GB |
+| Works the mirror does not have | 286 |
+| Fetch wall clock | **208 s** |
+| Titles built into the pack | 59,585 |
+| Index | 16.96 GB (**0.78×**) over **49,031,013 chunks** |
+| Whole build | 117 minutes |
+
+### The mirror was the fetch, and this document had it wrong
+
+The section above says `gutenberg.pglaf.org` measured "within noise of `aleph`" and leaves the
+impression that mirror choice does not matter. It matters more than everything else here
+combined. Same 40 files, 4 jobs: aleph 45.6 s, pglaf 49.8 s, **`ftp.ibiblio.org` 1.1 s** —
+10.29 MB/s against 0.25. The whole archive came down in **208 seconds**, not the three hours
+extrapolated from aleph.
+
+ibiblio was checked before it was trusted: it carries the three highest-numbered works in the
+catalogue, timestamped two days before the fetch, and its files are sha256-identical to aleph's
+on three samples including a 4 MB one. `DEFAULT_MIRROR` is now ibiblio.
+
+### A fetch can lie about what does not exist
+
+The first complete run recorded **12,911 works as having no plain-text edition** when the mirror
+had named **291**. The rest were works whose rsync process died before reaching them, written
+onto the list that stops a resumed fetch from ever asking again — a library 16% short that would
+have looked complete. Only what rsync explicitly reports as missing goes on that list now, and a
+run that loses works exits non-zero. After the fix: 286 absent, 0 unexplained.
+
+### The refusal rate, and what it is made of
+
+**23.2% of the archive is refused** — 18,012 titles — against the 17.5% measured on the oldest
+200 files, which this document had called the worst case. It is not.
+
+98.4% of refusals are one guard: the work still mentions Project Gutenberg after stripping, so
+the manifest's licence record would not be true of it. But roughly **15,700 of those 18,012 are
+two mechanical boilerplate variants the stripper misses** — a trailing `End of Project
+Gutenberg's <title>` footer, and a `Note: Project Gutenberg also has an HTML version` header note
+that survives because it sits after the start marker. That is 26% more library behind a
+stripping fix rather than behind a licence problem.
+
+### Search does not hold at 49 million chunks
+
+| | 2.83 M chunks | **49 M chunks** |
+|---|---:|---:|
+| Warm query | 23 ms | **0.5–0.6 s** |
+| A single common term (`ship`) | — | 1,895 ms |
+| A rare term (`photosynthesis`) | — | 15 ms |
+| Cold, first touch of the posting lists | ~1 s | 9–73 s (gp3, 17 GB file) |
+| Resident memory | 69 MB | **17 MB** |
+
+Memory was never the problem and is lower than before, because the index is opened rather than
+loaded. The cost is ranking: the query is `OR` across terms scored by bm25, so a common term
+makes SQLite rank millions of rows to return five. The cold figures are mostly gp3 reading a
+17 GB file and are not a claim about a hub with NVMe; the warm figures are work, and a Pi 5's
+cores are slower than this machine's.
+
+The whole archive is stored. It is not yet searchable at a speed a reader would accept.
+
 ## Still owed
 
 Target-hardware rows. The AWS VM row validates the harness and gives a clean x86 CPU control,

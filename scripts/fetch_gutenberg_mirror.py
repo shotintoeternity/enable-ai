@@ -24,6 +24,7 @@ message; a fetch that stops halfway is 10.8 GB to delete and a build to run agai
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -35,13 +36,33 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
 from enable_ai_content.catalogue import Catalogue  # noqa: E402
 
-DEFAULT_MIRROR = "aleph.gutenberg.org::gutenberg-epub"
+# ibiblio rather than aleph, measured on 12 August 2026: the same 39 files in 1.1 s against
+# 45.6 s, and a whole-archive fetch in 208 s against a projected three hours. Both serve
+# byte-identical files -- sha256 compared on three works including a 4 MB one -- and ibiblio
+# carried works published two days before the measurement, so it is neither stale nor different,
+# just faster. See MEASUREMENTS.md#the-mirror-is-the-fetch.
+DEFAULT_MIRROR = "ftp.ibiblio.org::gutenberg-epub"
+FALLBACK_MIRROR = "aleph.gutenberg.org::gutenberg-epub"
 DEFAULT_JOBS = 4
 MIRROR_TEXT_PATH = "{id}/pg{id}.txt"
-# Works the mirror has no plain-text edition of. Remembered next to the mirror so a resumed
-# fetch does not ask for them again: over seventy-seven thousand works, retrying the permanent
-# absences on every run is a long wait for a known answer.
+# Works the mirror said it does not have. Remembered next to the mirror so a resumed fetch does
+# not ask for them again: over seventy-seven thousand works, retrying the permanent absences on
+# every run is a long wait for a known answer.
+#
+# Only what the mirror said, and nothing else. A work that was not transferred because a
+# connection timed out is missing for a reason that will not still be true tomorrow, and writing
+# it here would mean never asking for it again -- a library silently short by however many files
+# were in flight when a link dropped, with nothing in the manifest to show it. This was not a
+# hypothetical: a fetch on 12 August 2026 recorded 12,911 works as absent when the mirror had
+# only named 291, because one rsync process hit an io timeout and five more exited early.
 ABSENT_FILE = "no-plain-text.txt"
+
+# rsync's own words for "I do not have that file", which is the only thing allowed to put a work
+# on the absent list:
+#   rsync: [sender] link_stat "/40/pg40.txt" (in gutenberg-epub) failed: No such file or directory (2)
+REPORTED_MISSING = re.compile(
+    r'link_stat "/?(\d+)/pg\d+\.txt"[^\n]*No such file or directory'
+)
 
 # What a work costs on disk, and what building on it costs again. Both come from
 # [`MEASUREMENTS.md`](../docs/MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive).
@@ -198,6 +219,12 @@ def _chunks(ids, count):
 
 
 def fetch(ids, destination, mirror=DEFAULT_MIRROR, jobs=DEFAULT_JOBS, runner=None):
+    """Fetch `ids` and report both what arrived and what the mirror said about what did not.
+
+    The second half is the important one. rsync's exit status cannot tell "that file does not
+    exist" apart from "the connection died", but its stderr can, and the difference decides
+    whether a work is never asked for again or retried on the next run.
+    """
     runner = runner or subprocess.run
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -222,11 +249,30 @@ def fetch(ids, destination, mirror=DEFAULT_MIRROR, jobs=DEFAULT_JOBS, runner=Non
         )
 
     started = time.time()
-    running = [subprocess.Popen(command) for command in processes]
+    # stderr to a file per process rather than to a pipe: these runs produce tens of thousands
+    # of lines, and a pipe nobody reads until wait() returns fills and deadlocks the rsync.
+    logs = [tempfile.NamedTemporaryFile("w+", suffix=".err", delete=False) for _ in processes]
+    running = [
+        subprocess.Popen(command, stderr=log) for command, log in zip(processes, logs)
+    ]
     failures = sum(1 for process in running if process.wait() != 0)
+
+    reported_absent = set()
+    for log in logs:
+        log.close()
+        text = Path(log.name).read_text(encoding="utf-8", errors="replace")
+        reported_absent.update(int(match) for match in REPORTED_MISSING.findall(text))
+        # Still say it out loud: the log is where a fetch is diagnosed from.
+        sys.stderr.write(text)
+        Path(log.name).unlink(missing_ok=True)
     for name in handles:
         Path(name).unlink(missing_ok=True)
-    return {"seconds": time.time() - started, "commands": len(processes), "failures": failures}
+    return {
+        "seconds": time.time() - started,
+        "commands": len(processes),
+        "failures": failures,
+        "reported_absent": reported_absent,
+    }
 
 
 def main(argv=None):
@@ -285,14 +331,39 @@ def main(argv=None):
     result = fetch(
         outstanding, args.destination, mirror=args.mirror, jobs=max(1, args.jobs)
     )
-    still_missing = missing(ids, args.destination, skip_absent=False)
-    write_absent(args.destination, read_absent(args.destination) | set(still_missing))
+    still_missing = set(missing(ids, args.destination, skip_absent=False))
+    # Only what the mirror named. Everything else that did not arrive is a work this run failed
+    # to transfer, and the next run has to ask for it again.
+    write_absent(args.destination, read_absent(args.destination) | result["reported_absent"])
     present = len(ids) - len(still_missing)
+    not_transferred = still_missing - result["reported_absent"]
     print(
         "{0} of {1} works present after {2:.0f}s".format(present, len(ids), result["seconds"])
     )
-    # A mirror does not carry a plain text edition for every work, so a gap is expected and
-    # is reported rather than treated as a failure.
+    # A mirror does not carry a plain text edition for every work, so a gap it names is expected
+    # and is reported rather than treated as a failure.
+    print(
+        "{0} works the mirror does not have; {1} not transferred".format(
+            len(result["reported_absent"]), len(not_transferred)
+        )
+    )
+    if not_transferred:
+        # Loudly, and with a non-zero status: a fetch that lost a connection looks exactly like
+        # a complete one from the outside, and this is the only thing that says otherwise.
+        #
+        # The test is what did not arrive and was not explained, not rsync's exit status. rsync
+        # exits 23 whenever it was asked for a file the mirror does not have, which on this
+        # archive is every run -- 286 works have no plain-text edition. Treating that as failure
+        # would cry wolf on every complete fetch.
+        print(
+            "{0} works did not transfer and the mirror did not say why"
+            " ({1} of {2} rsync processes exited non-zero). They are not on the absent list,"
+            " so running the same command again will ask for them.".format(
+                len(not_transferred), result["failures"], result["commands"]
+            ),
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

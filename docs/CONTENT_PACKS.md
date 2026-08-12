@@ -191,7 +191,19 @@ make gutenberg-bulk-pack MIRROR=mirror LIMIT=1000   # the pack
 
 The `gutenberg-epub` rsync module is rooted at the generated-files tree, so a title's plain
 text is `<id>/pg<id>.txt`. `make gutenberg-fetch` resumes: it asks only for what is not on
-disk, and remembers which works have no plain-text edition so it does not ask twice.
+disk, and remembers which works the mirror said it has no plain-text edition of so it does not
+ask twice.
+
+**Only what the mirror said.** A work that did not arrive because a connection dropped is
+missing for a reason that will not still be true tomorrow, and writing it onto that list would
+mean never asking for it again. A fetch on 12 August 2026 did exactly that to 12,600 works
+before the guard existed — see
+[`MEASUREMENTS.md`](MEASUREMENTS.md#a-fetch-can-lie-about-what-does-not-exist).
+
+**Which mirror matters more than anything else here.** `ftp.ibiblio.org` measured 10.29 MB/s
+against `aleph.gutenberg.org` at 0.25 and `gutenberg.pglaf.org` at 0.23 on the same 40 files,
+and serves byte-identical, equally current files. It is the default. The whole archive is a
+**208-second** fetch from it.
 
 **The whole plain-text archive is 77,599 works and 30.4 GB** — an exact figure from the
 filelist every mirror publishes, not an extrapolation. Fetching it takes roughly five to ten

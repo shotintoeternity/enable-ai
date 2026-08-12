@@ -131,14 +131,39 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       to observe, and the health check's step 4 list stays prose. Done when a booted hub answers
       a `/v1/chat/completions` request over the local network, the boot test proves it from the
       console, and the health check fails a slot whose model service does not start.
-- [ ] WP1/WP3: Fetch the whole archive, on the machine that can hold it. **No longer blocked**:
-      `vol-0e6ef9e4df05d279e` is 200 GB of gp3 in `us-east-1a` against the 84 GB the archive and
-      its index need, and `scripts/aws_build_machine.sh launch && … prepare` puts an arm64
-      builder in front of it in about two minutes
-      ([`docs/BUILD_MACHINE.md`](docs/BUILD_MACHINE.md)). Nothing has been fetched onto it yet.
-      Done when a full-archive fetch has been run, its refusal rate measured against the whole
-      archive rather than its oldest two hundred files, and the result installed on a hub, which
-      also needs the `/library` layout row below because 512 MiB does not hold it.
+- [ ] WP1/WP3: Fetch the whole archive, on the machine that can hold it. **Two of the three
+      clauses are done.** The archive is on `vol-0e6ef9e4df05d279e`: 77,597 of 77,883 works,
+      30.7 GB against the published 30.4 GB, fetched in **208 seconds** once the mirror was
+      measured rather than assumed — ibiblio is 40× aleph and serves byte-identical files. It is
+      packed and indexed: 59,585 titles, 49,031,013 chunks, a 17 GB index at 0.78× the text,
+      117 minutes end to end. **The refusal rate against the whole archive is 23.2%**, not the
+      17.5% the oldest two hundred files suggested, and 98.4% of it is one guard
+      ([`measurements/wp3-gutenberg-full-archive/`](measurements/wp3-gutenberg-full-archive/),
+      [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#the-whole-archive-actually-fetched)). What is
+      left is the last clause: nothing is installed on a hub, which needs the `/library` layout
+      row below, because 512 MiB does not hold 38 GB. The two rows underneath this one are what
+      the run turned up on the way.
+- [ ] WP3: Recover the 26% of the library the stripper is throwing away. Of the 18,012 titles
+      the guards refused across the whole archive, roughly **15,700 are two mechanical
+      boilerplate variants** rather than books with a licence problem: a trailing `End of Project
+      Gutenberg's <title>, by <author>` footer, and a `Note: Project Gutenberg also has an HTML
+      version of this file` header note that survives because it sits after the start marker. The
+      guard itself is right — it refuses to record a licence claim that is not true of the file —
+      so this is stripping work, not guard work, and the direction of risk matters: a stripper
+      that removes too much is worse than one that removes too little, because it silently edits
+      the book. Done when the stripper handles the recorded variants, a test names each variant
+      it removes with a real example, no title loses text that is part of the work, and the
+      archive is rebuilt with the new refusal rate measured against the same 77,597 works.
+- [ ] WP3: Make search hold at archive scale. At 2.83 million chunks a query was 23 ms; at
+      **49 million it is 0.5–0.6 s warm**, and a single common term costs 1.9 s — the query is
+      `OR` across terms ranked by bm25, so a common word makes SQLite rank millions of rows to
+      return five. Memory is not the problem: 17 MB resident, lower than before, because the
+      index is opened rather than loaded. Cold queries measured 9–73 s, but that is mostly gp3
+      reading a 17 GB file and says little about a hub with NVMe; the warm cost is work, and a
+      Pi 5's cores are slower than the machine this was measured on. Done when a whole-archive
+      index answers an ordinary reader's question in a time a reader would accept, measured on
+      the archive rather than on a fixture, with whatever the query path had to become recorded
+      with its reasoning.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run

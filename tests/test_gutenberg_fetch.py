@@ -62,7 +62,7 @@ def test_each_job_gets_its_own_rsync_against_the_named_mirror(tmp_path, monkeypa
     commands = []
 
     class _Process:
-        def __init__(self, command):
+        def __init__(self, command, stderr=None):
             commands.append(command)
 
         def wait(self):
@@ -154,7 +154,7 @@ def test_a_fetch_that_fits_is_not_refused(tmp_path):
 
 def test_a_failing_rsync_is_counted_rather_than_hidden(tmp_path, monkeypatch):
     class _Process:
-        def __init__(self, command):
+        def __init__(self, command, stderr=None):
             self.command = command
 
         def wait(self):
@@ -164,3 +164,95 @@ def test_a_failing_rsync_is_counted_rather_than_hidden(tmp_path, monkeypatch):
     result = fetcher.fetch([1, 2], tmp_path, jobs=2)
 
     assert result["failures"] == 2
+
+
+def _rsync_saying(lines):
+    """A Popen stand-in that writes rsync's own stderr into the log it was handed."""
+
+    class _Process:
+        def __init__(self, command, stderr=None):
+            if stderr is not None:
+                stderr.write(lines)
+                stderr.flush()
+
+        def wait(self):
+            return 23 if lines else 0
+
+    return _Process
+
+
+def test_only_what_the_mirror_named_is_recorded_as_absent(tmp_path, monkeypatch):
+    """The mirror says which files it does not have. Everything else that fails to arrive
+    failed for a reason that will not still be true tomorrow."""
+    monkeypatch.setattr(
+        fetcher.subprocess,
+        "Popen",
+        _rsync_saying(
+            'rsync: [sender] link_stat "/40/pg40.txt" (in gutenberg-epub) failed:'
+            " No such file or directory (2)\n"
+            "[Receiver] io timeout after 120 seconds -- exiting\n"
+            "rsync error: timeout in data send/receive (code 30) at io.c(201)\n"
+        ),
+    )
+
+    result = fetcher.fetch([40, 41, 42], tmp_path, jobs=1)
+
+    assert result["reported_absent"] == {40}
+    assert result["failures"] == 1
+
+
+def test_a_complete_fetch_is_not_called_a_failure_for_asking_about_missing_files(
+    tmp_path, monkeypatch
+):
+    """rsync exits 23 whenever it was asked for a file the mirror does not have, which on this
+    archive is every run: 286 works have no plain-text edition. The test of a good fetch is
+    what did not arrive and was not explained, not the exit status."""
+    _place(tmp_path, 41)
+    _place(tmp_path, 42)
+    monkeypatch.setattr(fetcher, "work_ids", lambda *a, **k: [40, 41, 42])
+    monkeypatch.setattr(fetcher, "bytes_free", lambda destination: 100_000_000_000)
+    monkeypatch.setattr(
+        fetcher.subprocess,
+        "Popen",
+        _rsync_saying(
+            'rsync: [sender] link_stat "/40/pg40.txt" (in gutenberg-epub) failed:'
+            " No such file or directory (2)\n"
+            "rsync error: some files/attrs were not transferred (code 23)\n"
+        ),
+    )
+
+    code = fetcher.main(
+        ["--catalogue", str(tmp_path / "c.sqlite3"), "--destination", str(tmp_path)]
+    )
+
+    assert fetcher.read_absent(tmp_path) == {40}
+    assert code == 0
+
+
+def test_a_dropped_connection_does_not_make_a_work_permanently_absent(tmp_path, monkeypatch):
+    """The defect this test exists for: on 12 August 2026 a fetch recorded 12,911 works as
+    having no plain text when the mirror had named 291, because rsync processes died and
+    everything they had not reached yet was written off. A resumed fetch would never have
+    asked for them again, and the library would have been silently 16% short."""
+    monkeypatch.setattr(fetcher, "work_ids", lambda *a, **k: [40, 41, 42])
+    monkeypatch.setattr(fetcher, "bytes_free", lambda destination: 100_000_000_000)
+    monkeypatch.setattr(
+        fetcher.subprocess,
+        "Popen",
+        _rsync_saying(
+            'rsync: [sender] link_stat "/40/pg40.txt" (in gutenberg-epub) failed:'
+            " No such file or directory (2)\n"
+            "rsync error: some files/attrs were not transferred (code 23)\n"
+        ),
+    )
+
+    code = fetcher.main(
+        ["--catalogue", str(tmp_path / "c.sqlite3"), "--destination", str(tmp_path)]
+    )
+
+    # Nothing arrived, but only the work the mirror named is written off.
+    assert fetcher.read_absent(tmp_path) == {40}
+    # ...so the next run still asks for the other two.
+    assert fetcher.missing([40, 41, 42], tmp_path) == [41, 42]
+    # And the run does not pass itself off as clean.
+    assert code == 1
