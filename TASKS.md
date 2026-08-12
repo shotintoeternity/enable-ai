@@ -131,13 +131,14 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       to observe, and the health check's step 4 list stays prose. Done when a booted hub answers
       a `/v1/chat/completions` request over the local network, the boot test proves it from the
       console, and the health check fails a slot whose model service does not start.
-- [ ] WP1/WP3: Fetch the whole archive, on a machine that can hold it. Everything needed
-      exists and works; what is missing is somewhere to put 30.4 GB. See
-      [Blocked on a machine to build on](#blocked-on-a-machine-to-build-on) — this row cannot
-      start until that one is answered. Done when a full-archive fetch has been run, its
-      refusal rate measured against the whole archive rather than its oldest two hundred
-      files, and the result installed on a hub, which also needs the `/library` layout row
-      below because 512 MiB does not hold it.
+- [ ] WP1/WP3: Fetch the whole archive, on the machine that can hold it. **No longer blocked**:
+      `vol-0e6ef9e4df05d279e` is 200 GB of gp3 in `us-east-1a` against the 84 GB the archive and
+      its index need, and `scripts/aws_build_machine.sh launch && … prepare` puts an arm64
+      builder in front of it in about two minutes
+      ([`docs/BUILD_MACHINE.md`](docs/BUILD_MACHINE.md)). Nothing has been fetched onto it yet.
+      Done when a full-archive fetch has been run, its refusal rate measured against the whole
+      archive rather than its oldest two hundred files, and the result installed on a hub, which
+      also needs the `/library` layout row below because 512 MiB does not hold it.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
@@ -185,42 +186,29 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       neither boots through that firmware path. Each board's console argument and boot chain is
       part of its own bring-up.
 
-## Blocked on a machine to build on
+## The machine to build on
 
 **Read [`CLAUDE.md`](CLAUDE.md) first. Nothing heavy runs on the development Mac.** A Gutenberg
 fetch was run there on 11 August 2026 and took the machine to 993 MB free before a SQLite index
 build failed with "database or disk is full"; all 10.8 GB of it was deleted afterwards. The
 local Colima VM is not a substitute, because its disk image lives on the Mac's own filesystem.
+Both halves of that are now answered rather than warned about: the fetch refuses a destination
+that cannot hold what is being asked for, and there is somewhere else to send the work.
 
-Everything below the fetch is already built and measured — the catalogue of all 79,134 works,
-an index at 0.75× the corpus rather than 5.6×, mirror fetching, packing and serving. The whole
-pipeline has run end to end at 19,871 books and 2.83 million chunks. Only the full size is
-untried.
+**The machine exists.** `vol-0e6ef9e4df05d279e`, 200 GB of gp3 in `us-east-1a`, USD 16 a month
+standing, with no instance attached between builds — sizing, cost and reasoning in
+[`docs/BUILD_MACHINE.md`](docs/BUILD_MACHINE.md), the run itself in
+[`measurements/wp1-build-machine/`](measurements/wp1-build-machine/). Everything below the fetch
+is already built and measured — the catalogue of all 79,134 works, an index at 0.75× the corpus
+rather than 5.6×, mirror fetching, packing and serving. The whole pipeline has run end to end at
+19,871 books and 2.83 million chunks. Only the full size is untried, and nothing but running it
+is in the way now.
 
-- [ ] WP1/WP3: Provision a machine for corpus builds, keep its storage, terminate it after.
-      The storage outliving the instance is the point: the library survives, the compute bill
-      does not. What it needs, from
-      [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#what-it-costs-to-fetch-the-whole-archive):
-      **30.4 GB** for the plain-text archive and about **1.75×** that again once normalised
-      text and index are built, so a **64 GB** volume with room to work. Memory matters more
-      than cores — indexing streams, but 0.5 GiB is too thin — and an arm64 instance keeps the
-      architecture the same as the hub images. Done when a standalone EBS volume exists, an
-      instance can mount it, the test suite runs there, and terminating the instance leaves
-      the volume and its contents intact.
-      - The two existing instances do not qualify: `i-08106835cc5495abc` and
-        `i-06149a1a52a126f0c` are `t4g.nano`, 0.5 GiB RAM, 8 GiB root volumes, and their
-        `zztmmo-test-key` private key is not on the development Mac. A new key pair is needed
-        whatever else is decided.
-      - The AWS CLI on the Mac has working credentials, so this is a decision rather than
-        access to arrange. **It costs money and is the owner's call.**
-- [ ] WP1/WP3: Refuse to start a fetch that will not fit. `scripts/fetch_gutenberg_mirror.py`
-      fills whatever disk it is pointed at, which is how the Mac ran out. Done when the fetch
-      checks free space at the destination against what was asked for plus the 1.75× the pack
-      and index will need, and refuses rather than warns.
-- [ ] WP6: Run a build on the VM rather than by hand. Each of the existing `scripts/*aws*`
-      files hard-codes its own ssh invocation, so there is no single answer to "run this over
-      there". Done when one command runs a build on the provisioned machine and brings its
-      measurements back.
+- [ ] WP6: Run a build on the VM rather than by hand. `scripts/aws_build_machine.sh` answers
+      "get me a machine and put the tree on it"; it does not answer "run the build and bring the
+      measurements back", and each of the older `scripts/*aws*` files still hard-codes its own
+      ssh invocation. Done when one command runs a build on the provisioned machine and returns
+      its measurements.
 
 ## Blocked on a second machine
 
@@ -288,6 +276,32 @@ untried.
       rsync mirror instead, with selection by catalogue query rather than a hand-written list
       (`make gutenberg-mirror-list`, `make gutenberg-bulk-pack`,
       [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#bulk-mirrors-not-the-website)).
+- [x] WP1/WP3: Provision a machine for corpus builds, keep its storage, terminate it after.
+      `vol-0e6ef9e4df05d279e` is 200 GB of gp3 in `us-east-1a`, ext4 with no reserved blocks,
+      196 GB usable, USD 16 a month standing. An `m7g.xlarge` mounts it in about two minutes and
+      ran the suite there — 396 passed on arm64 Debian 12, Python 3.11. The volume outliving the
+      instance is proved rather than asserted from the `DeleteOnTermination` flag: a marker
+      written on `i-098d35f8159a79b8a`, that instance terminated, and the same bytes read back
+      by hash on `i-04a66df8aa42f89b7`, whose `prepare` refused to reformat a volume that
+      already had a filesystem. The size is the library's, not the model's — the whole model
+      shelf at the recorded 8B ceiling is 25 GB against 84 GB for one archive
+      ([`scripts/aws_build_machine.sh`](scripts/aws_build_machine.sh),
+      [`docs/BUILD_MACHINE.md`](docs/BUILD_MACHINE.md),
+      [`measurements/wp1-build-machine/`](measurements/wp1-build-machine/)). Both `t4g.nano`
+      instances are still running and still unrelated to this; nothing here uses them.
+- [x] WP1/WP3: Refuse to start a fetch that will not fit. `fetch_gutenberg_mirror.py` used to
+      fill whatever disk it was pointed at, which is how the Mac ran out on 11 August 2026. It
+      now weighs the outstanding works at the measured 392 kB average, measures what the
+      destination already holds — a resumed fetch's index is built over that too — charges
+      1.75× the pair for the normalised text and index, and refuses if that is more than the
+      free space, naming how many works would fit instead. There is no override flag, because
+      the failure being prevented is not the fetch running out of room but the build afterwards
+      finding none left ([`scripts/fetch_gutenberg_mirror.py`](scripts/fetch_gutenberg_mirror.py),
+      [`tests/test_gutenberg_fetch.py`](tests/test_gutenberg_fetch.py),
+      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#bulk-mirrors-not-the-website)). The same
+      arithmetic prices the whole archive at 83.6 GB, which re-priced the volume above from
+      64 GB to a 96 GB floor before it was provisioned at 200 GB for the reasons in
+      [`docs/BUILD_MACHINE.md`](docs/BUILD_MACHINE.md).
 - [x] WP3: Make search usable on a real pack. `search()` recomputed each term's index-wide
       weight once per chunk rather than once per query, which cost nothing on the two-file
       fixture and 67 seconds per query on the first real pack. Hoisting it out of the loop

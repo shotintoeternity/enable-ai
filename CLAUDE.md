@@ -22,17 +22,28 @@ fixture demos. Everything else goes to the VM.
 
 ## The VM
 
-Provision one for the work, keep the storage, terminate the instance when the work is done.
-The design is deliberate: an EBS volume that outlives the instance means the library survives
-while the compute bill does not.
+**It exists.** `vol-0e6ef9e4df05d279e` — 200 GB of gp3 in `us-east-1a`, ext4, holding the
+library between builds for USD 16 a month. There is no instance attached most of the time, and
+that is the design: keep the storage, terminate the compute.
 
-See `TASKS.md` under *Blocked on a machine to build on* for the current state and the exact
-steps. The AWS CLI on the development Mac has working credentials, so instances and volumes can
-be inspected freely — but **provisioning costs money and is the owner's call**, not something to
-do unasked.
+```sh
+scripts/aws_build_machine.sh launch && scripts/aws_build_machine.sh prepare   # ~2 minutes
+scripts/aws_build_machine.sh verify                                           # tree over, suite run
+scripts/aws_build_machine.sh terminate                                        # volume stays
+```
 
-Two existing `t4g.nano` instances (`i-08106835cc5495abc`, `i-06149a1a52a126f0c`) are too small:
-0.5 GiB RAM and 8 GiB root volumes, and their `zztmmo-test-key` private key is not on the Mac.
+Sizing, cost and reasoning are in [`docs/BUILD_MACHINE.md`](docs/BUILD_MACHINE.md); the
+provisioning run is in [`measurements/wp1-build-machine/`](measurements/wp1-build-machine/).
+An instance costs USD 0.1632 an hour and holds nothing worth keeping, so **terminate it when the
+build is done** rather than leaving it up between sessions. Growing the volume is one online
+command; shrinking it is impossible, and `destroy-volume` deletes the library.
+
+Creating further paid resources is still **the owner's call**, not something to do unasked.
+Read-only inspection of the account is free and fine.
+
+Two `t4g.nano` instances (`i-08106835cc5495abc`, `i-06149a1a52a126f0c`) are unrelated to this
+and too small for it anyway: 0.5 GiB RAM, 8 GiB root volumes, and their `zztmmo-test-key`
+private key is not on the Mac. They are still running and nothing here uses them.
 
 ## What this project values
 
