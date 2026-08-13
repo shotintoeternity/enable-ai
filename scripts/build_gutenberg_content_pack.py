@@ -69,6 +69,41 @@ END_MARKER = re.compile(
 PUBLIC_DOMAIN_HEADER = "anyone anywhere in the United States"
 GUTENBERG_MENTION = re.compile(r"project\s+gutenberg", re.IGNORECASE)
 
+# Boilerplate Gutenberg leaves *inside* its own markers, which older editions have and newer
+# ones do not. Across the whole archive this is not a rounding error: 18,012 of 77,597 works
+# were refused for still naming Project Gutenberg after stripping, and roughly 15,700 of those
+# are the mechanical shapes below rather than books with a licence problem
+# (`measurements/wp3-gutenberg-full-archive/full-archive.md`).
+#
+# Every rule here is anchored to a *position* — the run of paragraphs the body opens with, or
+# the single paragraph it ends with — and never to a phrase found anywhere. That is the whole
+# design, because the two ways of being wrong are not equally bad. A stripper that removes too
+# little refuses a title and says which one; a stripper that removes too much publishes an
+# edited book under a licence record asserting nothing was edited, and nothing downstream can
+# tell. So anything these rules do not recognise in the one place they look is left where it
+# is, the guard below fires, and the title is refused exactly as it is today.
+LEADING_NOTES = (
+    # "Note: Project Gutenberg also has an HTML version of this file which includes the
+    # original illustrations. See 20220-h.htm or 20220-h.zip: ..."
+    ("html-version note", re.compile(r"^\s*Note:\s*Project Gutenberg also has an", re.IGNORECASE)),
+    # "E-text prepared by Roger Frank and the Project Gutenberg Online Distributed
+    # Proofreading Team", "Produced by An Anonymous Project Gutenberg Volunteer, and David
+    # Widger". These sit above the note when both are present, so recognising only the note
+    # recovers almost none of the titles that carry one.
+    (
+        "production credit",
+        re.compile(r"^\s*(?:E-?text\s+)?(?:prepared|produced|transcribed)\s+by\b", re.IGNORECASE),
+    ),
+)
+# "End of Project Gutenberg's Medical Essays, by Oliver Wendell Holmes, Sr." — the last thing
+# in the body, below the work's own ending, above the end marker.
+CLOSING_LINE = re.compile(r"^\s*End of (?:the )?Project Gutenberg", re.IGNORECASE)
+
+# A closing line is one sentence, and wraps onto a second when the title and author are long.
+# Anything longer that happens to start that way is not the shape this recognises, so it is
+# left alone and refused rather than removed on the strength of its first four words.
+CLOSING_LINE_MAX_LINES = 3
+
 # Chapter headings as Gutenberg's plain text writes them. Retrieval sections on headings, so
 # without this a novel is one section and every citation in it carries the same label.
 CHAPTER_HEADING = re.compile(
@@ -248,11 +283,83 @@ def header_fields(text):
     return fields
 
 
-def strip_boilerplate(text):
+def _paragraphs(lines):
+    """Index every run of non-blank lines, so a rule can name one and only one of them."""
+    spans = []
+    position = 0
+    while position < len(lines):
+        if not lines[position].strip():
+            position += 1
+            continue
+        stop = position
+        while stop < len(lines) and lines[stop].strip():
+            stop += 1
+        spans.append((position, stop))
+        position = stop
+    return spans
+
+
+def strip_inner_boilerplate(body):
+    """Remove the boilerplate Gutenberg leaves between its own markers.
+
+    Returns the body and a list of `(variant, text)` pairs naming what came out, so a build
+    record can say what was removed from which title rather than only that something was.
+
+    Nothing here searches the work. The leading rules read the paragraphs the body opens with
+    and stop at the first one that is not a recognised note; the closing rule reads the last
+    paragraph and no other. A title whose boilerplate is somewhere else keeps it and is
+    refused by the caller, which is the safe direction.
+    """
+    lines = body.splitlines()
+    removed = []
+
+    # The run of notes the body opens with, taken as a run rather than one paragraph at a
+    # time. `E-text prepared by Al Haines` names nobody but Al Haines, and sits above a note
+    # that does name Project Gutenberg (work 26080); read alone it is unrecognisable as
+    # boilerplate, and read as the first line of the block it obviously is one.
+    opening = []
+    for start, stop in _paragraphs(lines):
+        block = lines[start:stop]
+        variant = next(
+            (name for name, pattern in LEADING_NOTES if pattern.match(block[0])), None
+        )
+        if variant is None:
+            break
+        opening.append((variant, start, stop, "\n".join(block)))
+
+    # ...and cut no further than the last paragraph of that run which names Project Gutenberg.
+    # Without a mention somewhere in the run there is no evidence any of it is Gutenberg's
+    # rather than the author's, so none of it goes -- and a body with no mention in it was
+    # never being refused in the first place.
+    last_named = max(
+        (position for position, note in enumerate(opening) if GUTENBERG_MENTION.search(note[3])),
+        default=None,
+    )
+    if last_named is not None:
+        opening = opening[: last_named + 1]
+        removed.extend((variant, text) for variant, _start, _stop, text in opening)
+        lines = lines[opening[-1][2] :]
+
+    spans = _paragraphs(lines)
+    if spans:
+        start, stop = spans[-1]
+        block = lines[start:stop]
+        if CLOSING_LINE.match(block[0]) and len(block) <= CLOSING_LINE_MAX_LINES:
+            removed.append(("closing line", "\n".join(block)))
+            lines = lines[:start]
+
+    if not removed:
+        return body, removed
+    return "\n".join(lines) + "\n", removed
+
+
+def strip_boilerplate(text, removed=None):
     """Return the work itself, without Project Gutenberg's wrapper.
 
     Both markers must be present. Their absence usually means a truncated download rather
     than an unusual edition, which is exactly the case worth failing on.
+
+    `removed` collects the inner boilerplate this took out, for a caller that records it.
     """
     start = START_MARKER.search(text)
     if start is None:
@@ -269,6 +376,10 @@ def strip_boilerplate(text):
         )
 
     body = text[start.end() : end.start()]
+    body, taken = strip_inner_boilerplate(body)
+    if removed is not None:
+        removed.extend(taken)
+
     remaining = [
         line.strip()
         for line in body.splitlines()
@@ -364,7 +475,8 @@ def build_title(entry, text, retrieved_at):
             )
         )
 
-    body, _header = strip_boilerplate(text)
+    removed = []
+    body, _header = strip_boilerplate(text, removed=removed)
     author = fields.get("Author")
     markdown, chapters, contents_entries = normalise_to_markdown(body, found, author)
     encoded = markdown.encode("utf-8")
@@ -424,6 +536,9 @@ def build_title(entry, text, retrieved_at):
         "artifact_bytes": len(encoded),
         "chapter_headings": chapters,
         "contents_entries": contents_entries,
+        # Named rather than counted: the licence record below asserts the artifact carries no
+        # boilerplate, and this is the list of what had to come out for that to be true.
+        "boilerplate_removed": [variant for variant, _text in removed],
         "why": entry.get("why", ""),
     }
 
@@ -494,6 +609,10 @@ def build_pack(
     index_seconds = time.time() - index_started
 
     artifact_bytes = sum(record["artifact_bytes"] for record in records)
+    boilerplate_removed = {}
+    for record in records:
+        for variant in record["boilerplate_removed"]:
+            boilerplate_removed[variant] = boilerplate_removed.get(variant, 0) + 1
     return {
         "schema": "enable-ai/content-pack-build-record/1",
         "pack_id": pack["id"],
@@ -505,6 +624,9 @@ def build_pack(
         "measurements": {
             "titles": len(records),
             "skipped": len(skipped),
+            # How many titles each inner-boilerplate rule was needed for. A rule whose count
+            # is zero on a whole-archive build is a rule that is no longer earning its risk.
+            "boilerplate_removed": boilerplate_removed,
             "content_bytes": artifact_bytes,
             "manifest_bytes": (output / "manifest.json").stat().st_size,
             "index_bytes": (output / "index.sqlite3").stat().st_size,

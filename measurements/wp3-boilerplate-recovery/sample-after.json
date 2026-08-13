@@ -1,0 +1,43 @@
+{
+  "accepted": 327,
+  "largest_removed": {
+    "closing line": {
+      "bytes": 141,
+      "lines": 2,
+      "text": "End of Project Gutenberg's The Vision of Purgatory, Part 4, by Dante Alighieri\nTranslated By The Rev. H. F. Cary, Illustrated by Gustave Dore",
+      "work": "pg8793.txt"
+    },
+    "html-version note": {
+      "bytes": 301,
+      "lines": 6,
+      "text": "Note: Project Gutenberg also has an HTML version of this\n      file which includes the original illustration and decorations.\n      See 31354-h.htm or 31354-h.zip:\n      (https://www.gutenberg.org/cache/epub/31354/pg31354-images.html)\n      or\n      (https://www.gutenberg.org/files/31354/31354-h.zip)",
+      "work": "pg31354.txt"
+    },
+    "production credit": {
+      "bytes": 297,
+      "lines": 5,
+      "text": "E-text prepared by D. Alexander, the staff of the Rare Books Collection at\nMarriott Library, University of Utah, and the Project Gutenberg Online\nDistributed Proofreading Team (https://www.pgdp.net) from page images\ngenerously made available by Internet Archive\n(http://www.archive.org/index.php) ",
+      "work": "pg25494.txt"
+    }
+  },
+  "leftover_shapes": {
+    "All of the original Project Gutenberg Etexts from the": 2,
+    "Project Gutenberg has the other volume of this work.": 1,
+    "released by Project Gutenberg, early in #. The title was stored": 1,
+    "the book in Project Gutenberg. The Detailed Notes Section also includes": 1,
+    "very first eBook in the Project Gutenberg collection,": 1
+  },
+  "machine": "development Mac (Darwin arm64, Python 3.11), over a 331-work sample rsynced from ftp.ibiblio.org::gutenberg-epub on 12 August 2026",
+  "mirror_root": "331-work sample of the archive",
+  "refusals": {
+    "still names Project Gutenberg after stripping": 4
+  },
+  "refused": 4,
+  "removed": {
+    "closing line": 63,
+    "html-version note": 7,
+    "production credit": 8
+  },
+  "rules": "the stripper with the inner-boilerplate rules in this commit",
+  "works": 331
+}

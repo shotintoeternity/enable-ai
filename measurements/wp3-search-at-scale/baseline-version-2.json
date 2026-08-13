@@ -1,0 +1,100 @@
+{
+  "index": "/library/pack-full/index.sqlite3",
+  "machine": {
+    "cpus": 4,
+    "platform": "Linux-6.1.0-52-cloud-arm64-aarch64-with-glibc2.36"
+  },
+  "path": "content-index/2, ContentIndex.search() as committed",
+  "queries": [
+    {
+      "first_seconds": 0.0022,
+      "hits": 5,
+      "query": "photosynthesis",
+      "warm_max_seconds": 0.0015,
+      "warm_median_seconds": 0.0014
+    },
+    {
+      "first_seconds": 0.003,
+      "hits": 5,
+      "query": "zoroastrianism",
+      "warm_max_seconds": 0.0029,
+      "warm_median_seconds": 0.0028
+    },
+    {
+      "first_seconds": 0.0247,
+      "hits": 5,
+      "query": "quinine",
+      "warm_max_seconds": 0.025,
+      "warm_median_seconds": 0.0248
+    },
+    {
+      "first_seconds": 0.9887,
+      "hits": 5,
+      "query": "ship",
+      "warm_max_seconds": 0.9883,
+      "warm_median_seconds": 0.9879
+    },
+    {
+      "first_seconds": 0.4835,
+      "hits": 5,
+      "query": "steam engine piston",
+      "warm_max_seconds": 0.4847,
+      "warm_median_seconds": 0.4837
+    },
+    {
+      "first_seconds": 0.566,
+      "hits": 5,
+      "query": "malaria mosquito treatment",
+      "warm_max_seconds": 0.5668,
+      "warm_median_seconds": 0.5666
+    },
+    {
+      "first_seconds": 36.2033,
+      "hits": 5,
+      "query": "how do you treat a snake bite",
+      "warm_max_seconds": 17.725,
+      "warm_median_seconds": 17.7045
+    },
+    {
+      "first_seconds": 32.101,
+      "hits": 5,
+      "query": "what did sailors eat on long voyages",
+      "warm_max_seconds": 11.7921,
+      "warm_median_seconds": 11.7349
+    },
+    {
+      "first_seconds": 15.1259,
+      "hits": 5,
+      "query": "why does bread rise when you bake it",
+      "warm_max_seconds": 13.8813,
+      "warm_median_seconds": 13.8656
+    },
+    {
+      "first_seconds": 10.9189,
+      "hits": 5,
+      "query": "how is soap made from ash and fat",
+      "warm_max_seconds": 7.9895,
+      "warm_median_seconds": 7.9824
+    },
+    {
+      "first_seconds": 5.2364,
+      "hits": 5,
+      "query": "what causes the tides in the sea",
+      "warm_max_seconds": 2.4892,
+      "warm_median_seconds": 2.4883
+    },
+    {
+      "first_seconds": 13.6697,
+      "hits": 5,
+      "query": "how do bees make honey in the hive",
+      "warm_max_seconds": 12.3745,
+      "warm_median_seconds": 12.3567
+    }
+  ],
+  "settings": {
+    "limit": 5,
+    "repeats": 3
+  },
+  "warm_median_of_medians_seconds": 2.4883,
+  "warm_slowest_seconds": 17.7045
+}

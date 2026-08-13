@@ -1,0 +1,136 @@
+{
+  "chunks": 49031013,
+  "common_terms": 41800,
+  "commonest_terms": [
+    {
+      "chunks": 17744602,
+      "share": 0.3619,
+      "term": "he"
+    },
+    {
+      "chunks": 17329406,
+      "share": 0.3534,
+      "term": "but"
+    },
+    {
+      "chunks": 16785907,
+      "share": 0.3424,
+      "term": "his"
+    },
+    {
+      "chunks": 14565264,
+      "share": 0.2971,
+      "term": "had"
+    },
+    {
+      "chunks": 12585610,
+      "share": 0.2567,
+      "term": "all"
+    },
+    {
+      "chunks": 10814679,
+      "share": 0.2206,
+      "term": "one"
+    },
+    {
+      "chunks": 10674924,
+      "share": 0.2177,
+      "term": "they"
+    },
+    {
+      "chunks": 9644937,
+      "share": 0.1967,
+      "term": "no"
+    },
+    {
+      "chunks": 9639076,
+      "share": 0.1966,
+      "term": "him"
+    },
+    {
+      "chunks": 9435660,
+      "share": 0.1924,
+      "term": "you"
+    },
+    {
+      "chunks": 8817019,
+      "share": 0.1798,
+      "term": "me"
+    },
+    {
+      "chunks": 8629642,
+      "share": 0.176,
+      "term": "their"
+    },
+    {
+      "chunks": 8440693,
+      "share": 0.1722,
+      "term": "her"
+    },
+    {
+      "chunks": 8321709,
+      "share": 0.1697,
+      "term": "been"
+    },
+    {
+      "chunks": 8055481,
+      "share": 0.1643,
+      "term": "we"
+    },
+    {
+      "chunks": 7734901,
+      "share": 0.1578,
+      "term": "them"
+    },
+    {
+      "chunks": 7700512,
+      "share": 0.1571,
+      "term": "my"
+    },
+    {
+      "chunks": 7389122,
+      "share": 0.1507,
+      "term": "would"
+    },
+    {
+      "chunks": 7162648,
+      "share": 0.1461,
+      "term": "said"
+    },
+    {
+      "chunks": 7136329,
+      "share": 0.1455,
+      "term": "she"
+    },
+    {
+      "chunks": 6861915,
+      "share": 0.14,
+      "term": "out"
+    },
+    {
+      "chunks": 6680992,
+      "share": 0.1363,
+      "term": "de"
+    },
+    {
+      "chunks": 6637835,
+      "share": 0.1354,
+      "term": "up"
+    },
+    {
+      "chunks": 6446603,
+      "share": 0.1315,
+      "term": "will"
+    },
+    {
+      "chunks": 6401815,
+      "share": 0.1306,
+      "term": "into"
+    }
+  ],
+  "index": "/library/pack-full/index.sqlite3",
+  "index_size_bytes": 16961069056,
+  "schema": "enable-ai/content-index/3",
+  "seconds": 928.2,
+  "term_stat_floor": 4903
+}

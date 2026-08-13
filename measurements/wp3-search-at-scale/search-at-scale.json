@@ -1,0 +1,302 @@
+{
+  "index": {
+    "built_at": "2026-08-12T00:00:00+00:00",
+    "chunks": 49031013,
+    "pack": "gutenberg-en-bulk",
+    "path": "/library/pack-full/index.sqlite3",
+    "size_bytes": 16961069056
+  },
+  "machine": {
+    "cpus": 4,
+    "load_1min": 0.29,
+    "machine": "aarch64",
+    "memory_gib": 15.3,
+    "platform": "Linux-6.1.0-52-cloud-arm64-aarch64-with-glibc2.36",
+    "python": "3.11.2"
+  },
+  "open_seconds": 0.0003,
+  "queries": [
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "photosynthesis"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.0017,
+      "hits": 5,
+      "kept": [
+        "photosynthesis"
+      ],
+      "query": "photosynthesis",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0008,
+      "warm_median_seconds": 0.0007
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "zoroastrianism"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.0025,
+      "hits": 5,
+      "kept": [
+        "zoroastrianism"
+      ],
+      "query": "zoroastrianism",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.002,
+      "warm_median_seconds": 0.0019
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "quinine"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.0183,
+      "hits": 5,
+      "kept": [
+        "quinine"
+      ],
+      "query": "quinine",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0173,
+      "warm_median_seconds": 0.0172
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "ship"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.9338,
+      "hits": 5,
+      "kept": [
+        "ship"
+      ],
+      "query": "ship",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.9219,
+      "warm_median_seconds": 0.9203
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "piston",
+          "engine",
+          "steam"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.0253,
+      "hits": 5,
+      "kept": [
+        "piston",
+        "engine",
+        "steam"
+      ],
+      "query": "steam engine piston",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0248,
+      "warm_median_seconds": 0.0247
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "malaria",
+          "mosquito",
+          "treatment"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.0193,
+      "hits": 5,
+      "kept": [
+        "malaria",
+        "mosquito",
+        "treatment"
+      ],
+      "query": "malaria mosquito treatment",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0189,
+      "warm_median_seconds": 0.0188
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "bite",
+          "snake",
+          "treat"
+        ]
+      },
+      "dropped": [
+        "do",
+        "you"
+      ],
+      "first_seconds": 0.0229,
+      "hits": 5,
+      "kept": [
+        "bite",
+        "snake",
+        "treat"
+      ],
+      "query": "how do you treat a snake bite",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0226,
+      "warm_median_seconds": 0.0224
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "voyages",
+          "sailors",
+          "eat"
+        ]
+      },
+      "dropped": [
+        "long",
+        "did"
+      ],
+      "first_seconds": 0.0388,
+      "hits": 5,
+      "kept": [
+        "voyages",
+        "sailors",
+        "eat"
+      ],
+      "query": "what did sailors eat on long voyages",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0382,
+      "warm_median_seconds": 0.038
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "bake",
+          "bread",
+          "rise"
+        ]
+      },
+      "dropped": [
+        "you"
+      ],
+      "first_seconds": 0.0551,
+      "hits": 5,
+      "kept": [
+        "bake",
+        "bread",
+        "rise"
+      ],
+      "query": "why does bread rise when you bake it",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0558,
+      "warm_median_seconds": 0.0553
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "soap",
+          "ash",
+          "fat"
+        ]
+      },
+      "dropped": [
+        "made"
+      ],
+      "first_seconds": 0.0224,
+      "hits": 5,
+      "kept": [
+        "soap",
+        "ash",
+        "fat"
+      ],
+      "query": "how is soap made from ash and fat",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.022,
+      "warm_median_seconds": 0.0219
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "tides",
+          "causes",
+          "sea"
+        ]
+      },
+      "dropped": [],
+      "first_seconds": 0.0977,
+      "hits": 5,
+      "kept": [
+        "tides",
+        "causes",
+        "sea"
+      ],
+      "query": "what causes the tides in the sea",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0986,
+      "warm_median_seconds": 0.0979
+    },
+    {
+      "answered_by": {
+        "hits": 5,
+        "operator": "AND",
+        "terms": [
+          "hive",
+          "bees",
+          "honey"
+        ]
+      },
+      "dropped": [
+        "make",
+        "do"
+      ],
+      "first_seconds": 0.0233,
+      "hits": 5,
+      "kept": [
+        "hive",
+        "bees",
+        "honey"
+      ],
+      "query": "how do bees make honey in the hive",
+      "rungs_tried": 1,
+      "warm_max_seconds": 0.0227,
+      "warm_median_seconds": 0.0227
+    }
+  ],
+  "resident_mib": 20.8,
+  "settings": {
+    "caches_dropped_per_query": false,
+    "limit": 5,
+    "repeats": 5
+  },
+  "wall_seconds": 7.5,
+  "warm_median_of_medians_seconds": 0.0227,
+  "warm_slowest_seconds": 0.9203
+}

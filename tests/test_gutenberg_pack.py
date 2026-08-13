@@ -118,6 +118,216 @@ def test_a_work_that_still_names_project_gutenberg_is_refused():
     assert "licence record would not be true" in str(caught.value)
 
 
+# Every excerpt below is verbatim from the work named above it, taken from
+# `ftp.ibiblio.org::gutenberg-epub` on 12 August 2026. They are here rather than paraphrased
+# because a stripper tested only against invented boilerplate is a stripper tested against the
+# author's imagination of Gutenberg's output.
+
+# Project Gutenberg 19341, `A Maker of History` by E. Phillips Oppenheim: a production credit
+# and an HTML-version note, in that order, which is the order they appear in.
+PG19341_HEAD = """
+E-text prepared by Marilynda Fraser-Cunliffe, Patricia A. Benoy, and the
+Project Gutenberg Online Distributed Proofreading Team
+(https://www.pgdp.net/)
+
+
+
+Note: Project Gutenberg also has an HTML version of this
+      file which includes the original illustration.
+      See 19341-h.htm or 19341-h.zip:
+      (https://www.gutenberg.org/dirs/1/9/3/4/19341/19341-h/19341-h.htm)
+      or
+      (https://www.gutenberg.org/dirs/1/9/3/4/19341/19341-h.zip)
+
+
+
+
+
+A MAKER OF HISTORY
+
+by
+
+E. PHILLIPS OPPENHEIM
+"""
+
+# Project Gutenberg 2640, `St. Martin's Summer` by Rafael Sabatini: a production credit with
+# no note under it.
+PG2640_HEAD = """
+Produced by An Anonymous Project Gutenberg Volunteer, and David Widger
+
+
+
+
+
+
+
+
+
+
+ST. MARTIN’S SUMMER
+
+By Rafael Sabatini
+"""
+
+# Project Gutenberg 14600, `Theory of Silk Weaving` by Arnold Wolfensberger: the closing line.
+PG14600_TAIL = """postpaid.
+
+
+
+
+
+End of Project Gutenberg's Theory Of Silk Weaving, by Arnold Wolfensberger
+
+
+"""
+
+# Project Gutenberg 8793, `The Vision of Purgatory, Part 4` by Dante Alighieri: the same
+# closing line wrapped onto a second line, which is what a long title and a translator do to
+# it.
+PG8793_TAIL = """
+End of Project Gutenberg's The Vision of Purgatory, Part 4, by Dante Alighieri
+Translated By The Rev. H. F. Cary, Illustrated by Gustave Dore
+
+
+"""
+
+
+def test_a_production_credit_and_an_html_note_are_removed_from_the_head():
+    body, removed = builder.strip_inner_boilerplate(PG19341_HEAD)
+
+    assert [variant for variant, _text in removed] == ["production credit", "html-version note"]
+    assert "Project Gutenberg" not in body
+    assert body.strip().splitlines()[0] == "A MAKER OF HISTORY"
+    assert "E. PHILLIPS OPPENHEIM" in body
+
+
+def test_a_production_credit_is_removed_without_a_note_under_it():
+    body, removed = builder.strip_inner_boilerplate(PG2640_HEAD)
+
+    assert [variant for variant, _text in removed] == ["production credit"]
+    assert "Project Gutenberg" not in body
+    assert body.strip().splitlines()[0] == "ST. MARTIN’S SUMMER"
+
+
+# Project Gutenberg 26080, `The Mermaid` by Lily Dougall: a production credit that names
+# nobody but its volunteer, above a note that does name Project Gutenberg.
+PG26080_HEAD = """
+E-text prepared by Al Haines
+
+
+
+Note: Project Gutenberg also has an HTML version of this
+      file which includes the original illustrations.
+      See 26080-h.htm or 26080-h.zip:
+      (https://www.gutenberg.org/dirs/2/6/0/8/26080/26080-h/26080-h.htm)
+      or
+      (https://www.gutenberg.org/dirs/2/6/0/8/26080/26080-h.zip)
+
+
+
+
+THE MERMAID
+"""
+
+
+def test_a_credit_that_names_nobody_but_its_volunteer_goes_with_the_note_under_it():
+    # Read on its own that first line is unrecognisable as boilerplate, which is why the run
+    # is judged together: one paragraph in it names Project Gutenberg, and the run is cut no
+    # further than that paragraph.
+    body, removed = builder.strip_inner_boilerplate(PG26080_HEAD)
+
+    assert [variant for variant, _text in removed] == ["production credit", "html-version note"]
+    assert "Al Haines" not in body
+    assert body.strip() == "THE MERMAID"
+
+
+def test_a_credit_with_nothing_gutenberg_in_the_run_is_left_where_it_is():
+    # The same first line with no note under it. Nothing in the run names Project Gutenberg,
+    # so there is no evidence it is Gutenberg's rather than the author's, and it stays.
+    head = "\nE-text prepared by Al Haines\n\n\nTHE MERMAID\n"
+
+    body, removed = builder.strip_inner_boilerplate(head)
+
+    assert removed == []
+    assert body == head
+
+
+def test_the_closing_line_is_removed_from_the_tail():
+    body, removed = builder.strip_inner_boilerplate(PG14600_TAIL)
+
+    assert [variant for variant, _text in removed] == ["closing line"]
+    assert "Project Gutenberg" not in body
+    assert body.splitlines()[0] == "postpaid."
+
+
+def test_a_closing_line_that_wrapped_onto_a_second_line_is_removed_whole():
+    # Half a removal is worse than none: it would leave the translator's name standing as if
+    # it were the last line of Dante.
+    body, removed = builder.strip_inner_boilerplate(PG8793_TAIL)
+
+    assert [variant for variant, _text in removed] == ["closing line"]
+    assert "Cary" not in body
+    assert body.strip() == ""
+
+
+def test_a_body_with_no_recognised_boilerplate_comes_back_untouched():
+    # The rules run on every title, including the 79% of the archive that needs none of them.
+    # Byte-identical is the only acceptable result there.
+    body, removed = builder.strip_inner_boilerplate(BODY)
+
+    assert removed == []
+    assert body == BODY
+
+
+def test_the_rules_only_look_where_the_boilerplate_is():
+    # The same three phrases, in the middle of a book instead of at its edges. Each one is
+    # left exactly where it is, and the title is refused rather than quietly edited.
+    middle = (
+        "\nChapter one.\n\n"
+        "Produced by An Anonymous Project Gutenberg Volunteer\n\n"
+        "Note: Project Gutenberg also has an HTML version of this file\n\n"
+        "End of Project Gutenberg's Some Other Book, by Someone\n\n"
+        "Chapter two.\n"
+    )
+
+    body, removed = builder.strip_inner_boilerplate(middle)
+
+    assert removed == []
+    assert body == middle
+
+    with pytest.raises(builder.PackBuildError) as caught:
+        builder.strip_boilerplate(_ebook(body=middle))
+
+    assert "licence record would not be true" in str(caught.value)
+
+
+def test_a_long_paragraph_opening_like_a_closing_line_is_left_alone():
+    # A closing line is one sentence. Something longer that begins with those words is not the
+    # shape this recognises, and removing it on the strength of four words would take prose
+    # out of the book.
+    tail = (
+        "\nThe last chapter ends here.\n\n"
+        "End of Project Gutenberg was a phrase the essayist used to open his argument,\n"
+        "and he spent the following four lines on it, at length, in a paragraph that runs\n"
+        "past anything the machine-written closing line has ever run to, which is the\n"
+        "whole point of this example.\n"
+    )
+
+    body, removed = builder.strip_inner_boilerplate(tail)
+
+    assert removed == []
+    assert body == tail
+
+
+def test_what_was_removed_is_recorded_against_the_title():
+    ebook = HEADER + PG2640_HEAD + BODY + FOOTER
+    _content, _encoded, record = builder.build_title(
+        _entry(trust_id=True), ebook, "2026-08-12"
+    )
+
+    assert record["boilerplate_removed"] == ["production credit"]
+
+
 def test_the_wrong_book_is_refused():
     with pytest.raises(builder.PackBuildError) as caught:
         builder.build_title(_entry(expect_title="A Different Book"), _ebook(), "2026-08-11")

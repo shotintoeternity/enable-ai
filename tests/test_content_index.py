@@ -83,6 +83,7 @@ def test_retrieval_response_returns_openable_citations(demo_index):
     hit = response["hits"][0]
     assert hit["citation"] == {
         "id": "C1",
+        "content_id": "example-public-domain-reader",
         "title": "Example Public Domain Reader",
         "section": "Fever Checklist",
         "path": "content/example-public-domain-reader.md",

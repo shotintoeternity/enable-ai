@@ -5,7 +5,7 @@ citations a reader can open. No embeddings, and no ranking model. The contract t
 that local content can be traced back to a local source.
 
 The index is a SQLite database with an FTS5 full-text index over it, versioned
-`enable-ai/content-index/2`. `sqlite3` is in the standard library and Debian builds it with
+`enable-ai/content-index/3`. `sqlite3` is in the standard library and Debian builds it with
 FTS5, so this costs a hub no runtime dependency; CI checks that on the Python a hub image is
 built from.
 
@@ -22,6 +22,15 @@ artifact, at the line span the citation names, so it is read back at query time 
 the citation and the passage one fact rather than two copies that can disagree. **Term counts
 per chunk** are replaced by FTS5's own posting lists, which hold the same information once
 rather than once per chunk.
+
+One thing is stored that version 2 did not store: **how many chunks each common term appears
+in**, in a `term_stat` table written at the end of a build. Version 3 is that table and nothing
+else, and [Planning a query](#planning-a-query) is what it is for. An index built by the
+previous version is refused rather than misread, and is upgraded in place without a rebuild:
+
+```
+python3 scripts/backfill_index_term_stats.py /library/pack-full/index.sqlite3
+```
 
 ## Demo
 
@@ -80,6 +89,60 @@ Ranking is SQLite's BM25 rather than the hand-rolled tf-idf the first index used
 consequence of moving the index into FTS5 rather than a separate decision, and it replaced a
 scorer that recomputed each term's index-wide weight once per chunk.
 
+## Planning a query
+
+A query is not handed to FTS5 as it was typed. It is planned first, and the reason is the whole
+Project Gutenberg archive: at 49 million chunks the previous path took **17.7 seconds** to
+answer *how do you treat a snake bite* with a warm cache, and 36 seconds with a cold one. It
+now answers in **22 milliseconds** warm and 0.19 seconds with the page cache emptied first.
+The measurements, and the query paths that were tried and rejected, are in
+[`measurements/wp3-search-at-scale/`](../measurements/wp3-search-at-scale/search-at-scale.md).
+
+The old path matched *any* of the reader's words and asked bm25 to rank the result. That is
+fine until one of those words is `do`, which is in 14 million chunks: FTS5 has no way to stop
+ranking a union early, so every one of them is scored to return five. Three facts, all
+measured on the archive, decide what to do instead:
+
+- **Requiring every word is 20 to 30 times cheaper than matching any of them**, because
+  intersecting posting lists lets FTS5 skip and ranking a union does not.
+- **Requiring every word answers only some questions.** Two of six reader questions matched
+  nothing at all — but in 12 to 48 milliseconds, which is what makes trying again affordable.
+- **Ordinary English has to go before either of those helps.** No amount of query restructuring
+  saves a query that contains `do`.
+
+So planning is three steps:
+
+1. **Drop the words the reader built a sentence out of.** A term in more than 5% of the index's
+   chunks, and in more than 100,000 of them, is dropped. Both bounds are needed: the share
+   protects `snake` in a large corpus, and the absolute count stops a nine-chunk fixture
+   reading `fever` as a common word and dropping what the reader came for. This is the
+   measured replacement for guessing at a stopword list — the list still runs first, and this
+   catches what a fixed English list cannot know, which is what is common *in this library*.
+
+   **5% is where the archive put the gap, not where it looked tidy.** The content words a
+   reader would be annoyed to lose stop at `sea` (2.16% of chunks) and `girl` (2.14%); the next
+   words up are `long` (7.04%), `did` (8.61%) and `made` (9.58%). Nothing sits between them.
+   Timed across nine reader questions, 2% and 5% are within 10 ms of each other and 5% keeps
+   `sea` and `girl`; 10% keeps `long` and `made` as well and costs 3.5 times as much.
+2. **Order what is left by how rare it is**, cheapest posting list first.
+3. **Require all of it, then give up one word at a time.** Each rung matches a superset of the
+   one before it, so the first rung that fills the limit is the most selective answer available
+   and stopping there loses nothing. The last resort is *any* of the surviving words — never
+   any of the words the reader typed.
+
+For `how do you treat a snake bite` that is:
+
+```
+AND snake bite treat   ->  AND snake bite  ->  AND snake  ->  OR snake bite treat
+```
+
+`do` and `you` appear in none of them.
+
+Step 1 is why the index carries `term_stat`. FTS5 will not say how common a term is without
+walking the posting list the planner is trying to avoid; a capped probe was measured and is
+cheap — 0.7 ms — but a cap low enough to be cheap cannot tell `snake` from `do`, because both
+exceed it. The count has to be stored, so it is.
+
 ## Current Limits
 
 - Markdown and plain text only.
@@ -88,8 +151,17 @@ scorer that recomputed each term's index-wide weight once per chunk.
 - The first query against a large index pays for reading it off disk -- about a second for an
   0.85 GB index -- and every query after it is warm. A hub that cares can touch the index once
   at boot.
+- **A one-word query for a common word cannot be planned, and costs what it costs.** `ship`
+  takes about a second on the whole archive, because there is no second word to require and
+  FTS5 will not stop ranking a posting list early. Planning helps a question; it cannot help a
+  word. Nothing here fixes that, and the number is measured rather than hidden.
+- Dropping a common word changes what is ranked, not only what it costs. A reader who wants
+  the phrase rather than the subject -- `to be or not to be` -- is not served by this index,
+  and would need phrase search, which a contentless FTS5 table cannot do.
 - Citations use line spans, not EPUB CFIs or ZIM article URLs.
-- Stopword filtering is English-only.
+- Stopword filtering is English-only, and so is the shape of the planner's assumption that
+  common words are grammar. The `term_stat` counts themselves are whatever the library holds,
+  so a library in another language plans against that language's frequencies.
 
 Those limits are useful right now. They keep WP3 focused on provenance and openable citations
 before adding heavier ranking machinery.

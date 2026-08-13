@@ -141,6 +141,54 @@ Three things keep that record honest rather than merely convenient:
 - `jurisdictions` is `US`, not `GLOBAL`. Public-domain status elsewhere depends on the
   author's death date and is not asserted here.
 
+#### The boilerplate inside the markers
+
+Stripping between the two markers is not enough for a quarter of the archive. Older editions
+put Gutenberg's own text *inside* its own start and end markers, and the guard above then
+refuses the title — correctly, since the licence record would not be true of it, but for a
+mechanical reason rather than a licence one. Over the whole archive that was **18,012 refusals,
+23.2% of everything fetched**.
+
+Three shapes account for nearly all of it, and the builder now removes them:
+
+| Rule | What it removes | Where it looks |
+|---|---|---|
+| `production credit` | `E-text prepared by Roger Frank and the Project Gutenberg Online Distributed Proofreading Team` | The run of paragraphs the body opens with |
+| `html-version note` | `Note: Project Gutenberg also has an HTML version of this file…` | The same opening run, usually below a credit |
+| `closing line` | `End of Project Gutenberg's Medical Essays, by Oliver Wendell Holmes, Sr.` | The last paragraph of the body, and no other |
+
+**Every rule is anchored to a position, not to a phrase**, and that is the whole design. The
+two ways of being wrong here are not equally bad: a stripper that removes too little refuses a
+title and names it in the build record, and a stripper that removes too much publishes an
+edited book under a licence record asserting that nothing was edited — silently, with nothing
+downstream able to tell. So each rule reads one place, the guard still runs afterwards, and
+anything the rules do not recognise there is refused exactly as before. The same three phrases
+in the middle of a book are left where they are and the title is refused.
+
+Two consequences of that choice, both deliberate:
+
+- A closing line longer than three lines is not removed. A closing line is one sentence, and
+  wraps onto a second when the title and translator are long; something longer that opens with
+  those words is prose, and removing it on the strength of four words would take text out of
+  the book.
+- The opening run is judged as a run rather than paragraph by paragraph. `E-text prepared by
+  Al Haines` names nobody but Al Haines and is unrecognisable as boilerplate on its own; read
+  as the first line of a block whose second paragraph names Project Gutenberg, it obviously is
+  one. The run is cut no further than the last paragraph in it that names Project Gutenberg.
+
+What each title lost is named in the build record — `boilerplate_removed: ["production credit"]`
+— because the licence record asserts the artifact carries no boilerplate, and this is the list
+of what had to come out for that to be true.
+
+Measured over a 331-work sample spanning the whole archive, this takes the refusal rate from
+**22.7% to 1.2%**; the largest block any rule removed from any book was 301 bytes, 259 bodies
+that matched no rule came back byte-identical, and in every body that was edited the text kept
+is a contiguous run of the original's own lines
+([`measurements/wp3-boilerplate-recovery/`](../measurements/wp3-boilerplate-recovery/boilerplate-recovery.md)).
+`make gutenberg-refusal-census MIRROR=/path MACHINE=name` is the instrument: it makes the same
+accept-or-refuse decision the build makes and writes no pack, so the rate can be re-measured in
+minutes rather than in the 117 minutes a whole-archive build takes.
+
 ### What this pack deliberately leaves out
 
 No health, safety, first-aid, agricultural or other practical reference material — even though
