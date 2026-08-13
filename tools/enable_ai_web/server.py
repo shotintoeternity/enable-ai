@@ -27,11 +27,27 @@ from .library import (
     read_lines,
     readable_artifact,
 )
-from .pages import catalogue_page, library_page, not_found_page, title_page, welcome_page
+from .ask import AnswerDesk, open_indexes
+from .pages import (
+    EMPTY_SHELVES,
+    answer_region,
+    ask_page,
+    catalogue_page,
+    empty_shelf_page,
+    library_page,
+    not_found_page,
+    title_page,
+    unfinished,
+    welcome_page,
+)
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 CATALOGUE_FILENAME = "gutenberg-catalogue.sqlite3"
 INTERFACE_VERSION = "0.1.0"
+
+#: The tier `docs/HARDWARE.md` designs Hub A around, and the one the archive was answered with.
+#: A hub with no model attached still serves every page; it just has no paragraph to add.
+DEFAULT_MODEL = "qwen3-4b-q4_k_m"
 
 # What each platform's connectivity probe wants to hear when the network is not captive.
 # A hub answers these only after the reader has actually seen the front page; until then
@@ -54,8 +70,12 @@ CAPTIVE_PORTAL_API_PATH = "/captive-portal"
 # Sent on every page. The interface promises it never reaches for the internet;
 # scripts/validate_no_external_origins.py checks the pages, and this makes the browser
 # refuse anything that got past the check.
+# `script-src 'self'` and not 'none': the answer page carries one script served from this hub,
+# which brings the answer in as it is written for readers whose browser can, and which the page
+# is complete without. 'self' still refuses every inline script and every other origin, so a
+# reflected `<script>` is as dead as it was before. See docs/WEB_INTERFACE.md.
 CONTENT_SECURITY_POLICY = (
-    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'none'; "
+    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
     "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 )
 
@@ -75,12 +95,18 @@ def hub_config(
     port=DEFAULT_PORT,
     network_name=None,
     version=INTERFACE_VERSION,
+    domain=None,
 ):
     """Everything the pages need to say where the reader is.
 
     `address` is the numeric address of the hub on its own network. The portal redirect uses
     it rather than `hostname`, because a captive sign-in window is not guaranteed to resolve
     an mDNS name; the pages then tell the reader the name to type from a real browser.
+
+    `domain` is the public name a certificate was issued for, when a hub has one. It is not
+    the name a reader is told to type -- that stays `hostname`, which needs no certificate and
+    no registrar -- but the hub has to recognise requests addressed to it, or every HTTPS
+    request is answered with a redirect to the portal and the browser loops.
     """
     return {
         "name": name,
@@ -89,6 +115,7 @@ def hub_config(
         "port": port,
         "network_name": network_name,
         "version": version,
+        "domain": domain,
     }
 
 
@@ -100,7 +127,7 @@ class HubInterface:
     opening a socket.
     """
 
-    def __init__(self, hub, library_root, assets=ASSETS):
+    def __init__(self, hub, library_root, assets=ASSETS, endpoint=None, model=DEFAULT_MODEL):
         self.hub = hub
         self.library_root = Path(library_root)
         self.assets = Path(assets)
@@ -108,6 +135,10 @@ class HubInterface:
         # then on, so the phone stops asking to sign in and stays on the network.
         self._settled = set()
         self._catalogue = None
+        # The indexes are opened once and held open, because that is the whole design of the
+        # store: an index is opened rather than loaded, and reopening a 17 GB file per question
+        # would throw away the only thing that makes a question cost 22 ms.
+        self.desk = AnswerDesk(open_indexes(self.packs()), endpoint=endpoint, model=model)
 
     # -- helpers ---------------------------------------------------------------
 
@@ -120,6 +151,11 @@ class HubInterface:
 
     def own_hostnames(self):
         names = {self.hub["hostname"], self.hub["address"], "localhost", "127.0.0.1", "[::1]"}
+        # The certificate's name is one of the hub's own names. Without this every HTTPS
+        # request -- which necessarily arrives addressed to the name on the certificate --
+        # is treated as a browser that does not know where it is and redirected to the portal.
+        if self.hub.get("domain"):
+            names.add(self.hub["domain"])
         return {name.lower() for name in names if name}
 
     def is_own_host(self, host):
@@ -187,6 +223,19 @@ class HubInterface:
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
+        if path == "/ask":
+            return self._ask(query)
+
+        if path == "/ask.json":
+            return self._ask_fragment(query)
+
+        if path.lstrip("/") in EMPTY_SHELVES:
+            return Response(
+                200,
+                empty_shelf_page(self.hub, path.lstrip("/")),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
         if path == "/catalogue":
             return self._catalogue_page(query)
 
@@ -208,6 +257,52 @@ class HubInterface:
             404,
             not_found_page(self.hub),
             headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+        )
+
+    def _ask(self, query):
+        """One question. Returns as soon as the passages are found, never waits for the model.
+
+        Asking the same question again returns the same record rather than starting a second
+        generation, which is what makes the waiting page's own reload cheap: the reader's
+        browser asks for this URL every few seconds until the answer lands.
+        """
+        question = (query.get("q") or [""])[0].strip()
+        record = self.desk.ask(question) if question else None
+        return Response(
+            200,
+            ask_page(
+                self.hub, record, question=question, searchable=self.desk.searchable
+            ),
+            headers={
+                "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+                # A question that is still being answered must not be served from a cache, or
+                # the reload brings back the same "still working" page forever.
+                "Cache-Control": "no-store",
+            },
+        )
+
+    def _ask_fragment(self, query):
+        """The answer region as HTML, for `ask.js`.
+
+        The fragment is rendered by the same function that renders it into the page, so the
+        scripted and unscripted paths cannot drift apart. `done` is what stops the polling:
+        it is false while either pass is still writing.
+        """
+        question = (query.get("q") or [""])[0].strip()
+        record = self.desk.ask(question) if question else None
+        if record is None:
+            return Response(404, b"", content_type="application/json")
+        payload = {
+            "status": record["status"],
+            "library_status": record.get("library_status"),
+            "done": not unfinished(record),
+            "html": answer_region(record),
+        }
+        return Response(
+            200,
+            json.dumps(payload) + "\n",
+            content_type="application/json; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
         )
 
     def _probe(self, path, client):
@@ -323,7 +418,17 @@ class HubInterface:
 
     def served_paths(self):
         """Every page and asset the hub serves, for checks that must walk all of them."""
-        paths = ["/", "/library", "/catalogue", "/style.css", "/icon.svg", "/nowhere"]
+        paths = [
+            "/",
+            "/ask",
+            "/library",
+            "/catalogue",
+            "/style.css",
+            "/icon.svg",
+            "/ask.js",
+            "/nowhere",
+        ]
+        paths.extend("/{0}".format(kind) for kind in sorted(EMPTY_SHELVES))
         for pack in self.packs():
             for title in pack.get("titles") or []:
                 paths.append(
@@ -373,7 +478,7 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(hub, library_root, bind="0.0.0.0", port=None):
-    interface = HubInterface(hub, library_root)
+def serve(hub, library_root, bind="0.0.0.0", port=None, endpoint=None, model=DEFAULT_MODEL):
+    interface = HubInterface(hub, library_root, endpoint=endpoint, model=model)
     handler = type("Handler", (_Handler,), {"interface": interface})
     return ThreadingHTTPServer((bind, port or hub["port"]), handler)

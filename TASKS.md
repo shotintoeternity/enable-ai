@@ -29,6 +29,24 @@ answering rows wait on the API row in
 rows can start today against the retrieval and grounded-answer paths `tools/` already has on a
 workstation; the first row below waits on nothing and constrains all of them.
 
+- [ ] WP5: Finish HTTPS by putting a real certificate through it. **The serving path is built
+      and verified; the certificate is not.** The interface serves HTTPS wherever
+      `fullchain.pem` and `privkey.pem` are present and HTTP always, with no redirect between
+      them — verified on the build machine against the whole archive: TLS 1.3 negotiated,
+      TLS 1.1 refused, a question answered over HTTPS in 0.056 s, and `/generate_204` still
+      answering 204 unredirected, because a portal that intercepts HTTPS is indistinguishable
+      from an attacker. It is `ssl` from the standard library and no new dependency, because
+      the hub consumes certificates and never speaks ACME
+      ([`tools/enable_ai_web/tls.py`](tools/enable_ai_web/tls.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#serving-over-https)).
+      What is left is everything that needs a domain: **no Let's Encrypt certificate has been
+      issued or served.** DNS-01 is the only challenge type that works — no CA issues for
+      `.local` or private addresses, and neither HTTP-01 nor TLS-ALPN-01 can reach a hub — so
+      this needs a real domain name, resolved locally to the hub's own address by a DNS service
+      that does not exist yet either. Done when a certificate obtained by DNS-01 is served by a
+      hub, a phone gets a padlock rather than an interstitial, and the ninety-day renewal has
+      been carried to a hub in an update bundle at least once, because a certificate that
+      expires in the field produces the same warning as no certificate.
 - [ ] WP5: Decide what the interface is made of, and record why. The constraint is unusual
       enough to settle before anything is built: every byte is served by the hub, at read time
       there is no CDN, no font host and no package registry, and the audience includes a phone
@@ -69,14 +87,58 @@ workstation; the first row below waits on nothing and constrains all of them.
       here — an access point is a radio, and neither this machine nor qemu has one — so it is a
       companion row under [Blocked on hardware](#blocked-on-hardware) rather than a condition on
       this one.
-- [ ] WP5: Ask a question and get an answer that cites the library. The core loop, over
-      `/v1/chat/completions` and the retrieval path, with the two failures that are already
-      designed and have never been shown to a reader: the no-source-found refusal, which must
-      read as a hub that will not invent an answer rather than as an error, and a stream that
-      drops mid-answer, where `enable-ai-client` keeps `partial_answer` and the page has to do
-      something equally honest. Done when a reader on a phone asks a question and gets a cited
-      answer, an unanswerable question gets the refusal, and a link cut mid-answer leaves
-      readable text and a request that can be asked again.
+- [ ] WP5: Ask a question and get an answer that cites the library. **Built and run against
+      the whole archive, on a real model, with one clause left.** `/ask?q=` returns the
+      passages in **30 ms** and the answer when it is ready; a Qwen3-4B on the build machine's
+      four CPU cores took **62.6 s** to write one, so the page does not wait for it — it shows
+      the citations immediately, carries a `meta refresh` while the model works, and each
+      reload costs 2 ms. The ordering is the order of trust: the passages are what the library
+      holds and the paragraph is written from them, so the four states with no paragraph — no
+      model attached, nothing to cite, the model failed, still working — all leave the reader
+      the library rather than an error page. A citation opens the book at its cited lines,
+      checked end to end on the archive
+      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#asking-when-finding-is-instant-and-answering-is-not),
+      [`measurements/wp5-ask-page/`](measurements/wp5-ask-page/ask-page.md)). **The answer is
+      now streamed**: the model is read as it writes, each four-second reload carries the
+      answer as far as it has got, and a phone that slept mid-answer collects the words from
+      the hub's record instead of starting again — which also covers a model that dies
+      halfway, whose half-answer is kept and labelled as one. Streaming does not make the
+      first word arrive sooner and the page does not pretend it does: 28.3 s of reading the
+      passages into the model comes first, so the wait is two states rather than one, and a
+      blank half-minute would be indistinguishable from a broken hub. A citation in the prose
+      is now a link to the passage it claims, and only for ids the hub actually retrieved.
+      Watched end to end over the public interface on the whole archive: first words between
+      the second and third reload, finished at 57 seconds
+      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-answer-is-read-from-the-model-as-it-is-written)).
+      **The grounded-only rule has now been reversed, on a measurement.** Reading three
+      passages into the model cost **25.5 s of the 35 s wait** — 72% of it, with nothing on
+      screen — while the same question asked with no passages started writing in about a
+      second. A relevance threshold cannot rescue that, because across the archive a good match
+      and a useless one score the same: a snake-bite question pulls a Victorian novel at 23.48
+      and a splinting question pulls `Backwoods Surgery & Medicine` at 23.82, so any threshold
+      between them keeps the wrong one. The only judge is a model that has read the passages,
+      and that judgement *is* the 25 seconds — so it cannot sit in front of the first word.
+      The hub now answers from the model immediately, labelled *Answered from the model, not
+      from a book on this hub*, and appends the grounded answer with its citations underneath
+      when it lands. Measured end to end on the archive: **first word under 1 s** against
+      25.5 s, answer finished at 13 s, citations at 42 s. A question the library cannot cover
+      is no longer refused — it is answered and labelled, and the page says outright that
+      nothing on the hub backs it up
+      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#two-answers-and-why-the-models-comes-first)).
+      **The answer is now streamed to the reader as well as from the model**: `/ask.js` polls
+      `/ask.json` once a second and swaps the answer region, so words appear as they are
+      written rather than in four-second jumps. It is held to the rule this project set for
+      script in advance — it may improve a page that already works and may never be what makes
+      it work — so the `meta refresh` fallback is unchanged, the fragment is rendered by the
+      same function that renders the page, and `script-src` moves from `'none'` to `'self'`.
+      The origin check now reads served JavaScript for addresses too, because a script is the
+      one thing the hub serves that can fetch with no tag in the markup to find
+      ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
+      [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)).
+      What is left is the phone: nothing has been read on one.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
@@ -143,27 +205,45 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       left is the last clause: nothing is installed on a hub, which needs the `/library` layout
       row below, because 512 MiB does not hold 38 GB. The two rows underneath this one are what
       the run turned up on the way.
-- [ ] WP3: Recover the 26% of the library the stripper is throwing away. Of the 18,012 titles
-      the guards refused across the whole archive, roughly **15,700 are two mechanical
-      boilerplate variants** rather than books with a licence problem: a trailing `End of Project
-      Gutenberg's <title>, by <author>` footer, and a `Note: Project Gutenberg also has an HTML
-      version of this file` header note that survives because it sits after the start marker. The
-      guard itself is right — it refuses to record a licence claim that is not true of the file —
-      so this is stripping work, not guard work, and the direction of risk matters: a stripper
-      that removes too much is worse than one that removes too little, because it silently edits
-      the book. Done when the stripper handles the recorded variants, a test names each variant
-      it removes with a real example, no title loses text that is part of the work, and the
-      archive is rebuilt with the new refusal rate measured against the same 77,597 works.
-- [ ] WP3: Make search hold at archive scale. At 2.83 million chunks a query was 23 ms; at
-      **49 million it is 0.5–0.6 s warm**, and a single common term costs 1.9 s — the query is
-      `OR` across terms ranked by bm25, so a common word makes SQLite rank millions of rows to
-      return five. Memory is not the problem: 17 MB resident, lower than before, because the
-      index is opened rather than loaded. Cold queries measured 9–73 s, but that is mostly gp3
-      reading a 17 GB file and says little about a hub with NVMe; the warm cost is work, and a
-      Pi 5's cores are slower than the machine this was measured on. Done when a whole-archive
-      index answers an ordinary reader's question in a time a reader would accept, measured on
-      the archive rather than on a fixture, with whatever the query path had to become recorded
-      with its reasoning.
+- [ ] WP3: Recover the 26% of the library the stripper is throwing away. **Built and measured
+      against real mirror data; the rebuild is what is left.** The guard was right and this was
+      stripping work, so the fix is three rules for the three recorded variants — the
+      `End of Project Gutenberg's <title>, by <author>` closing line, the
+      `Note: Project Gutenberg also has an HTML version` note, and the `E-text prepared by …`
+      production credit above it. **Every rule is anchored to a position rather than to a
+      phrase**: the run of paragraphs the body opens with, or the single paragraph it ends
+      with, and nowhere else. That is the direction-of-risk decision made in code — the same
+      three phrases in the middle of a book are left where they are and the title is refused,
+      because a stripper that removes too little names the title it refused and one that removes
+      too much silently edits a book under a licence record saying nothing was edited. Over a
+      331-work sample spanning the whole archive — which reproduces the archive's own rate,
+      22.7% against 23.2% — the refusal rate goes to **1.2%**, and the four titles left are
+      books that genuinely name Project Gutenberg in their text. The safety side is measured
+      rather than asserted: the largest block any rule removed from any book is **301 bytes**,
+      259 bodies that matched no rule came back **byte-identical**, and in every body that was
+      edited the text kept is a **contiguous run of the original's own lines**
+      ([`scripts/build_gutenberg_content_pack.py`](scripts/build_gutenberg_content_pack.py),
+      [`scripts/measure_gutenberg_refusals.py`](scripts/measure_gutenberg_refusals.py),
+      `make gutenberg-refusal-census`,
+      [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md#the-boilerplate-inside-the-markers),
+      [`measurements/wp3-boilerplate-recovery/`](measurements/wp3-boilerplate-recovery/boilerplate-recovery.md)).
+      One thing the sample puts in doubt in the record above: the production credit is counted
+      there at ~400 against ~2,990 HTML notes, but six of the seven works here carrying a note
+      carry a credit above it, so recognising only the two variants this row names would have
+      recovered one of those seven. That grouping was done by hand and cannot be re-run; the
+      rebuild's census settles it. What is left is the last clause —
+      **the archive has not been rebuilt**, so the archive-wide refusal rate after the fix is
+      still the sample's estimate rather than a measurement over the same 77,597 works.
+- [ ] WP5: Decide what a hub is actually supposed to carry, now that the archive exists. The
+      whole Project Gutenberg pack is **38.85 GB with a 16.96 GB index**, and
+      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#partition-layout) gives a hub a **512 MiB**
+      `/library`. Nothing can carry this, and the query planning that made the archive
+      searchable would not have been needed at a few thousand books — a curated pack that size
+      answered in 23 ms before any of it existed. So this is a product question rather than a
+      storage one: whether a hub carries a curated few thousand titles chosen for a place, or
+      the whole archive on a disk that has to be sized for it, changes what gets built next.
+      Done when the decision is recorded with its reasoning against the measured sizes, and the
+      partition layout either matches it or is changed to.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
@@ -281,6 +361,27 @@ is in the way now.
       pack normalises to text and the citation format does not grow a second kind. The demo
       pack stays in `examples/` as the fixture the tests use; it is no longer what a hub would
       carry.
+- [x] WP3: Make search hold at archive scale. **The defect was worse than this row recorded,
+      because the questions it was measured with were not questions.** All six queries behind
+      the 0.5–0.6 s figure were keywords. Asked the way a reader types — *how do you treat a
+      snake bite* — the same index and code took **17.7 s warm and 36 s cold**, because `do` is
+      in 5.65 million of the 49 million chunks and `you` is in 9.44 million, and ranking a
+      union has no early exit. A query is now planned before it is run: drop the words that are
+      in more than 5% of the library, order the rest rarest-first, require all of them, and give
+      up one word at a time if that finds too little. The threshold is where the archive's own
+      frequencies leave a gap, not a round number — `sea` is 2.16% and `long` is 7.04%. That
+      needed one fact FTS5 will not give away, so version 3 of the index stores how many chunks
+      each common term appears in; the existing 16.96 GB index gained it in **928 seconds**
+      without a rebuild. Twelve queries, median **2.488 s → 0.023 s**, every one answered by the
+      first rung, 20.8 MB resident
+      ([`tools/enable_ai_content/store.py`](tools/enable_ai_content/store.py),
+      [`scripts/backfill_index_term_stats.py`](scripts/backfill_index_term_stats.py),
+      `make content-search-benchmark`,
+      [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md#planning-a-query),
+      [`measurements/wp3-search-at-scale/`](measurements/wp3-search-at-scale/search-at-scale.md)).
+      Two things it does not fix, both recorded rather than hidden: a one-word query for a
+      common word still costs what it costs (`ship`, 0.92 s), and requiring words changes what
+      ranks — on the snake-bite question the old union's top hit was the better one.
 - [x] WP3: A searchable directory of every work Project Gutenberg has. 79,134 works with
       title, author, language and subjects, from Gutenberg's published catalogue feed, in a
       29 MB database searched in under a millisecond; the reader view lists all of them and

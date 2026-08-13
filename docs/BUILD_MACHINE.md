@@ -111,3 +111,68 @@ idle volume is USD 16 with the library still on it.
 [`measurements/wp1-build-machine/`](../measurements/wp1-build-machine/) records the run:
 a marker written on one instance, the instance terminated, a second instance launched and the
 same file read back with the same hash — not argued from the `DeleteOnTermination` flag.
+
+## Bringing one up without rebuilding the toolchain
+
+Two things on this machine take real time to make and no time to keep: a compiled `llama.cpp`,
+and a 2.5 GB model file. Both now live on the volume rather than in an instance's home
+directory, so terminating the machine costs neither of them:
+
+```
+/library/llama.cpp/build/bin/llama-server   built once, on the arm64 it runs on
+/library/models/Qwen3-4B-Q4_K_M.gguf        2.5 GB, downloaded once
+```
+
+That is most of "easy next time" already, and it is a better place for weights than any image
+layer.
+
+### The image
+
+[`docker/Dockerfile`](../docker/Dockerfile) carries what is slow to build and nothing that is
+big to store: `llama.cpp` compiled at the pinned commit the benchmarks were taken against,
+Python, and this package. **178 MB.** The library and the weights are mounts, never layers —
+a 38.85 GB pack does not belong in an image, and on a development Mac a corpus written into a
+container's writable layer is a corpus written onto the Mac's disk, which is the failure
+[`CLAUDE.md`](../CLAUDE.md) exists because of.
+
+```sh
+docker build -f docker/Dockerfile -t enable-ai:local .          # on the build machine, arm64
+LIBRARY=/library docker compose -f docker/docker-compose.yml up
+```
+
+Two services from one image. `web` serves the reader interface and `model` serves the
+OpenAI-compatible API; they are separate because they fail separately, and a hub serving its
+library with no model attached is a designed state rather than an outage — the page says so.
+The image carries no development dependencies, pytest included, because the package declares
+no runtime dependencies and the image keeps that promise; the suite runs in CI's
+`python:3.9-slim` container instead.
+
+**Measured on the build machine**, image built and run there: the containerised interface
+serves the whole 59,585-title archive, front page in 0.57 s and a question answered with
+citations in 0.26 s.
+
+### The declared version, and the hazard in it
+
+[`terraform/`](../terraform/) declares the same machine. Read the top of
+[`main.tf`](../terraform/main.tf) before running it, because Terraform is hostile to the design
+of this page by default: **`terraform destroy` destroys everything in state**, and if the
+volume holding the archive were a `resource` there, one command in the wrong directory would
+delete the library with a plan output that looks routine.
+
+So the volume is a `data` source. Terraform reads it, attaches an instance to it, and has no
+verb that can remove it. `terraform destroy` here does what
+`aws_build_machine.sh terminate` does: it takes the machine away and leaves the library. This
+is checked rather than asserted — `terraform plan` against the real account resolves
+`vol-0e6ef9e4df05d279e (200 GB, us-east-1a)` and reports:
+
+```
+Plan: 3 to add, 0 to change, 0 to destroy.
+```
+
+The three are the instance, its security group and the attachment. Creating the volume stays
+in the script, as a thing somebody types on purpose.
+
+**The configuration has been validated and planned, and never applied.** The instance it would
+create already exists, made by the script, and a `terraform apply` would build a second one
+beside it. Creating paid resources is the owner's call. Until someone has applied it and said
+so here, the script is the path that has been used and this is the path that has been checked.

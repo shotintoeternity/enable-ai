@@ -5,21 +5,35 @@
    fetch any of it from. scripts/validate_no_external_origins.py fails the build if that
    stops being true.
 
-   Two constraints shape everything below. The audience includes an e-ink reader that
-   redraws in seconds, so there are no animations and no large flooded dark areas. The
-   audience also includes a phone several Android versions behind, so the layout is one
-   column of normal flow and the type comes from the fonts the device already has. */
+   Two constraints shape everything below. The audience includes a phone several Android
+   versions behind, so the layout is one column of normal flow and the type comes from the
+   fonts the device already has. There are no animations: an e-ink reader redraws in
+   seconds, and a page that moves on its own is a page it cannot draw.
+
+   Nothing here carries hierarchy by hue alone. An e-ink reader renders this entire file in
+   grey, so every distinction a reader needs -- what the hub said against what a book said,
+   a finished answer against a half-written one, a citation against the prose around it --
+   is also carried by weight, rule, indent or face. Remove the colour and the page still
+   reads. That is the test this palette is built against, not contrast ratios alone. */
 
 :root {
-  color-scheme: light dark;
+  /* Dark is the base and light is the exception, which is the opposite of the usual way
+     round and is a deliberate choice for where these hubs go: a room lit by one bulb or
+     none, a phone at night, a screen someone is reading beside a sleeping child. A device
+     that asks for light gets light, below.
 
-  --paper: #faf9f6;
-  --panel: #ffffff;
-  --ink: #14161a;
-  --ink-soft: #565c66;
-  --signal: #17564a;
-  --signal-tint: #dfeae5;
-  --edge: #e2e0da;
+     This costs the e-ink reader, and the cost is recorded rather than hidden. Reflective
+     screens want ink on paper, and an e-reader that reports no colour preference lands
+     here. docs/WEB_INTERFACE.md carries the decision and what would reverse it. */
+  color-scheme: dark light;
+
+  --paper: #14161a;
+  --panel: #1c1f25;
+  --ink: #edeff2;
+  --ink-soft: #99a1ac;
+  --signal: #6fc3a6;
+  --signal-tint: #16302a;
+  --edge: #2b3038;
 
   /* Chrome is set in the device's sans, anything out of the library is set in its serif.
      A reader can tell what the hub said from what a book said without being told. */
@@ -33,15 +47,19 @@
   --step: 1.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --paper: #16181c;
-    --panel: #1d2025;
-    --ink: #f1f0ec;
-    --ink-soft: #a6acb6;
-    --signal: #7ec7ae;
-    --signal-tint: #1f2c29;
-    --edge: #31353b;
+    /* Neutral paper rather than warm cream. The warm-cream-and-serif pairing is the house
+       style of every generated page on the internet right now, and this one is a library
+       that has to look like it was made on purpose. Neutral also greys down more evenly,
+       which is the thing the reader on the e-ink screen actually gets. */
+    --paper: #f5f6f7;
+    --panel: #ffffff;
+    --ink: #14181c;
+    --ink-soft: #545c66;
+    --signal: #17564a;
+    --signal-tint: #dfeae5;
+    --edge: #dfe3e6;
   }
 }
 
@@ -465,4 +483,286 @@ footer p {
 
 .action.secondary .label {
   color: var(--ink);
+}
+
+/* The navigation across the shelves. It is a row of links and nothing else: a menu that
+   needs a script to open is a menu that does not open for the reader this hub is for. */
+.sitehead .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.25rem;
+}
+
+.sitehead a.site {
+  margin-right: auto;
+}
+
+.shelves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.shelves a {
+  padding: 0.35rem 0;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.shelves a:hover {
+  color: var(--ink);
+}
+
+.shelves a[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--signal);
+}
+
+/* The question box. Same shape as the catalogue search, because they are the same gesture,
+   but given the room at the top of the front page that the main thing deserves. */
+.ask {
+  margin: var(--step) 0;
+}
+
+.ask label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.ask input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.7rem 0.85rem;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.ask input:focus {
+  border-color: var(--signal);
+}
+
+.ask button {
+  margin-top: 0.6rem;
+  min-height: 3rem;
+  padding: 0.6rem 1.5rem;
+  border: 2px solid var(--signal);
+  border-radius: 3px;
+  background: var(--signal);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+h1.question {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* The answer. Set apart from the sources below it, because it is the part the hub wrote
+   rather than the part it holds, and a reader should be able to see which is which. */
+.answer {
+  margin: var(--step) 0;
+  padding: 1.25rem;
+  border-left: 3px solid var(--signal);
+  background: var(--signal-tint);
+  border-radius: 0 3px 3px 0;
+}
+
+.answer p {
+  margin: 0 0 0.85rem;
+}
+
+.answer p:last-child {
+  margin-bottom: 0;
+}
+
+.answer .took,
+.answer .why {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+/* The model's answer and the library's answer are different kinds of thing, and the page has
+   to say which is which without relying on colour -- the e-ink reader in the audience renders
+   both of these in grey. So the model's answer carries a label and a dashed rule, and the
+   library's carries the solid one the citations hang off. */
+.answer .from,
+.library .from {
+  margin: 0 0 0.6rem;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.answer.direct {
+  border-left-style: dashed;
+}
+
+/* The second answer: written from books this hub can show you. It gets the solid rule and the
+   tint, because it is the one a reader can check. */
+.library {
+  margin: var(--step) 0;
+  padding: 1.25rem;
+  border-left: 3px solid var(--signal);
+  background: var(--signal-tint);
+  border-radius: 0 3px 3px 0;
+}
+
+.library p {
+  margin: 0 0 0.85rem;
+}
+
+.library p:last-child {
+  margin-bottom: 0;
+}
+
+.library:not(.waiting):not(.uncovered) p:not(.from) {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+/* Still checking, or checked and found nothing. Neither is a failure and neither should look
+   like one, so both drop the tint and keep the quiet border the waiting states use. */
+.library.waiting,
+.library.uncovered {
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--edge);
+  background: var(--panel);
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.library.uncovered strong {
+  color: var(--ink);
+}
+
+/* Waiting, refusing and failing all look calm on purpose. None of them is the reader's
+   fault and in every one of them the sources below are still worth reading. */
+.answer.working,
+.answer.nomodel,
+.answer.failed,
+.answer.interrupted,
+.answer.refusal {
+  border-left-color: var(--edge);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--edge);
+}
+
+/* A half-written answer is set in exactly the type the finished one is set in. The page
+   reloads every four seconds while the model writes, and if the partial text were styled
+   as a notice the whole paragraph would change face and reflow the moment it finished. It
+   grows instead: the same words stay in the same place. */
+.answer.working p,
+.answer.interrupted p {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+/* ...except the line that says it is still going, which is the hub talking rather than the
+   model, and is set in the hub's own sans like every other thing the hub says. */
+.answer.working .took,
+.answer.interrupted .took {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* A citation marker inside the prose, taking the reader to the passage it claims. Marked
+   with weight and a rule under it rather than with colour alone, because on the e-ink
+   reader in the audience there is no colour to see. */
+.cite {
+  font-family: var(--mono);
+  font-size: 0.875em;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  white-space: nowrap;
+}
+
+.cite:hover,
+.cite:focus {
+  color: var(--signal);
+  background: var(--signal-tint);
+}
+
+/* The passage a reader just jumped to. `:target` is the one piece of state a page with no
+   JavaScript can still hold, and landing on an unmarked list of three books is landing
+   nowhere. */
+.sources li:target {
+  background: var(--signal-tint);
+  box-shadow: inset 3px 0 0 var(--signal);
+  padding-left: 0.75rem;
+}
+
+/* The sources. These are the part the library is certain of, so they are given the same
+   weight as the answer rather than tucked underneath it as footnotes. */
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources li {
+  margin-bottom: var(--step);
+  padding-bottom: var(--step);
+  border-bottom: 1px solid var(--edge);
+}
+
+.sources li:last-child {
+  border-bottom: 0;
+}
+
+.sources .source {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: 0.15rem 0.6rem;
+  text-decoration: none;
+}
+
+.sources .mark {
+  grid-row: 1 / span 3;
+  align-self: start;
+  padding: 0.15rem 0;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--signal);
+}
+
+.sources .title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sources .by,
+.sources .where {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.sources blockquote {
+  margin: 0.5rem 0 0 2.85rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--edge);
+  font-family: var(--serif);
+  color: var(--ink-soft);
+  /* Paragraphs kept, source wrapping dropped -- see pages.passage_text. A quote hard-wrapped
+     at the source file's column width breaks mid-sentence on every line of a phone. */
+  white-space: pre-line;
 }

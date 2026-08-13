@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack gutenberg-refusal-census content-search-benchmark content-index-upgrade web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -23,10 +23,13 @@ help:
 	@echo "make mesh-hardware-capture-plan SCENARIO=lora-text|data-sync - print WP4 field capture commands"
 	@echo "make mesh-hardware-capture-validate PLAN=/path/plan.json - validate WP4 field evidence"
 	@echo "make client-shell-demo - queue one offline-first client request locally"
+	@echo "make content-search-benchmark INDEX=/path/to/index.sqlite3 - time a reader's question on a real index"
+	@echo "make content-index-upgrade INDEX=/path/to/index.sqlite3 - add term statistics to a version-2 index"
 	@echo "make gutenberg-pack [OUTPUT=/path] [CACHE=/path] - build the WP3 Project Gutenberg content pack"
 	@echo "make gutenberg-catalogue [CATALOGUE_OUT=/path] - build the searchable directory of every Gutenberg work"
 	@echo "make gutenberg-fetch MIRROR=/path [LIMIT=1000] [JOBS=4] - fetch texts from a Gutenberg mirror in parallel"
 	@echo "make gutenberg-bulk-pack MIRROR=/path [LIMIT=1000] - build a pack from a local Gutenberg rsync mirror"
+	@echo "make gutenberg-refusal-census MIRROR=/path MACHINE=name - count what the pack guards refuse, and why"
 	@echo "make web-ui-serve [PORT=8080] [LIBRARY=/path] - serve the WP5 reader interface on this machine"
 	@echo "make web-ui-render [PAGE=/library] - print one interface page without opening a socket"
 	@echo "make web-external-origin-check - fail if anything the hub serves reaches for the internet"
@@ -236,6 +239,36 @@ gutenberg-bulk-pack: venv
 		--mirror-root $(MIRROR) \
 		--output-dir $(BULK_OUT) \
 		--record $(BULK_OUT)-record.json
+
+# What the guards refuse across a mirror, and why. This makes the same decision the pack build
+# makes and writes no pack, so the refusal rate after a stripping change costs minutes instead
+# of a two-hour build and 38 GB of output. MACHINE is asked for because a rate measured over a
+# sample of the archive and a rate measured over all of it are different numbers.
+REFUSAL_REPORT ?= measurements/wp3-boilerplate-recovery/refusals.json
+
+gutenberg-refusal-census: venv
+	@test -n "$(MIRROR)" || (echo "MIRROR=/path/to/rsync/mirror is required" >&2; exit 2)
+	$(BIN)/python scripts/measure_gutenberg_refusals.py \
+		--mirror-root $(MIRROR) \
+		--machine "$(MACHINE)" \
+		--json $(REFUSAL_REPORT)
+
+# What a reader's question costs on a real index. INDEX is required and is deliberately not
+# defaulted: the number this produces is only worth taking on the pack it names, on a machine
+# it names, and the whole-archive index this was built for lives on the build machine rather
+# than here. See docs/BUILD_MACHINE.md.
+INDEX ?=
+SEARCH_MEASUREMENT ?= measurements/wp3-search-at-scale/search-at-scale.json
+
+content-search-benchmark: venv
+	@test -n "$(INDEX)" || (echo "INDEX=/path/to/index.sqlite3 is required" >&2; exit 2)
+	$(BIN)/python scripts/benchmark_content_search.py $(INDEX) \
+		--output $(SEARCH_MEASUREMENT)
+
+# Add the term statistics a version-2 index does not carry, without rebuilding it.
+content-index-upgrade: venv
+	@test -n "$(INDEX)" || (echo "INDEX=/path/to/index.sqlite3 is required" >&2; exit 2)
+	$(BIN)/python scripts/backfill_index_term_stats.py $(INDEX)
 
 # The reader-facing interface, served the way a hub serves it. LISTEN defaults to every
 # interface on this machine so the page can be opened from a phone on the same network,

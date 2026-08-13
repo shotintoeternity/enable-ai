@@ -44,17 +44,36 @@ people maintaining a deployment in five years are not the people who wrote this.
 
 Everything. Every page is complete when it arrives, every navigation is a link, and every
 input is a form -- the catalogue search over 79,134 works is a `GET` form with server-rendered,
-paginated results, and it works with scripting off. Nothing in the interface is added by
-script.
+paginated results, and it works with scripting off.
 
-That is a rule rather than an aspiration: `tests/test_web_interface.py` asserts that the
-pages contain no `<script>` element and no event-handler attribute, and the
-`Content-Security-Policy` the hub sends carries `script-src 'none'`, so a page that grew one
-would be blocked by the browser as well as failed by the test.
+That is a rule rather than an aspiration, and the answer page is the one place a script now
+runs at all.
 
-Later rows may add script — a stream that fills in an answer as it arrives is the obvious
-candidate — and when they do, the rule becomes: script may improve a page that already
-works, and may never be what makes it work.
+**That candidate arrived.** The paragraph above named it in advance — *a stream that fills in
+an answer as it arrives* — and set the terms it would have to meet: **script may improve a page
+that already works, and may never be what makes it work.** `/ask.js` is the first and so far
+only script the hub serves, and it is held to exactly that:
+
+- The answer page is rendered whole on the hub, exactly as it was before. With scripting off it
+  carries a `meta refresh` and the entire answer arrives four seconds at a time, which is what
+  it did before this existed.
+- The script asks for `/ask.json` once a second and swaps one element. That fragment is
+  rendered by `pages.answer_region`, **the same function that renders it into the page**, so the
+  scripted reader and the unscripted reader cannot be served different HTML.
+- The first thing it does is remove the `meta refresh`, and the first thing it checks is that
+  `fetch` exists. A browser too old for the enhancement never loses the fallback.
+- After five consecutive failed polls it reloads the page, which puts the reader back on the
+  unscripted path rather than in front of a frozen answer.
+
+`Content-Security-Policy` moves from `script-src 'none'` to `script-src 'self'`. That still
+refuses every inline script and every other origin, so a reflected `<script>` is as dead as it
+was. The origin check grew a matching tooth: `validate_no_external_origins.py` now reads served
+JavaScript for absolute and protocol-relative addresses, because a script is the one thing the
+hub serves that can fetch without a tag in the markup to find. A planted
+`fetch("https://…")` fails the build.
+
+What has **not** changed: nothing a reader can do needs JavaScript. Asking, reading, browsing,
+searching the catalogue and following a citation are all forms and links.
 
 ### How it is set
 
@@ -169,8 +188,10 @@ into the build is what makes anything ask.
 
 | Path | What it is |
 |---|---|
-| `/` | The front page. What this is, what is on it, and the name to type to come back. |
+| `/` | The front page. The question box, what this is, what is on it, and the name to type to come back. |
+| `/ask?q=` | One question: its passages, and its answer when the hub has written one. |
 | `/library` | Every content pack on the hub and every title in it. |
+| `/music`, `/film` | Sections this hub holds nothing for, saying so. |
 | `/catalogue` | Every work Project Gutenberg has, searchable, with the ones this hub holds marked. Served only when the hub carries a catalogue. |
 | `/library/<pack>/<title>` | One title, with its provenance and licence, and its text. |
 | `/style.css`, `/icon.svg` | The interface's own bytes. |
@@ -194,6 +215,16 @@ make web-ui-serve PORT=8099 LIBRARY=/library
 make web-ui-render PAGE=/library       # one page to stdout, no socket
 ```
 
+With a certificate, HTTPS comes up beside HTTP rather than instead of it:
+
+```sh
+enable-ai-web serve --library-root /library \
+  --domain hub.example.org --tls-dir /library/tls --https-port 8443
+```
+
+`--tls-dir` defaults to `<library-root>/tls`, so a hub with a certificate in the usual place
+needs only `--domain`. Without a certificate the same command serves HTTP and says so.
+
 `--network-name` puts the Wi-Fi name a reader tapped on the front page, under the hub's name.
 It is the line that proves the page is about the room they are standing in.
 
@@ -210,15 +241,286 @@ It reads what a browser would request, not what a page says. A licence record th
 distinction is what lets the interface record provenance honestly without breaking the
 promise.
 
+## Two answers, and why the model's comes first
+
+**Decision (reverses the grounded-only rule): the hub answers from the model straight away and
+says so, and the answer written from books arrives underneath it.** Until now a question with
+no good passages behind it got a refusal, and every answer waited on the library. Both of those
+were wrong for a reason that only became visible once the whole archive existed.
+
+### What the measurement showed
+
+Taken on the build machine, `m7g.xlarge`, four Graviton cores, CPU-only `llama-server`
+(`-ngl 0`), Qwen3-4B-Q4_K_M, against the whole 59,585-title archive:
+
+| Stage | Cost | Share of the wait |
+| --- | --- | --- |
+| Finding the passages | 0.5 s | 1% |
+| Reading them into the model | 25.5 s (~690 prompt tokens at 26.7 tok/s) | **72%** |
+| Writing the answer | 9.5 s (~125 tokens at 13.3 tok/s) | 27% |
+
+The same model, same machine, same question **with no passages in the prompt** starts writing
+in about **one second**: 41 prompt tokens instead of 690. Grounding is not most of the wait —
+grounding is *the* wait. Retrieval, the thing that took all the engineering, is 1% of it.
+
+### Why a relevance threshold cannot rescue it
+
+The obvious fix — only pay the 25 seconds when the library actually covers the question —
+does not work, and the archive says so. Retrieval scores for a good match and a useless one
+overlap completely:
+
+| Question | Top hit | Score |
+| --- | --- | --- |
+| how do you treat a snake bite | *Cradock Nowell: A Tale of the New Forest* | 23.48 |
+| how should a broken arm be splinted | *Backwoods Surgery & Medicine* (3rd) | 23.82 |
+
+A threshold anywhere between those keeps the novel and drops the surgery manual. The only
+judge of "does this library cover the question" is a model that has read the passages — and
+that judgement *is* the 25 seconds. **So relevance cannot sit on the critical path to the first
+word.** Everything below follows from that one sentence.
+
+### What the hub does instead
+
+1. Retrieval runs (46 ms) and the passages are kept.
+2. The model is asked the question **alone**, and that answer streams immediately under the
+   label *Answered from the model, not from a book on this hub.*
+3. The grounded pass runs behind it, with the passages in front of the model, and appends
+   underneath when it lands — *From the books on this hub*, with the citations.
+4. If the grounded pass reports the sources do not answer the question, the page says
+   **Nothing on this hub covers this closely enough to quote**, shows the closest passages
+   anyway, and leaves the model's answer standing and labelled.
+
+The two passes are serialised on purpose: `llama-server` on a hub is given one slot, so
+overlapping them would make neither finish sooner and would put a second reader behind both.
+
+Measured end to end over the public interface, on the archive, after the change:
+
+| | Before | After |
+| --- | --- | --- |
+| First word on screen | 25.5 s | **under 1 s** |
+| Answer finished | ~35 s | 13 s |
+| Citations on the page | ~35 s | 42 s |
+
+### What this costs, stated plainly
+
+An answer now appears that no book on this hub backs up. That is a real loss and the reason the
+old rule existed: a reader with no internet cannot check a claim that came from nowhere. Three
+things hold the line instead of a refusal — the label is on every unsourced answer, in the
+reading face and not tucked in a footer; the grounded answer still arrives and is still the one
+carrying citations; and when the library has nothing, the page says so rather than implying the
+passages beneath support the paragraph above.
+
+What would reverse this back: a library that actually covers what people ask. The archive is
+59,585 works of mostly pre-1929 literature, which is why a first-aid question retrieves a
+Victorian novel. An encyclopaedia on the hub changes that arithmetic, and this decision should
+be revisited when one exists.
+
+## Asking, when finding is instant and answering is not
+
+The two halves of a grounded answer are nothing like the same speed. Measured on the whole
+Project Gutenberg archive, on the build machine's four CPU cores: finding the passages takes
+**0.022 s**, and writing a paragraph about them takes **62.6 s** — nearly half of that spent
+reading the passages into the model before the first word comes back. The numbers are in
+[`measurements/wp5-ask-page/`](../measurements/wp5-ask-page/ask-page.md).
+
+Three and a half thousand times is not a ratio to design one page around, and
+[what the interface is made of](#what-the-interface-is-made-of) has already ruled out solving
+it with a script. So **asking does not wait for the answer**:
+
+1. `/ask?q=` returns in about 30 ms with the question and the passages it found, each linked
+   to the book it came from at the lines it came from.
+2. While the answer is being written the page carries `<meta http-equiv="refresh" content="4">`
+   and says so in words. The refresh names no address — it reloads this page on this hub —
+   and each reload costs 2 ms, because the hub answers from the record it already has rather
+   than searching again.
+3. When the answer lands, the refresh is gone and the paragraph appears above its sources.
+
+**The ordering is also the order of trust.** The passages are what the library holds; the
+paragraph is written from them. A reader who reads only the top of the page has read the
+sourced part, and the four states where no paragraph ever arrives — no model attached, nothing
+in the library to cite, the model failed, still working — all leave the passages standing.
+None of them is an error page, because in none of them has the reader lost anything the hub
+could actually give them.
+
+A hub with no model attached is the normal state of one whose accelerator has not arrived, and
+it says so plainly rather than hiding the box.
+
+### The answer is read from the model as it is written
+
+The model is asked for `stream: true` and the hub keeps what has arrived so far, so each of
+those four-second reloads carries **the answer as far as it has got** rather than another
+apology for not having one. It is server-sent events read with nothing but the standard
+library, because this package declares no runtime dependencies and the image keeps that
+promise.
+
+This changes what a dropped connection costs. Before, a phone that slept mid-answer came back
+to a page that had thrown the paragraph away and had to ask again. Now the words live in the
+hub's record and the reload collects them, which is what makes a partial answer worth having.
+The same fact covers the model dying halfway: what it wrote is kept and the page says the
+model stopped before finishing, because half an answer beside the passages it was drawn from
+is something a reader can judge, and passing it off as a whole one is not.
+
+**Streaming does not make the first word arrive sooner, and the page must not pretend it
+does.** Reading 707 tokens of passages into a 4B model on four CPU cores costs **28.3 s**
+before a single word exists. So the waiting state is two states, not one: *reading the
+passages below into the model*, and then the text itself, growing. A blank space for half a
+minute is indistinguishable from a hub that has broken, and the reader has no way to tell
+which one they have.
+
+Observed end to end on the whole archive over the public interface: the first words appeared
+between the second and third reload, and the finished answer was marked *written on this hub
+in 57 seconds*.
+
+### A citation is a link to the passage it claims
+
+`[C1]` in an answer is an anchor to that passage further down the page, and the passage
+highlights when a reader lands on it. The marker is the one place in an answer a reader
+doubts it, so it is the one place that should take them to the source rather than making them
+find C2 by eye past two other books on a phone.
+
+Only ids the hub actually retrieved become links. Models invent citation ids, and a link to
+an anchor that is not on the page takes a reader nowhere and reads as a broken hub; plain
+text at least reads as the model's mistake. The linking runs over already-escaped text and
+checks each id against the retrieved list, so nothing the model writes can put markup on the
+page.
+
+## Dark by default, light when the device asks
+
+The interface is dark unless a device explicitly asks for light, which is the opposite of the
+usual arrangement and is a decision about where these hubs go: a room lit by one bulb or
+none, a phone at night, a screen someone is reading beside a sleeping child. A device set to
+light gets the light palette from `prefers-color-scheme: light`; nothing here needs
+JavaScript, and there is no toggle, because a toggle without a script is a round trip and a
+stored preference this hub does not yet have anywhere to keep.
+
+**This costs the e-ink reader, and the cost is recorded rather than hidden.** Reflective
+screens want ink on paper, and an e-reader that reports no colour preference now lands on the
+dark palette. What would reverse this decision is a real e-ink device in front of a real hub
+saying so; that capture does not exist yet, and until it does this is a choice made for the
+larger half of the audience rather than a claim about the smaller half.
+
+Two things hold across both palettes:
+
+- **Nothing carries hierarchy by hue alone.** An e-ink reader renders the whole stylesheet in
+  grey, so what the hub said against what a book said, a finished answer against a
+  half-written one, and a citation against the prose around it are each carried by face,
+  weight, rule or indent as well. Remove the colour and the page still reads.
+- **The light palette is neutral, not cream.** Warm paper with a serif is the house style of
+  every generated page on the internet at the moment, and this is a library that should look
+  like somebody made it on purpose. Neutral also greys down more evenly, which is what the
+  reader on the reflective screen actually receives.
+
+## Serving over HTTPS
+
+**Decision: the hub serves HTTPS when a certificate is present and HTTP always. The
+certificate is a Let's Encrypt certificate obtained by DNS-01 somewhere with internet, and
+delivered to the hub like content. The hub never speaks ACME, and HTTP is never redirected.**
+
+A reader reaches this through a browser, and a browser has opinions about plain HTTP. But a
+hub cannot obtain a certificate the ordinary way, and the reasons are worth stating because
+they rule out most of what people reach for first:
+
+- **No public certificate authority will issue for `enable-ai-hub.local` or `192.168.4.1`.**
+  Reserved names and private addresses are prohibited to publicly-trusted CAs. This is policy,
+  not configuration, and no amount of trying will move it.
+- **HTTP-01 and TLS-ALPN-01 need Let's Encrypt to reach the hub.** It cannot: the hub is on a
+  Wi-Fi network with no route to the internet, which is the entire point of the hub.
+- **DNS-01 does not need the hub to be reachable at all.** It needs control of a domain's TXT
+  records, which is exercised by whoever runs the deployment, wherever they happen to be.
+
+So a hub that wants HTTPS needs **a real domain name**, and resolves that name locally to its
+own address. The hub already answers DNS for its own network, so `hub.example.org` pointing at
+`192.168.4.1` is a record it serves — a reader's browser gets a publicly-trusted certificate
+for a name that resolves to a machine in the room.
+
+### The hub consumes certificates; it never requests them
+
+Issuance happens on a machine with internet — an operator's laptop, a build machine — and the
+result is copied onto the hub:
+
+```sh
+certbot certonly --dns-<provider> -d hub.example.org      # wherever there is internet
+# then deliver /etc/letsencrypt/live/hub.example.org/ to the hub's /library/tls/
+```
+
+The file names the hub looks for are `fullchain.pem` and `privkey.pem`, which are certbot's
+own output names, so an operator copies the directory rather than renaming anything.
+`fullchain` rather than `cert` matters: Android builds its chain from what the server sends,
+and a leaf without its intermediates fails there while working fine on a laptop.
+
+This split is what keeps the promise in [`../pyproject.toml`](../pyproject.toml) that this
+package has no runtime dependencies. An ACME client on the hub would be a dependency tree on
+a machine that cannot reach a registry to install it, in service of a protocol it cannot
+speak. Hub-side, HTTPS is `ssl` from the standard library and about ninety lines.
+
+### The ninety-day problem, stated rather than solved
+
+A Let's Encrypt certificate lasts ninety days, and **a hub cannot renew its own**. A hub
+deployed for a year needs four certificates delivered to it, and an expired certificate
+produces the same full-page browser warning as no certificate — worse, because it reads as
+something having broken rather than never having been set up.
+
+The delivery channel already exists: [`UPDATE_BUNDLES.md`](UPDATE_BUNDLES.md) describes signed
+bundles arriving on a USB stick, which is how everything else reaches a hub with no network.
+A certificate is a small, signed, dated thing that has to reach an offline machine
+periodically, which is exactly what that mechanism is for.
+
+**This is a real operational cost and it is not hidden.** A deployment that cannot get a stick
+to a hub every ninety days should not choose HTTPS on the strength of this section; it should
+put WPA2/WPA3 on the access point, which encrypts the link for every device with nothing to
+renew and nothing to install.
+
+### What does not change
+
+**HTTP is never redirected to HTTPS, and every page is served over both.** This is not
+politeness:
+
+- The captive-portal probes in the table above are plain HTTP by design. A portal that
+  intercepts HTTPS is indistinguishable from an attacker, and the platform refuses it. Redirect
+  them and the library stops opening by itself.
+- A certificate that has expired, or was never delivered, must leave a working library rather
+  than an unreachable one.
+
+`tests/test_web_tls.py` asserts both: the probes still answer over HTTP with a certificate
+present, and no page advertises an upgrade.
+
+A hub with no certificate serves HTTP and is not broken. That is the normal state of one that
+has no domain, and it is not reported as an error.
+
+### What has been verified
+
+On the build machine, against the whole 59,585-title archive
+([`measurements/wp5-ask-page/`](../measurements/wp5-ask-page/ask-page.md) describes the same
+setup): both listeners up, TLS 1.3 negotiated, TLS 1.1 refused, the front page and a question
+answered over HTTPS in 0.056 s, and HTTP plus `/generate_204` still answering 200 and 204
+unredirected.
+
+That was done with a **self-signed certificate for a reserved name**, because it proves the
+serving path and nothing else was available. **No Let's Encrypt certificate has been issued or
+served yet** — that needs a domain, and until one has been through the flow above the DNS-01
+route is a design rather than a measurement.
+
+## Sections the hub has nothing for
+
+`Music` and `Film` are in the navigation and hold nothing. Leaving them out until something
+fills them was the alternative, and it is worse: a reader looking for music finds out in one
+tap that this hub has none, rather than hunting for a section that is not there and concluding
+they looked in the wrong place, or that the hub is broken. What the nav must never do is offer
+a shelf and then 404 it.
+
+The content model behind them does not exist yet — [`CONTENT_PACKS.md`](CONTENT_PACKS.md)
+describes text, with provenance and a licence per title, and neither audio nor video has an
+answer for either.
+
 ## What is not built yet
 
-- Asking a question. It needs the OpenAI-compatible API on the hub, which nothing installs
-  yet. The front page deliberately offers no ask box rather than a broken one.
 - Choosing Quick, Think or Deep Think, and reader-facing copy for the five admission outcomes
-  in [`REQUEST_MODES.md`](REQUEST_MODES.md).
+  in [`REQUEST_MODES.md`](REQUEST_MODES.md). Every question is asked in Quick.
 - Playing an answer aloud; there is no speech service on the hub.
-- Opening a citation from an answer. The reading view can already be opened at a line span;
-  nothing produces the link yet.
+- A second reader. `llama-server` was given one slot and one question was asked at a time;
+  what the second reader sees while the first is being answered is not designed or measured.
+- Anything on the hub that installs or supervises the model. The interface takes
+  `--model-endpoint` and an operator points it at something.
 - A unit and a health-check entry, so a slot whose web service does not start fails.
 
 ## What has not been proved

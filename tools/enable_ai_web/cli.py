@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from . import DEFAULT_HOSTNAME, DEFAULT_PORT
-from .server import HubInterface, hub_config, serve
+from .server import DEFAULT_MODEL, HubInterface, hub_config, serve
+from .tls import DEFAULT_HTTPS_PORT, TLS_DIRNAME, certificate_pair, start_https
 
 
 def _hub_arguments(parser):
@@ -26,6 +28,36 @@ def _hub_arguments(parser):
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="port to serve on")
     parser.add_argument("--network-name", help="the Wi-Fi network name a reader joined")
+    parser.add_argument(
+        "--model-endpoint",
+        help=(
+            "OpenAI-compatible base URL for the hub's model, such as http://127.0.0.1:8081. "
+            "Without one the interface still answers with passages and says no model is "
+            "attached, which is the normal state of a hub whose accelerator has not arrived."
+        ),
+    )
+    parser.add_argument(
+        "--model", default=DEFAULT_MODEL, help="model name sent with each request"
+    )
+    parser.add_argument(
+        "--domain",
+        help=(
+            "the public name a certificate was issued for, such as hub.example.org. The hub "
+            "has to recognise requests addressed to it or every HTTPS request is redirected "
+            "to the portal."
+        ),
+    )
+    parser.add_argument(
+        "--tls-dir",
+        help=(
+            "directory holding fullchain.pem and privkey.pem, as certbot writes them. "
+            "Defaults to <library-root>/{0}. Without a pair there, the hub serves HTTP only "
+            "and is not broken.".format(TLS_DIRNAME)
+        ),
+    )
+    parser.add_argument(
+        "--https-port", type=int, default=DEFAULT_HTTPS_PORT, help="port to serve TLS on"
+    )
 
 
 def main(argv=None):
@@ -52,10 +84,14 @@ def main(argv=None):
         address=args.address,
         port=args.port,
         network_name=args.network_name,
+        domain=args.domain,
     )
+    tls_dir = args.tls_dir or (Path(args.library_root) / TLS_DIRNAME)
 
     if args.command == "render":
-        interface = HubInterface(hub, args.library_root)
+        interface = HubInterface(
+            hub, args.library_root, endpoint=args.model_endpoint, model=args.model
+        )
         response = interface.respond(args.path, {})
         sys.stdout.write(
             response.body.decode("utf-8", "replace")
@@ -64,13 +100,43 @@ def main(argv=None):
         )
         return 0 if response.status == 200 else 1
 
-    httpd = serve(hub, args.library_root, bind=args.bind, port=args.port)
+    httpd = serve(
+        hub,
+        args.library_root,
+        bind=args.bind,
+        port=args.port,
+        endpoint=args.model_endpoint,
+        model=args.model,
+    )
     where = args.address if args.port == 80 else "{0}:{1}".format(args.address, args.port)
     sys.stderr.write(
         "Serving {0} on http://{1}/ (library: {2})\n".format(
             args.hub_name, where, args.library_root
         )
     )
+
+    # HTTP keeps the main thread, because it carries the captive-portal probes that decide
+    # whether joining the network opens the library at all. HTTPS is additional, never
+    # instead, and there is deliberately no redirect from one to the other.
+    https = start_https(
+        httpd.RequestHandlerClass.interface,
+        port=args.https_port,
+        bind=args.bind,
+        tls_dir=tls_dir,
+    )
+    if https is not None:
+        sys.stderr.write(
+            "Also serving https://{0}:{1}/ (certificate: {2})\n".format(
+                args.domain or args.hostname, args.https_port, tls_dir
+            )
+        )
+        if not args.domain:
+            sys.stderr.write(
+                "  no --domain given: a browser will warn unless the certificate matches "
+                "the name a reader types\n"
+            )
+    elif certificate_pair(tls_dir) is None and args.tls_dir:
+        sys.stderr.write("No fullchain.pem and privkey.pem in {0}; HTTP only\n".format(tls_dir))
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

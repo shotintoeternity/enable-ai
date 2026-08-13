@@ -8,13 +8,20 @@ page as everyone else.
 
 from __future__ import annotations
 
+import re
 from html import escape
 from urllib.parse import quote
+
+from enable_ai_content.answer import UNSOURCED_NOTICE
 
 from .library import language_names, readable_artifact
 
 STYLESHEET = "/style.css"
 ICON = "/icon.svg"
+
+#: The one script the hub serves. It replaces the answer region as the model writes, and the
+#: page works without it -- see `document`'s `refresh` and docs/WEB_INTERFACE.md.
+SCRIPT = "/ask.js"
 
 
 def _attr(value):
@@ -25,11 +32,58 @@ def _text(value):
     return escape(str(value or ""))
 
 
-def document(hub, title, body, description=None):
+#: A citation marker as the model is asked to write them: `[C1]`.
+CITATION_MARKER = re.compile(r"\[(C\d+)\]")
+
+
+def _cite_links(escaped, cited):
+    """Turn `[C1]` in an answer into a link to the passage it claims to come from.
+
+    The page already lists the passages underneath. Until now a reader had to find C2 in
+    that list by eye, which on a phone means scrolling past two other books. The marker is
+    the one place a reader doubts an answer, so it is the one place that should take them
+    to the source.
+
+    Only ids the hub actually retrieved are linked. A model that invents `[C9]` gets plain
+    text and no anchor, because a citation that goes nowhere is worse than one that is
+    obviously not a link.
+
+    This runs on already-escaped text and inserts markup after the fact, so `cited` is
+    checked against a known list rather than trusted from the model's output.
+    """
+
+    def link(match):
+        if match.group(1) not in cited:
+            return match.group(0)
+        return '<a class="cite" href="#{0}">[{0}]</a>'.format(match.group(1))
+
+    return CITATION_MARKER.sub(link, escaped)
+
+
+def _paragraphs(text, cited=()):
+    """Model output as paragraphs, escaped.
+
+    Half an answer goes through exactly the same escaping as a whole one. Partial text is
+    still text a model wrote, and the moment a page has two ways of putting model output on
+    it, one of them is the one that eventually forgets to escape.
+    """
+    cited = set(cited)
+    return "\n".join(
+        "        <p>{0}</p>".format(_cite_links(_text(paragraph.strip()), cited))
+        for paragraph in (text or "").split("\n\n")
+        if paragraph.strip()
+    )
+
+
+def document(hub, title, body, description=None, refresh=None):
     """Wrap page content in the document every hub page shares.
 
     Every reference in this head points at this hub. That is the promise
     `scripts/validate_no_external_origins.py` enforces.
+
+    `refresh` is how a page waits without JavaScript. It is only ever set on a page that is
+    genuinely waiting for something the hub is doing -- an answer being written -- and the
+    page it reloads is itself, on this hub, so it costs the reader nothing and reaches nowhere.
     """
     head_title = title if title == hub["name"] else "{0} - {1}".format(title, hub["name"])
     described = (
@@ -37,12 +91,15 @@ def document(hub, title, body, description=None):
         if description
         else ""
     )
+    refreshed = (
+        '\n  <meta http-equiv="refresh" content="{0}">'.format(int(refresh)) if refresh else ""
+    )
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{title}</title>{described}
+  <title>{title}</title>{described}{refreshed}
   <link rel="stylesheet" href="{stylesheet}">
   <link rel="icon" href="{icon}" type="image/svg+xml">
 </head>
@@ -60,6 +117,7 @@ def document(hub, title, body, description=None):
 """.format(
         title=_text(head_title),
         described=described,
+        refreshed=refreshed,
         stylesheet=STYLESHEET,
         icon=ICON,
         body=body,
@@ -68,12 +126,82 @@ def document(hub, title, body, description=None):
     )
 
 
-def _sitehead(hub):
+#: The shelves, in the order a reader meets them. `held` says whether this hub can actually
+#: serve the thing: a nav that offers music the hub does not have is a nav that lies, and the
+#: honest alternative to hiding the row is a page that says so plainly. See
+#: docs/WEB_INTERFACE.md.
+SHELVES = (
+    {"path": "/", "label": "Ask", "kind": None},
+    {"path": "/library", "label": "Books", "kind": "books"},
+    {"path": "/catalogue", "label": "Catalogue", "kind": "catalogue"},
+    {"path": "/music", "label": "Music", "kind": "music"},
+    {"path": "/film", "label": "Film", "kind": "film"},
+)
+
+EMPTY_SHELVES = {
+    "music": {
+        "title": "Music",
+        "what": "recordings",
+        "note": (
+            "Nothing on this hub is music yet. The library is text: books from Project "
+            "Gutenberg, and the catalogue of everything Gutenberg has."
+        ),
+    },
+    "film": {
+        "title": "Film",
+        "what": "films",
+        "note": (
+            "Nothing on this hub is film yet. The library is text: books from Project "
+            "Gutenberg, and the catalogue of everything Gutenberg has."
+        ),
+    },
+}
+
+
+def _nav(hub, current):
+    links = []
+    for shelf in SHELVES:
+        here = ' aria-current="page"' if shelf["path"] == current else ""
+        links.append(
+            '<a href="{path}"{here}>{label}</a>'.format(
+                path=shelf["path"], here=here, label=_text(shelf["label"])
+            )
+        )
+    return """    <nav class="shelves" aria-label="Sections">
+      {links}
+    </nav>
+""".format(
+        links="\n      ".join(links)
+    )
+
+
+def _sitehead(hub, current=None):
     return """  <div class="sitehead">
-    <div class="wrap"><a href="/">{name}</a></div>
+    <div class="wrap">
+      <a class="site" href="/">{name}</a>
+{nav}    </div>
   </div>
 """.format(
-        name=_text(hub["name"])
+        name=_text(hub["name"]), nav=_nav(hub, current)
+    )
+
+
+def ask_form(question="", autofocus=False):
+    """The box the whole interface is built around.
+
+    A plain GET form. `docs/WEB_INTERFACE.md` rules out anything a reader needs JavaScript
+    for, and a question in the query string is also a question they can bookmark, re-send by
+    reloading, and read back off the address bar to somebody else.
+    """
+    return """      <form class="ask" method="get" action="/ask">
+        <label for="q">Ask the library a question</label>
+        <input id="q" type="search" name="q" value="{question}" autocomplete="off"
+               placeholder="how is soap made from ash and fat"{autofocus}>
+        <button type="submit">Ask</button>
+      </form>
+""".format(
+        question=_attr(question or ""),
+        autofocus=" autofocus" if autofocus else "",
     )
 
 
@@ -147,11 +275,15 @@ def welcome_page(hub, summary, from_portal=False):
       {network}
     </div>
   </header>
+  <div class="sitehead">
+    <div class="wrap">
+{nav}    </div>
+  </div>
   <main id="main">
     <div class="wrap">
       <p class="lede">A library that keeps working when the connection outside does not.
       Nothing to install, no account, no signal required.</p>
-{portal_note}{action}
+{ask}{portal_note}{action}
       <h2>Coming back</h2>
       <p>While you are connected to this network, type
       <span class="hostname">{hostname}</span> into any browser. If that does not work, use
@@ -161,6 +293,8 @@ def welcome_page(hub, summary, from_portal=False):
 """.format(
         name=_text(hub["name"]),
         network=network,
+        nav=_nav(hub, "/"),
+        ask=ask_form(),
         portal_note=portal_note,
         action=action,
         hostname=_text(hub["hostname"]),
@@ -171,6 +305,280 @@ def welcome_page(hub, summary, from_portal=False):
         hub["name"],
         body,
         description="An offline library served by this hub. No internet required.",
+    )
+
+
+#: A Markdown heading at the start of a line, as it sits in a normalised pack file.
+PASSAGE_HEADING = re.compile(r"^#{1,6}\s+", re.MULTILINE)
+
+
+def passage_text(text):
+    """A retrieved passage as a reader should see it.
+
+    A passage is read back from the line span its citation names, which is what makes the
+    citation and the text one fact rather than two that can disagree. The cost is that it
+    arrives exactly as the file holds it: hard-wrapped at the source's own column width, and
+    with the Markdown heading syntax still on the front of a section title. Quoted verbatim
+    into a page, that reads as broken text -- `## 8. (a) CHOKING` above a paragraph whose every
+    line ends early.
+
+    So the syntax comes off and the lines are rejoined. The words, and the span they came from,
+    are untouched: nothing here removes or reorders text, and a reader who follows the citation
+    lands on the same lines.
+    """
+    without_syntax = PASSAGE_HEADING.sub("", text or "")
+    # Blank lines separate paragraphs; single newlines are the source file's wrapping and are
+    # not the author's. Collapsing them is what lets the quote wrap to the reader's screen.
+    paragraphs = re.split(r"\n\s*\n", without_syntax)
+    return "\n\n".join(" ".join(part.split()) for part in paragraphs if part.strip())
+
+
+def _citation_list(hits):
+    entries = []
+    for hit in hits:
+        citation = hit["citation"]
+        # The line span is the whole point: a citation opens the book at the passage it was
+        # taken from, not at the front cover. `?lines=` is what the reading view already reads.
+        href = "/library/{pack}/{title}?lines=L{start}-L{end}#L{start}".format(
+            pack=quote(str(hit["pack"]["id"]), safe=""),
+            title=quote(str(citation["content_id"]), safe=""),
+            start=citation["line_start"],
+            end=citation["line_end"],
+        )
+        author = (
+            '<span class="by">{0}</span>'.format(_text(citation["author"]))
+            if citation.get("author")
+            else ""
+        )
+        entries.append(
+            """        <li id="{anchor}">
+          <a class="source" href="{href}">
+            <span class="mark">{id}</span>
+            <span class="title">{title}</span>
+            {author}
+            <span class="where">{section} &middot; lines {start}&ndash;{end}</span>
+          </a>
+          <blockquote>{text}</blockquote>
+        </li>""".format(
+                href=href,
+                anchor=_text(citation["id"]),
+                id=_text(citation["id"]),
+                title=_text(citation["title"]),
+                author=author,
+                section=_text(citation["section"]),
+                start=citation["line_start"],
+                end=citation["line_end"],
+                text=_text(passage_text(hit["text"])),
+            )
+        )
+    return """      <ol class="sources">
+{entries}
+      </ol>
+""".format(
+        entries="\n".join(entries)
+    )
+
+
+def ask_page(hub, record, question="", searchable=True):
+    """A question, its sources, and the answer if it has arrived.
+
+    The order on the page is the order the hub can actually produce them, and it is also the
+    order of trust: the passages are what the library holds, and the paragraph is written from
+    them. A reader who reads only the top of this page has read the sourced part.
+    """
+    if not searchable:
+        body = _sitehead(hub, "/") + """  <main id="main">
+    <div class="wrap">
+      <h1>Ask</h1>
+      <p class="lede">Nothing on this hub is searchable yet. A collection has to be indexed
+      before it can be asked about; the library itself is still readable.</p>
+      <a class="action" href="/library">
+        <span class="label">Browse the library</span>
+      </a>
+    </div>
+  </main>
+"""
+        return document(hub, "Ask", body)
+
+    if record is None:
+        body = _sitehead(hub, "/") + """  <main id="main">
+    <div class="wrap">
+      <h1>Ask</h1>
+{form}      <p class="lede">Questions are answered from the books on this hub, and every
+      answer shows the passages it came from so you can read them yourself.</p>
+    </div>
+  </main>
+""".format(form=ask_form(question, autofocus=True))
+        return document(hub, "Ask", body)
+
+    body = _sitehead(hub, "/") + """  <main id="main">
+    <div class="wrap">
+      <h1 class="question">{question}</h1>
+{form}      <div id="answer">
+{region}      </div>
+    </div>
+  </main>
+  <script src="{script}" defer></script>
+""".format(
+        question=_text(record["question"]),
+        form=ask_form(record["question"]),
+        region=answer_region(record),
+        script=SCRIPT,
+    )
+
+    # Without JavaScript the page asks for itself again; with it, `ask.js` replaces the region
+    # above and removes this tag before it ever fires. Both paths end at the same page.
+    refresh = 4 if unfinished(record) else None
+    return document(hub, record["question"][:60] or "Ask", body, refresh=refresh)
+
+
+def unfinished(record):
+    """Whether anything on this page is still being written."""
+    return record["status"] == "working" or record.get("library_status") == "working"
+
+
+def answer_region(record):
+    """Everything below the question box: the answer, the library's answer, the passages.
+
+    Rendered as one fragment because it is also what `/ask.json` hands to `ask.js`. Two ways of
+    building the same block is how they end up disagreeing.
+    """
+    status = record["status"]
+    sources = _citation_list(record["hits"]) if record["hits"] else ""
+    # The ids this page can actually take a reader to. Anything else the model writes in
+    # square brackets stays plain text.
+    cited = {hit["citation"]["id"] for hit in record["hits"]}
+
+    if status == "no_source":
+        answer = """      <div class="answer refusal">
+        <p>{message}</p>
+        <p class="why">No model is attached to this hub, and nothing in the books it holds
+        covers that closely enough to quote.</p>
+      </div>
+""".format(message=_text(record["answer"]))
+    elif status == "no_model":
+        answer = """      <div class="answer nomodel">
+        <p><strong>No model is attached to this hub, so there is no written answer.</strong>
+        These are the passages your question found, which is the part the library is
+        certain of.</p>
+      </div>
+"""
+    elif status == "failed":
+        answer = """      <div class="answer failed">
+        <p><strong>The answer could not be written.</strong> Anything the library found is
+        below and is unaffected. Asking again will try the model again.</p>
+      </div>
+"""
+    elif status == "working" and not record.get("partial"):
+        # About a second, now that the passages are not read in first. The page still says
+        # something rather than nothing, because a blank panel is indistinguishable from a
+        # hub that has broken.
+        answer = """      <div class="answer working">
+        <p>Writing&hellip;</p>
+      </div>
+"""
+    else:
+        text = record["partial"] if status == "working" else record["answer"]
+        if status == "working":
+            tail = '<p class="took">Still writing&hellip;</p>'
+        elif status == "interrupted":
+            # Half an answer beside the note that it is half an answer is something a reader
+            # can judge. Silently keeping it as if whole is not.
+            tail = (
+                '<p class="took">The model stopped before finishing this. Asking again will'
+                " try once more.</p>"
+            )
+        elif record.get("wall_seconds"):
+            tail = '<p class="took">Written on this hub in {0:.0f} seconds.</p>'.format(
+                record["wall_seconds"]
+            )
+        else:
+            tail = ""
+        answer = """      <div class="answer {kind}">
+        <p class="from">{notice}</p>
+{paragraphs}
+        {tail}
+      </div>
+""".format(
+            notice=_text(UNSOURCED_NOTICE),
+            kind=("working" if status == "working" else
+                  "interrupted" if status == "interrupted" else "direct"),
+            paragraphs=_paragraphs(text, cited),
+            tail=tail,
+        )
+
+    return answer + _library_block(record, cited, sources)
+
+
+def _library_block(record, cited, sources):
+    """The second answer: the one written from books, when there is one.
+
+    This is appended under the model's answer rather than replacing it. A reader part-way
+    through reading a paragraph should not have it swapped out from under them, and the two
+    answers are different kinds of thing -- one is what the model knows, one is what this hub
+    can show you in a book.
+    """
+    state = record.get("library_status")
+
+    if state == "working":
+        return """      <div class="library waiting">
+        <p>Checking this against the books on this hub&hellip;</p>
+      </div>
+"""
+
+    if state == "uncovered":
+        return """      <div class="library uncovered">
+        <p><strong>Nothing on this hub covers this closely enough to quote.</strong> The
+        answer above is the model's own, and no book here backs it up.</p>
+      </div>
+{closest_heading}{sources}""".format(
+            closest_heading=(
+                '      <h2>Closest passages in the library</h2>\n' if sources else ""
+            ),
+            sources=sources,
+        )
+
+    if state == "ready":
+        return """      <div class="library">
+        <p class="from">From the books on this hub</p>
+{paragraphs}
+      </div>
+      <h2>Where this came from</h2>
+{sources}""".format(
+            paragraphs=_paragraphs(record.get("library_answer"), cited),
+            sources=sources,
+        )
+
+    # "failed" or "skipped": say nothing about a second answer, but never hide the passages.
+    if sources:
+        return '      <h2>Passages your question found</h2>\n{0}'.format(sources)
+    return ""
+
+
+def empty_shelf_page(hub, kind):
+    """A section the hub has nothing for, saying so.
+
+    The alternative was to leave these out of the navigation until something fills them. They
+    are in it because a reader looking for music should find out in one tap that this hub has
+    none, rather than concluding the hub is broken or that they looked in the wrong place.
+    """
+    shelf = EMPTY_SHELVES[kind]
+    body = _sitehead(hub, "/{0}".format(kind)) + """  <main id="main">
+    <div class="wrap">
+      <h1>{title}</h1>
+      <p class="lede">{note}</p>
+      <a class="action" href="/library">
+        <span class="label">Browse what is here</span>
+        <span class="detail">Books, and the passages an answer can cite</span>
+      </a>
+    </div>
+  </main>
+""".format(title=_text(shelf["title"]), note=_text(shelf["note"]))
+    return document(
+        hub,
+        shelf["title"],
+        body,
+        description="This hub holds no {0}.".format(shelf["what"]),
     )
 
 
@@ -245,7 +653,7 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
             pager=" &middot; ".join(pager),
         )
 
-    body = _sitehead(hub) + """  <main id="main">
+    body = _sitehead(hub, "/catalogue") + """  <main id="main">
     <div class="wrap">
       <h1>Every book Gutenberg has</h1>
 {form}
@@ -322,7 +730,7 @@ def library_page(hub, packs):
       rather than a fault.</p>"""
         ]
 
-    body = _sitehead(hub) + """  <main id="main">
+    body = _sitehead(hub, "/library") + """  <main id="main">
     <div class="wrap">
       <h1>Library</h1>
 {sections}
@@ -489,7 +897,7 @@ def title_page(hub, pack, title, blocks, cited=None):
         else ""
     )
 
-    body = _sitehead(hub) + """  <main id="main">
+    body = _sitehead(hub, "/library") + """  <main id="main">
     <div class="wrap">
       <h1>{label}</h1>
       {byline}

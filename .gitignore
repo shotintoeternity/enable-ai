@@ -38,3 +38,15 @@ index.sqlite3
 .DS_Store
 measurements/wp1-os-image-candidate-boot-test/work/
 .build/
+
+# Terraform working files. The provider lock file is committed on purpose: it pins what the
+# recorded plan was checked against.
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+
+# Locally installed agent/skill tooling. Not part of this project and not its dependency.
+.agents/
+.claude/
+skills-lock.json

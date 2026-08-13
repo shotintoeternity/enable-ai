@@ -27,7 +27,7 @@ def _context_block(retrieval):
     return "\n\n".join(lines)
 
 
-def request_body(query, retrieval, model, mode="quick", max_tokens=None):
+def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=False):
     if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")
 
@@ -54,11 +54,70 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None):
         ],
         "max_tokens": max_tokens or settings["max_tokens"],
         "temperature": 0.2,
-        "stream": False,
+        "stream": bool(stream),
     }
     if "chat_template_kwargs" in settings:
         body["chat_template_kwargs"] = settings["chat_template_kwargs"]
     return body
+
+
+#: What the hub says above an answer it wrote without a book behind it.
+UNSOURCED_NOTICE = "Answered from the model, not from a book on this hub."
+
+#: How a grounded pass reports that the library does not cover the question. The system prompt
+#: above asks for this wording, so this is the phrase to look for rather than a guess.
+INSUFFICIENT_PHRASE = "does not contain enough information"
+
+
+def direct_request_body(query, model, mode="quick", max_tokens=None, stream=False):
+    """A question asked of the model alone, with no passages in front of it.
+
+    This exists because of a measurement rather than a preference. Putting three retrieved
+    passages in the prompt costs ~690 tokens of prompt processing, which on the build machine's
+    four CPU cores is **25.5 seconds before the first word appears** -- 72% of the whole wait.
+    The same model asked the same question with no passages starts writing in about a second.
+
+    So the hub answers twice: once from the model straight away, so a reader is not looking at
+    a blank page for half a minute, and once from the library behind it, which is the answer
+    that can be cited. `docs/WEB_INTERFACE.md` records why that order and not the other one.
+    """
+    if mode not in MODE_PROFILES:
+        raise ValueError(f"unknown mode: {mode}")
+
+    settings = request_settings_for_mode(mode)
+    body = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are the assistant on an offline hub. Answer the question clearly and "
+                    "practically, in a few short paragraphs. You have no sources in front of "
+                    "you, so do not invent citations or quote books. If the question needs "
+                    "professional help, say so."
+                ),
+            },
+            {"role": "user", "content": query},
+        ],
+        "max_tokens": max_tokens or settings["max_tokens"],
+        "temperature": 0.3,
+        "stream": bool(stream),
+    }
+    if "chat_template_kwargs" in settings:
+        body["chat_template_kwargs"] = settings["chat_template_kwargs"]
+    return body
+
+
+def says_insufficient(text):
+    """Whether a grounded answer is the model reporting that the library does not cover this.
+
+    The judgement is the model's, made while reading the passages, because nothing cheaper
+    works: measured over the whole archive, a good match and a bad one score the same. A
+    snake-bite question pulls a Victorian novel at 23.48 and a splinting question pulls
+    `Backwoods Surgery & Medicine` at 23.82, so a threshold on the retrieval score would keep
+    the wrong one of that pair. See docs/RETRIEVAL.md.
+    """
+    return INSUFFICIENT_PHRASE in (text or "").lower()
 
 
 def call_endpoint(base_url, body, timeout=600):
@@ -71,6 +130,44 @@ def call_endpoint(base_url, body, timeout=600):
     with urllib.request.urlopen(req, timeout=timeout) as response:
         payload = json.load(response)
     return payload, time.monotonic() - start
+
+
+def stream_endpoint(base_url, body, timeout=600):
+    """Yield the answer a piece at a time, as the model writes it.
+
+    An OpenAI-compatible endpoint asked for `stream: true` replies in server-sent events: one
+    `data: {json}` line per delta, and a final `data: [DONE]`. Reading them needs nothing but
+    the standard library, which is the constraint that matters here -- the package this lives
+    in declares no runtime dependencies and the hub image keeps that promise.
+
+    `timeout` is charged per read rather than to the whole answer. A model that has gone quiet
+    mid-sentence is the same failure as one that never started, and a reader waiting on a
+    wedged endpoint should not wait longer just because it managed a few words first.
+    """
+    request = urllib.request.Request(
+        f"{base_url.rstrip('/')}/v1/chat/completions",
+        data=json.dumps(dict(body, stream=True)).encode(),
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        for raw in response:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                # Comments, keep-alives and the blank line between events. Nothing to do.
+                continue
+            data = line[len("data:") :].strip()
+            if data == "[DONE]":
+                return
+            try:
+                event = json.loads(data)
+            except ValueError:
+                # A half-written event is not worth failing an answer over; the next one will
+                # either arrive or the read will time out.
+                continue
+            choice = (event.get("choices") or [{}])[0]
+            piece = (choice.get("delta") or {}).get("content")
+            if piece:
+                yield piece
 
 
 def response_text(response):

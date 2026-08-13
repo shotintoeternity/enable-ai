@@ -90,7 +90,14 @@ def load_packs(library_root):
     packs = []
     for child in sorted(root.iterdir()):
         manifest_path = child / "manifest.json"
-        if not manifest_path.is_file():
+        try:
+            if not manifest_path.is_file():
+                continue
+        except OSError:
+            # A directory this process may not look inside is not a pack. `/library` is a
+            # mounted filesystem on a hub, so it always has a root-owned `lost+found` in it,
+            # and stat-ing through that raises rather than returning False. Skipping is the
+            # same answer as for a directory with no manifest.
             continue
         manifest = _read_manifest(manifest_path)
         pack = dict(manifest.get("pack") or {})

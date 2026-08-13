@@ -135,9 +135,23 @@ def references_in_html(text):
     return collector.references
 
 
+#: An address written into a script: "https://…", "//host/…". A script is the one thing the
+#: hub serves that can fetch on its own, without a tag in the markup for the HTML parser above
+#: to find, so it is read for addresses rather than trusted.
+JS_ABSOLUTE_URL = re.compile(
+    r"""["'`](\s*(?:[a-z][a-z0-9+.-]*:)?//[^"'`\s]+)["'`]""", re.IGNORECASE
+)
+
+
+def references_in_javascript(text):
+    return [("script", value) for value in JS_ABSOLUTE_URL.findall(text)]
+
+
 def check_document(name, text, media_type):
     if "css" in media_type:
         references = references_in_css(text)
+    elif "javascript" in media_type or "ecmascript" in media_type:
+        references = references_in_javascript(text)
     elif "html" in media_type or "svg" in media_type:
         references = references_in_html(text)
         if "svg" in media_type:
@@ -184,9 +198,12 @@ def check_interface(library_root, assets=None):
             continue
         name = "assets/" + relative
         suffix = asset.suffix.lower()
-        media_type = {".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml"}.get(
-            suffix
-        )
+        media_type = {
+            ".css": "text/css",
+            ".html": "text/html",
+            ".svg": "image/svg+xml",
+            ".js": "text/javascript",
+        }.get(suffix)
         if media_type is None:
             continue
         checked.append(name)

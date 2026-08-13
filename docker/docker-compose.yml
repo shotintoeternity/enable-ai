@@ -1,0 +1,88 @@
+# Bring the whole thing up in front of an existing library.
+#
+#   LIBRARY=/library docker compose -f docker/docker-compose.yml up
+#
+# Two services from one image, because they fail differently: the interface serves the library
+# whether or not the model is running, and says so on the page. Stopping `model` is a supported
+# state, not an outage.
+#
+# LIBRARY must point at a directory that already holds the packs and, if you want answers, a
+# GGUF under models/. Nothing here downloads a corpus or weights -- on the build machine that
+# is the 200 GB volume from docs/BUILD_MACHINE.md, which is exactly the thing that survives the
+# instance being terminated.
+
+name: enable-ai
+
+services:
+  model:
+    image: enable-ai:local
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: ["model"]
+    volumes:
+      - ${LIBRARY:-/library}:/library
+    environment:
+      MODEL_FILE: /library/models/Qwen3-4B-Q4_K_M.gguf
+    # Loopback only. The model API is for the interface, not for the network the hub is on;
+    # anything a reader touches goes through the interface, which is where the citation
+    # grounding and the refusal live.
+    ports:
+      - "127.0.0.1:8081:8081"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/health"]
+      # A 4B model takes seconds to load from a warm page cache and considerably longer from
+      # cold storage. start_period is what stops that being reported as a crash loop.
+      start_period: 300s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    image: enable-ai:local
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: ["web"]
+    volumes:
+      # Read-only: nothing a reader does may write to the library. The interface opens its
+      # indexes read-only already; this is the same promise one layer down.
+      - ${LIBRARY:-/library}:/library:ro
+    environment:
+      MODEL_ENDPOINT: http://model:8081
+      # The name a certificate was issued for, when there is one. Empty means HTTP only, which
+      # is a supported state rather than a misconfiguration.
+      HUB_DOMAIN: ${HUB_DOMAIN:-}
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:8080:8080"
+      # HTTPS is published whether or not a certificate is mounted. With none, nothing listens
+      # here and the port is simply closed.
+      - "${WEB_BIND:-0.0.0.0}:8443:8443"
+    # Not depends_on: service_healthy. The interface is meant to come up without a model and
+    # tell the reader so, and waiting for the model would turn a designed state into a delay.
+    depends_on:
+      - model
+    restart: unless-stopped
+
+  # Reaching the development box from a browser, over a name and a real certificate.
+  #
+  # THIS IS NOT PART OF A HUB, and must never become one. A hub has no internet: the interface
+  # promises that nothing it serves is fetched from anywhere else, and
+  # scripts/validate_no_external_origins.py enforces it. Putting a hub behind Cloudflare would
+  # mean a library that stops working when the connection outside does, which is the one thing
+  # this project exists to avoid.
+  #
+  # What this is for: an AWS box, so the pages can be read in a real browser at a real name
+  # while they are being built. It dials out, so no inbound port is opened and the security
+  # group stays ssh-only, and it survives the box getting a new address on every relaunch.
+  #
+  # Off by default. Bring it up deliberately:
+  #   TUNNEL_TOKEN=... docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${TUNNEL_TOKEN:?set TUNNEL_TOKEN}"]
+    depends_on:
+      - web
+    restart: unless-stopped

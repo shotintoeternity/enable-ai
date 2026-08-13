@@ -56,6 +56,7 @@ def test_grounded_answer_dry_run_returns_request_and_citations(index):
     assert answer["citations"] == [
         {
             "id": "C1",
+            "content_id": "example-public-domain-reader",
             "title": "Example Public Domain Reader",
             "section": "Fever Checklist",
             "path": "content/example-public-domain-reader.md",

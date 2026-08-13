@@ -364,3 +364,19 @@ def test_languages_are_named_and_ordered_by_the_name_a_reader_sees():
     assert language_names(["de", "en", "es"]) == ["German", "English", "Spanish"]
     # An unknown code is still more useful than dropping the language entirely.
     assert language_names(["qqq"]) == ["qqq"]
+
+
+def test_a_directory_the_hub_cannot_read_is_skipped_rather_than_fatal(tmp_path):
+    """`/library` is a mounted filesystem on a hub, so it always has a root-owned lost+found.
+
+    Stat-ing through a directory with no execute permission raises rather than returning
+    False, which took down every page on the first real library this was pointed at.
+    """
+    library = tmp_path / "library"
+    library.mkdir()
+    unreadable = library / "lost+found"
+    unreadable.mkdir(mode=0o000)
+    try:
+        assert load_packs(library) == []
+    finally:
+        unreadable.chmod(0o755)
