@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from enable_ai_web.library import document_blocks, load_packs, pack_summary, parse_line_span
+from enable_ai_web.pages import EXAMPLE_QUESTIONS
 from enable_ai_web.server import PROBE_RESPONSES, HubInterface, hub_config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,11 +41,41 @@ def test_welcome_page_names_the_hub_and_the_network(interface):
     assert "enable-ai-hub.local" in body
 
 
-def test_welcome_page_needs_no_javascript(interface):
+def test_the_front_page_opens_with_the_question_box(interface):
+    # The page is for asking. Anything that arrives above the box is something a reader has to
+    # get past before they can do the thing the hub is for, so the box comes before the
+    # library, the catalogue and every other word of the page's own prose.
     body = _body(interface.respond("/", {}, client="10.0.0.2"))
 
-    assert "<script" not in body.lower()
-    assert "onclick" not in body.lower()
+    assert "Ask anything!" in body
+    # The nav sits above everything and is meant to; it is the page's own content that must
+    # not get in front of the box.
+    box = body.index('<form class="ask hero"')
+    assert box < body.index('<a class="action secondary" href="/library">')
+    assert box < body.index("Coming back")
+
+
+def test_the_front_page_offers_questions_a_reader_can_tap(interface):
+    # A blank box tells a reader who has used a search engine what to do and tells one who has
+    # not nothing at all. Each of these is a link that fills the box in and asks.
+    body = _body(interface.respond("/", {}, client="10.0.0.2"))
+
+    for question in EXAMPLE_QUESTIONS:
+        assert question in body
+
+    for question in EXAMPLE_QUESTIONS:
+        asked = interface.respond("/ask", {"q": [question]}, client="10.0.0.2")
+        assert asked.status == 200
+        assert question in _body(asked)
+
+
+def test_the_front_page_does_not_open_the_keyboard_over_those_questions(interface):
+    # Autofocus would raise the phone's keyboard across the bottom of the screen, which is
+    # where the tappable questions are. The reader who most needs them is the one who would
+    # lose them.
+    body = _body(interface.respond("/", {}, client="10.0.0.2"))
+
+    assert "autofocus" not in body
 
 
 def test_pages_carry_a_policy_that_forbids_other_origins(interface):
@@ -339,13 +370,14 @@ def test_the_catalogue_marks_what_can_be_read_now(tmp_path):
     assert "/library/demo/anne" in body
 
 
-def test_the_catalogue_search_needs_no_javascript(tmp_path):
+def test_the_catalogue_search_is_a_plain_get_form(tmp_path):
+    # Script is allowed on these pages now, but searching 79,134 works is still a form the
+    # hub answers itself, so the results are bookmarkable and arrive complete.
     interface = HubInterface(hub_config(), _catalogue_library(tmp_path))
 
     body = _body(interface.respond("/catalogue", {}, client="10.0.1.3"))
 
     assert '<form class="find" method="get" action="/catalogue">' in body
-    assert "<script" not in body.lower()
 
 
 def test_a_hub_with_no_catalogue_does_not_offer_one(tmp_path):
@@ -380,3 +412,19 @@ def test_a_directory_the_hub_cannot_read_is_skipped_rather_than_fatal(tmp_path):
         assert load_packs(library) == []
     finally:
         unreadable.chmod(0o755)
+
+
+def test_large_counts_on_the_front_page_are_grouped():
+    # A real hub holds 59,585 titles, not 59585. The catalogue line beside it has always
+    # grouped its own number, so an ungrouped one next to it read as a different kind of thing.
+    from enable_ai_web.pages import _summary_sentence, welcome_page
+
+    assert "59,585 titles" in _summary_sentence(
+        {"titles": 59585, "packs": 1, "languages": ["English"]}
+    )
+
+    body = welcome_page(
+        hub_config(),
+        {"titles": 59585, "packs": 1, "languages": ["English"], "catalogue_works": 79134},
+    )
+    assert "79,134 works listed &middot; 59,585 of them here to read" in body

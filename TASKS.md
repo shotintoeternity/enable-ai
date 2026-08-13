@@ -12,8 +12,11 @@ does not already have.
 The thing a reader touches, and what all the rest of it is for. There is now a first one:
 [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) records what it is made of and what the hub
 answers when a phone asks whether it can reach the internet, and `tools/enable_ai_web` serves
-a front page, a library and a reading view. It has been read in a desktop browser and never
-on a phone. `enable-ai-client` remains a terminal shell rather than something to hand a
+a front page, a library and a reading view. **The front page now opens with the question box**,
+a line telling a reader what to put in it, and four questions they can tap instead of typing —
+the library and the catalogue moved underneath, because a hub whose main capability is that it
+will answer you should not open by suggesting a browse. It has been read in a desktop browser
+and never on a phone. `enable-ai-client` remains a terminal shell rather than something to hand a
 reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
@@ -57,9 +60,11 @@ workstation; the first row below waits on nothing and constrains all of them.
       page built the chosen way is served from a workstation on the local network and read on a
       phone browser with the phone's mobile data off. **The decision is recorded** in
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) — whole pages rendered on the hub, no
-      framework, no build step, nothing a reader can do that needs JavaScript — and
-      `make web-ui-serve` serves those pages on the local network. What is left is the last
-      clause and only that clause: nobody has read one on a phone.
+      framework and no build step — and `make web-ui-serve` serves those pages on the local
+      network. The clause about JavaScript being unavailable was **reversed on 13 August
+      2026**: script and images are allowed, the hub still serves every byte of both, and no
+      page has been given a scripted-only path yet. What is left is the last clause and only
+      that clause: nobody has read one on a phone.
 - [ ] WP5: Serve the interface from the image, as a service the health check can see. The
       [Service Set](docs/OS_IMAGE.md#service-set) names an OpenAI-compatible API and a retrieval
       service; a hub also has to serve the pages themselves, and nothing in the build installs a
@@ -139,6 +144,36 @@ workstation; the first row below waits on nothing and constrains all of them.
       ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
       [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)).
       What is left is the phone: nothing has been read on one.
+- [ ] WP5: Let a reader ask a follow-up, and have the hub remember what they were talking
+      about. Every question today is asked from nothing: `Desk.ask` keys its record on
+      `question_key(question)`, a SHA-256 of the normalised question text
+      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py)), so two readers asking the
+      same words share one record and there is nowhere for "what about for a child?" to mean
+      anything. A reader who wants to narrow an answer has to retype the whole question, which
+      is the thing least likely to happen on a phone keyboard in a room with one bulb.
+      Four things make this harder than it looks on this hardware, and a design that ignores
+      any of them will produce a feature that works on the development Mac and not on a hub:
+      **the prompt is the cost.** [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#two-answers-and-why-the-models-comes-first)
+      measured 690 tokens of passages at 26.7 tok/s — 25.5 s before a first word — and a
+      thread resends its history every turn, so turn five pays for turns one to four again
+      unless `llama-server`'s KV cache still holds the prefix. It has one slot and the
+      two-pass design alternates two different prompts through it, so the cache is the first
+      thing to check and quite possibly the thing that decides whether this is buildable at
+      all. **Retrieval has nothing to search for**: "what about for a child?" retrieves
+      nothing on its own, and rewriting it against the thread is another model call on the
+      critical path the two-answer design exists to keep clear. **There are two answers to
+      follow up on**, the model's and the library's, and they can disagree — a follow-up to
+      one is not a follow-up to the other, and the page has to say which the reader is
+      continuing. **And a thread is a URL**: `/ask?q=` is a GET a reader can bookmark and the
+      scriptless fallback reloads every four seconds, so a thread needs an identifier that
+      survives a reload without asking anything again, and `MAX_REMEMBERED = 64` evicts
+      oldest-first and would currently drop a conversation's own earlier turns out from under
+      it. Done when a reader can ask a second question that depends on the first without
+      retyping it, the page shows which answer they are following up, the added wait for a
+      follow-up over a first question is recorded as a measurement naming the machine it was
+      taken on, a thread survives the scriptless reload path, and the hub states how long it
+      keeps one — the front page now promises that nothing a reader types leaves the room, and
+      a retained conversation is a bigger promise than a single question was.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and

@@ -101,8 +101,8 @@ robot policy forbids automated access to its website. All of it is in
 
 The first WP5 reader interface now exists too, in `tools/enable_ai_web` and documented in
 [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md): whole pages rendered on the hub, no
-framework and nothing a reader can do that needs JavaScript, serving a front page, the
-library and a reading view that keeps the line numbers citations are written against. The hub
+framework, serving a front page built around asking, the library and a reading view that
+keeps the line numbers citations are written against. The hub
 also answers the connectivity probe every phone sends on joining a network, so a network with
 no internet opens the library by itself instead of only warning that something is wrong.
 `scripts/validate_no_external_origins.py` fails CI if anything the hub serves would be

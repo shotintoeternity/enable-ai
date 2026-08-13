@@ -563,6 +563,97 @@ footer p {
   cursor: pointer;
 }
 
+/* The front page's version of the box. Its label is the page's call to action rather than a
+   caption over a field: the reader this is sized for has not used an interface like this
+   before and needs telling what to do, not what the field is called. Making the instruction
+   the label is also what keeps the sentence a screen reader announces the same as the one on
+   the screen, instead of a heading and a label saying two different things. */
+.ask.hero {
+  margin: 1.75rem 0 var(--step);
+}
+
+.ask.hero label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 1.875rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.askhint {
+  margin: 0 0 0.9rem;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.ask.hero input {
+  min-height: 3.75rem;
+  font-size: 1.125rem;
+}
+
+/* Full width, because on a phone this is the button the whole page exists to have pressed and
+   a thumb should not have to find it. */
+.ask.hero button {
+  width: 100%;
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
+}
+
+.asknudge {
+  margin: var(--step) 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Four questions a reader can tap instead of typing one. Rules above and below, a serif face
+   and a thumb-sized row -- the same shape a title in the library has, because they are the
+   same gesture and a reader who has learnt one has learnt the other. The arrow says the row
+   goes somewhere without relying on the link colour, which the e-ink reader in the audience
+   renders in grey along with everything else. */
+.examples {
+  margin: 0 0 var(--step);
+  padding: 0;
+  list-style: none;
+}
+
+.examples li {
+  border-top: 1px solid var(--edge);
+}
+
+.examples li:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+
+.examples a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.95rem 0;
+  min-height: 3rem;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.examples a::after {
+  content: "\2192";
+  flex: none;
+  font-family: var(--sans);
+  color: var(--signal);
+}
+
+.examples a:hover,
+.examples a:focus {
+  background: var(--signal-tint);
+}
+
 h1.question {
   font-family: var(--serif);
   font-style: italic;

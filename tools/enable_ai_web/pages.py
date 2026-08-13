@@ -2,8 +2,12 @@
 
 These are whole documents built on the server and sent complete. There is no client-side
 router, no hydration and no template engine, because `docs/WEB_INTERFACE.md` decided against
-all three: a reader with JavaScript off, or on a browser too old to run ours, gets the same
-page as everyone else.
+all three on where a page is built rather than on what a reader may depend on -- a request
+here travels a few metres to a machine in the same room.
+
+Script and images are allowed on these pages, and both are served out of `assets/` like
+everything else the hub sends. What has not changed is that no page has yet been given a
+path a reader can only take with script.
 """
 
 from __future__ import annotations
@@ -186,13 +190,36 @@ def _sitehead(hub, current=None):
     )
 
 
-def ask_form(question="", autofocus=False):
+def ask_form(question="", autofocus=False, hero=False):
     """The box the whole interface is built around.
 
-    A plain GET form. `docs/WEB_INTERFACE.md` rules out anything a reader needs JavaScript
-    for, and a question in the query string is also a question they can bookmark, re-send by
-    reloading, and read back off the address bar to somebody else.
+    A plain GET form. A question in the query string is one a reader can bookmark, re-send by
+    reloading, and read back off the address bar to somebody else, and the page it lands on
+    arrives complete rather than after something has run.
+
+    `hero` is the front page's version. The label carries the page's call to action instead of
+    naming the field, because a reader who has not used an interface like this before needs
+    telling what to do more than they need telling what the box is called -- and making the
+    instruction the label is what keeps the sentence read aloud to a screen reader the same as
+    the one on the screen. The caption version stays on `/ask`, where the reader has already
+    asked once and knows what the box is for.
     """
+    if hero:
+        return """      <form class="ask hero" method="get" action="/ask">
+        <label for="q">Ask anything!</label>
+        <p class="askhint" id="askhint">Type a question the way you would say it out loud,
+        then press Ask. The answer is written here on this hub, and nothing you type leaves
+        this room.</p>
+        <input id="q" type="search" name="q" value="{question}" autocomplete="off"
+               aria-describedby="askhint"
+               placeholder="how is soap made from ash and fat"{autofocus}>
+        <button type="submit">Ask</button>
+      </form>
+""".format(
+            question=_attr(question or ""),
+            autofocus=" autofocus" if autofocus else "",
+        )
+
     return """      <form class="ask" method="get" action="/ask">
         <label for="q">Ask the library a question</label>
         <input id="q" type="search" name="q" value="{question}" autocomplete="off"
@@ -205,12 +232,48 @@ def ask_form(question="", autofocus=False):
     )
 
 
+#: Four questions offered on the front page, each prefilled into the box by a link.
+#:
+#: A blank box with a placeholder tells somebody who has used a search engine what to do, and
+#: tells somebody who has not nothing at all. These are the answer to "what am I allowed to
+#: ask": a reader taps one and sees the whole loop -- the question, an answer, and the passages
+#: underneath it -- without opening a keyboard or spelling anything.
+#:
+#: They are questions a hub full of Project Gutenberg can be expected to have something to say
+#: about, and they are deliberately practical rather than literary, because the first thing a
+#: reader learns about this box should be that it is worth asking a real question.
+EXAMPLE_QUESTIONS = (
+    "How do I stop a deep cut from bleeding?",
+    "How is soap made from ash and fat?",
+    "What should be done for a snake bite?",
+    "Why does bread rise?",
+)
+
+
+def _example_questions():
+    items = "\n".join(
+        '        <li><a href="/ask?q={0}">{1}</a></li>'.format(
+            quote(question, safe=""), _text(question)
+        )
+        for question in EXAMPLE_QUESTIONS
+    )
+    return """      <h2 class="asknudge">Not sure what to ask? Tap one of these</h2>
+      <ul class="examples">
+{items}
+      </ul>
+""".format(
+        items=items
+    )
+
+
 def _summary_sentence(summary):
     titles = summary["titles"]
     packs = summary["packs"]
     if not titles:
         return "Nothing has been copied onto this hub yet"
-    title_part = "1 title" if titles == 1 else "{0} titles".format(titles)
+    # Grouped, because a real hub says 59,585 here and an ungrouped 59585 is a number a reader
+    # has to count the digits of, next to a catalogue line that groups its own.
+    title_part = "1 title" if titles == 1 else "{0:,} titles".format(titles)
     pack_part = "1 collection" if packs == 1 else "{0} collections".format(packs)
     languages = summary["languages"]
     if languages:
@@ -224,8 +287,16 @@ def welcome_page(hub, summary, from_portal=False):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
     They get here from a phone that has just told them this network has no internet, which
-    everywhere else in their life means something is broken. The page says otherwise before
-    it says anything about itself.
+    everywhere else in their life means something is broken. The page says otherwise before it
+    says anything about itself.
+
+    Then it asks them something rather than describing itself. The page used to open with a
+    sentence about what the hub is, with the box below it and the library offered as the one
+    large action -- which reads as a website to be understood before it can be used. The
+    audience this is for includes people who have never had one to understand. So the first
+    screen is now the question box, the words telling them what to put in it, and four
+    questions they can tap instead of typing; the library and the catalogue are still here,
+    below, for the reader who would rather look than ask.
     """
     network = (
         '<p class="network">Wi-Fi: {0}</p>'.format(_text(hub["network_name"]))
@@ -246,8 +317,11 @@ def welcome_page(hub, summary, from_portal=False):
             hostname=_text(hub["hostname"])
         )
 
-    action = """      <a class="action" href="/library">
-        <span class="label">Browse the library</span>
+    # Both doors are quiet now. Asking is the thing this page is for, and two green-bordered
+    # panels under the box would compete with it; a reader who came to browse is looking for
+    # the word "books" and finds it here and in the nav.
+    action = """      <a class="action secondary" href="/library">
+        <span class="label">Read the books themselves</span>
         <span class="detail">{summary}</span>
       </a>
 """.format(
@@ -259,7 +333,7 @@ def welcome_page(hub, summary, from_portal=False):
         # first.
         action += """      <a class="action secondary" href="/catalogue">
         <span class="label">Search every book Gutenberg has</span>
-        <span class="detail">{works:,} works listed &middot; {held} of them here to read</span>
+        <span class="detail">{works:,} works listed &middot; {held:,} of them here to read</span>
       </a>
 """.format(works=summary["catalogue_works"], held=summary["titles"])
 
@@ -281,20 +355,26 @@ def welcome_page(hub, summary, from_portal=False):
   </div>
   <main id="main">
     <div class="wrap">
-      <p class="lede">A library that keeps working when the connection outside does not.
-      Nothing to install, no account, no signal required.</p>
-{ask}{portal_note}{action}
+{ask}{examples}{portal_note}
+      <h2>Or look through the books yourself</h2>
+{action}
       <h2>Coming back</h2>
       <p>While you are connected to this network, type
       <span class="hostname">{hostname}</span> into any browser. If that does not work, use
-      <span class="hostname">{address}</span>.</p>
+      <span class="hostname">{address}</span>. There is nothing to install and no account to
+      make.</p>
     </div>
   </main>
 """.format(
         name=_text(hub["name"]),
         network=network,
         nav=_nav(hub, "/"),
-        ask=ask_form(),
+        # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the
+        # bottom two-thirds of the screen, which is exactly where the tappable questions are.
+        # A reader who already knows what to type loses one tap; a reader who does not would
+        # lose the thing that tells them.
+        ask=ask_form(hero=True),
+        examples=_example_questions(),
         portal_note=portal_note,
         action=action,
         hostname=_text(hub["hostname"]),
@@ -304,7 +384,10 @@ def welcome_page(hub, summary, from_portal=False):
         hub,
         hub["name"],
         body,
-        description="An offline library served by this hub. No internet required.",
+        description=(
+            "Ask a question and get an answer from the books stored on this hub. "
+            "No internet required."
+        ),
     )
 
 

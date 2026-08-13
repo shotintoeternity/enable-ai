@@ -10,16 +10,25 @@ offline-first spool that device clients wrap; the two share the hub's API and no
 
 ## What the interface is made of
 
-**Decision: whole pages, rendered on the hub, sent complete. No client-side framework, no
-build step, no JavaScript required for anything a reader can do.**
+**Decision, 13 August 2026 (reverses the rule below): script and images are allowed. Whole
+pages, rendered on the hub and sent complete, stay the base; script improves them rather than
+being what makes them work.**
 
-The constraint is unusual enough that this is not a style preference. Every byte is served by
-the hub. At read time there is no CDN, no font host and no package registry, and frequently
-no internet within a day's travel. The audience includes a phone several Android versions
-behind, and an e-ink reader that redraws in seconds.
+Until today this document ruled out both — no JavaScript required for anything a reader could
+do, and no images in the interface at all. That is lifted at the owner's direction, and the
+front page is the first thing built under the new rule.
 
-Under those conditions a server-rendered page and a JavaScript application are different
-products, not two ways of building one:
+**What did not move is the constraint the old rule was often mistaken for: every byte is still
+served by this hub.** At read time there is no CDN, no font host and no package registry, and
+frequently no internet within a day's travel. A script is a file in `assets/`, and an image
+would be one. [Nothing here reaches for the internet](#nothing-here-reaches-for-the-internet)
+is the rule that carries that, and it is enforced by a check rather than by a paragraph.
+
+**Whole pages rendered on the hub also stay**, because that half of the old decision was
+reasoned about where a page is built rather than about what a reader may depend on. The
+audience includes a phone several Android versions behind and an e-ink reader that redraws in
+seconds, and under those conditions a server-rendered page and a JavaScript application are
+still different products, not two ways of building one:
 
 - **A JavaScript application** ships its runtime before it shows anything. On a hub that
   means shipping and updating that runtime through the signed image, and it means the first
@@ -42,17 +51,20 @@ people maintaining a deployment in five years are not the people who wrote this.
 
 ### What a reader gets when JavaScript is unavailable or broken
 
-Everything. Every page is complete when it arrives, every navigation is a link, and every
-input is a form -- the catalogue search over 79,134 works is a `GET` form with server-rendered,
-paginated results, and it works with scripting off.
+As much as the hub can give them without it, which today is still everything: every page is
+complete when it arrives, every navigation is a link, and every input is a form — the
+catalogue search over 79,134 works is a `GET` form with server-rendered, paginated results,
+and it works with scripting off.
 
-That is a rule rather than an aspiration, and the answer page is the one place a script now
-runs at all.
+That is no longer a rule. It is where the interface stands, and it is worth holding while
+holding it stays cheap, because there is no support desk to call and a reader whose browser
+cannot run our script has no way to tell that apart from a hub that has broken. A page that
+needs script should need it for something a reader gains, not for something that already
+worked without it.
 
-**That candidate arrived.** The paragraph above named it in advance — *a stream that fills in
-an answer as it arrives* — and set the terms it would have to meet: **script may improve a page
-that already works, and may never be what makes it work.** `/ask.js` is the first and so far
-only script the hub serves, and it is held to exactly that:
+`/ask.js` is the first and so far only script the hub serves. It was built under the old rule —
+script may improve a page that already works, and may never be what makes it work — and it
+still holds to it, because the fallback is worth keeping on its own merits:
 
 - The answer page is rendered whole on the hub, exactly as it was before. With scripting off it
   carries a `meta refresh` and the entire answer arrives four seconds at a time, which is what
@@ -72,8 +84,9 @@ JavaScript for absolute and protocol-relative addresses, because a script is the
 hub serves that can fetch without a tag in the markup to find. A planted
 `fetch("https://…")` fails the build.
 
-What has **not** changed: nothing a reader can do needs JavaScript. Asking, reading, browsing,
-searching the catalogue and following a citation are all forms and links.
+Asking, reading, browsing, searching the catalogue and following a citation are all forms and
+links, and nothing has been given a scripted-only path since. The first thing that takes one
+should be named here rather than discovered by a reader who cannot use it.
 
 ### How it is set
 
@@ -90,8 +103,10 @@ There are no animations, and no large flooded dark areas. That is for the e-ink 
 animation on a display that redraws in seconds is a page that flickers for a minute, and a
 full-bleed dark band is a slow, ugly refresh. Neither is a sacrifice on a phone.
 
-There are no images in the interface. The only graphic is the icon, which is a few hundred
-bytes of SVG served by the hub.
+The only graphic is the icon, a few hundred bytes of SVG served by the hub. Images are allowed
+now and would be served the same way, out of `assets/`, but none has been added: a decorative
+image is disk on a hub, bytes over the radio, and a slow redraw on a reflective screen, so one
+should arrive because a reader needs it rather than because the rule no longer forbids it.
 
 ## Joining the hub, and finding the page
 
@@ -184,11 +199,67 @@ every name resolve to the hub. None of them is in the image yet. This document d
 the hub answers; the row in [`TASKS.md`](../TASKS.md) that puts a radio and a name service
 into the build is what makes anything ask.
 
+## The front page asks a question
+
+**Decision, 13 August 2026: the front page opens with the question box, a sentence telling a
+reader what to put in it, and four questions they can tap instead of typing one. What the hub
+is, and what is on it, comes after.**
+
+The page this replaces opened with a sentence describing the hub, put the box under it, and
+offered the library as the one large action. That is a page to be read before it can be used,
+and it made browsing the obvious move — which is the wrong thing to make obvious on a hub whose
+main capability is that it will answer you.
+
+Three things follow from who arrives here.
+
+**The call to action is the box's own label.** *Ask anything!* is what a reader sees, and it is
+the `<label for="q">` rather than a heading sitting above one. Somebody who has not used an
+interface like this before needs telling what to do more than they need telling what the field
+is called, and making the instruction the label is also what keeps the sentence a screen reader
+announces the same as the sentence on the screen, instead of a heading and a caption saying two
+different things.
+
+**Four questions are offered as links that fill the box in.** A blank box with a placeholder
+tells a reader who has used a search engine what to do, and tells one who has not nothing at
+all. `/ask?q=How%20is%20soap%20made%20from%20ash%20and%20fat%3F` is an ordinary link, so tapping
+it runs the whole loop — the question, an answer, and the passages underneath it — with no
+keyboard opened and nothing spelled. They are practical questions rather than literary ones on
+purpose: the first thing a reader learns about this box should be that a real question is worth
+putting in it.
+
+**The box is not focused.** Autofocus would raise the phone's keyboard across the bottom of the
+screen, which is exactly where those four questions are, and the reader who most needs them is
+the one who would lose them. `/ask` still focuses its box, because a reader who has got there
+has already asked once and knows what it is for.
+
+The library and the catalogue are still on the page, under *Or look through the books
+yourself*, and both are now quiet panels rather than the green-bordered one the library used to
+carry. Two large actions under the box would compete with it, and a reader who came to browse
+is looking for the word "books", which is there and in the nav.
+
+*Ask anything!* is also honest in a way it would not have been a few commits ago. Until
+[the model's answer was put first](#two-answers-and-why-the-models-comes-first), a question the
+library did not cover got a refusal, and inviting anything would have been inviting most people
+to be told no.
+
+### What has been checked here, and what has not
+
+Read in Chrome on this development Mac, in both palettes, at a 390 px layout width: the
+document lays out in 390 and does not scroll sideways — `scrollWidth` equals `clientWidth` —
+the four questions keep their arrows in the narrow column, and the hostname wraps rather than
+pushing the page wide. Headless Chrome on macOS will not open a window below 500 px, so that
+was measured in a 390 px frame inside a wider window rather than in a 390 px window; it is a
+desktop browser being made narrow either way, which is the thing to hold against it.
+
+What has not been checked is the phone. This page is still under [what has not been
+proved](#what-has-not-been-proved), and for a design whose whole argument is about a first-time
+reader holding one, that is the measurement that matters.
+
 ## Pages served
 
 | Path | What it is |
 |---|---|
-| `/` | The front page. The question box, what this is, what is on it, and the name to type to come back. |
+| `/` | The front page. The question box, four questions to tap, the library and the catalogue under them, and the name to type to come back. |
 | `/ask?q=` | One question: its passages, and its answer when the hub has written one. |
 | `/library` | Every content pack on the hub and every title in it. |
 | `/music`, `/film` | Sections this hub holds nothing for, saying so. |
@@ -516,6 +587,13 @@ answer for either.
 
 - Choosing Quick, Think or Deep Think, and reader-facing copy for the five admission outcomes
   in [`REQUEST_MODES.md`](REQUEST_MODES.md). Every question is asked in Quick.
+- **Follow-up questions.** Every question is asked from nothing: the record is keyed on a hash
+  of the question text, so a thread has nowhere to live and "what about for a child?" means
+  nothing to the hub. The obstacle is not the plumbing but the prompt — a thread resends its
+  history every turn, and reading tokens into the model is already 72% of the wait — so
+  whether `llama-server`'s one slot can keep a conversation's prefix cached across the two
+  passes is what decides if this is buildable here. The row in [`TASKS.md`](../TASKS.md) states
+  the rest, including which of the two answers a reader would be following up.
 - Playing an answer aloud; there is no speech service on the hub.
 - A second reader. `llama-server` was given one slot and one question was asked at a time;
   what the second reader sees while the first is being answered is not designed or measured.
