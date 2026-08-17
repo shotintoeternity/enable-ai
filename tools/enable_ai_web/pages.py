@@ -18,6 +18,7 @@ from urllib.parse import quote
 
 from enable_ai_content.answer import UNSOURCED_NOTICE
 
+from .ask import MAX_REMEMBERED
 from .library import language_names, readable_artifact
 
 STYLESHEET = "/style.css"
@@ -190,7 +191,7 @@ def _sitehead(hub, current=None):
     )
 
 
-def ask_form(question="", autofocus=False, hero=False):
+def ask_form(question="", autofocus=False, hero=False, label=None):
     """The box the whole interface is built around.
 
     A plain GET form. A question in the query string is one a reader can bookmark, re-send by
@@ -221,15 +222,132 @@ def ask_form(question="", autofocus=False, hero=False):
         )
 
     return """      <form class="ask" method="get" action="/ask">
-        <label for="q">Ask the library a question</label>
+        <label for="q">{label}</label>
         <input id="q" type="search" name="q" value="{question}" autocomplete="off"
                placeholder="how is soap made from ash and fat"{autofocus}>
         <button type="submit">Ask</button>
       </form>
 """.format(
+        label=_text(label or "Ask the library a question"),
         question=_attr(question or ""),
         autofocus=" autofocus" if autofocus else "",
     )
+
+
+#: What each of the two answers is called where a reader has to choose between them. The page
+#: never says "model" and "library" to a reader as bare words: one is a paragraph nothing on
+#: this hub backs up, the other is one a book does, and that difference is the whole reason a
+#: follow-up has to name which it continues.
+FOLLOWING_LABELS = {
+    "model": "the answer written from the model",
+    "books": "the answer written from the books on this hub",
+}
+
+
+def followup_form(record, on):
+    """The box under a finished answer, for the next question in the same conversation.
+
+    A plain GET form with the turn it follows in two hidden fields, so a thread is an address
+    and nothing else -- no session, no cookie, nothing kept on the reader's side. That is what
+    makes it survive the reload path: with no JavaScript the answer page reloads itself every
+    four seconds, and a thread that lived anywhere but the URL would not come back.
+
+    These are rendered only under a **finished** answer, and that is a rule about typing rather
+    than about taste. While anything is still being written, `ask.js` replaces this whole region
+    once a second and the page's own `meta refresh` replaces it every four; a box a reader had
+    started typing into would be wiped mid-word.
+    """
+    return """      <form class="ask followup" method="get" action="/ask">
+        <label for="fq-{on}">Ask a follow-up about {what}</label>
+        <input type="hidden" name="after" value="{key}">
+        <input type="hidden" name="on" value="{on}">
+        <input id="fq-{on}" type="search" name="q" autocomplete="off"
+               placeholder="what about for a child?">
+        <button type="submit">Ask</button>
+      </form>
+""".format(on=_attr(on), what=_text(FOLLOWING_LABELS[on]), key=_attr(record["key"]))
+
+
+#: What the hub promises about a conversation, said where a reader is about to start one.
+#:
+#: The honest statement is a count and a power cycle rather than a duration. A conversation is
+#: held in the hub's memory and written to no disk, so it does not survive a restart, and the
+#: desk keeps the last `MAX_REMEMBERED` questions asked by anyone.
+KEEPING_NOTE = (
+    "This conversation is only in this hub's memory. It is not written down anywhere, it is "
+    "gone when the hub restarts, and the hub keeps only the last {0} questions asked on it."
+)
+
+
+def _keeping_note():
+    # Not escaped, and it is the hub's own sentence with an integer in it rather than anything
+    # a reader or a model wrote. Escaping it would print `hub&#x27;s` into the markup for no
+    # reader's benefit.
+    return '      <p class="keepnote">{0}</p>\n'.format(KEEPING_NOTE.format(MAX_REMEMBERED))
+
+
+def thread_block(record):
+    """The conversation this question is part of, above the question itself.
+
+    This shows exactly the turns the model was given -- the same trimmed list, not a fuller one
+    kept for display -- because a reader who cannot see what the hub is working from cannot
+    tell a follow-up that was understood from one that was not.
+
+    The answer being continued is behind a `<details>`, which needs no script: the reader
+    already read it on the page they came from, and on a phone re-printing it whole would push
+    the new answer off the screen.
+    """
+    turns = record.get("thread") or []
+    if not turns:
+        return ""
+
+    items = []
+    for turn in turns:
+        question = _text(turn["question"])
+        asked = (
+            '<a href="{0}">{1}</a>'.format(_attr(turn["url"]), question)
+            if turn.get("url")
+            else question
+        )
+        items.append(
+            """        <li>
+          <p class="asked">{asked}</p>
+          <details class="followed">
+            <summary>You followed {what}</summary>
+{paragraphs}
+          </details>
+        </li>""".format(
+                asked=asked,
+                what=_text(FOLLOWING_LABELS.get(turn.get("on"), "the answer")),
+                paragraphs=_paragraphs(turn["answer"]),
+            )
+        )
+
+    return """      <div class="thread">
+        <h2>Earlier in this conversation</h2>
+        <ol class="turns">
+{items}
+        </ol>
+      </div>
+""".format(
+        items="\n".join(items)
+    )
+
+
+def forgotten_note(record):
+    """What a reader is told when the turn they were following is no longer here.
+
+    A hub keeps a conversation for as long as it keeps the questions in it, which is not
+    forever. Answering the follow-up as though nothing were missing would produce a reply to
+    "what about for a child?" with no idea what the child is for; saying so costs a sentence.
+    """
+    if not record.get("forgotten"):
+        return ""
+    return """      <div class="note forgotten">
+        <p>This hub no longer has the answer you were following, so this was answered as a new
+        question. Asking it again with the earlier question in it will work.</p>
+      </div>
+"""
 
 
 #: Four questions offered on the front page, each prefilled into the box by a link.
@@ -496,15 +614,27 @@ def ask_page(hub, record, question="", searchable=True):
 
     body = _sitehead(hub, "/") + """  <main id="main">
     <div class="wrap">
-      <h1 class="question">{question}</h1>
-{form}      <div id="answer">
+{thread}      <h1 class="question">{question}</h1>
+{forgotten}{form}      <div id="answer">
 {region}      </div>
     </div>
   </main>
   <script src="{script}" defer></script>
 """.format(
+        # Above the question, not below it: a reader arriving on this page -- from a bookmark,
+        # from the back button, from a reload -- has to be able to see what "what about for a
+        # child?" is a follow-up to before they read the answer to it.
+        thread=thread_block(record),
         question=_text(record["question"]),
-        form=ask_form(record["question"]),
+        forgotten=forgotten_note(record),
+        # On a page that is already in a conversation this box starts a new one, so it is empty
+        # and says so. Two boxes holding the same words, one continuing a thread and one not,
+        # is the ambiguity a reader would resolve by picking either.
+        form=(
+            ask_form("", label="Start a new question")
+            if record.get("thread")
+            else ask_form(record["question"])
+        ),
         region=answer_region(record),
         script=SCRIPT,
     )
@@ -590,10 +720,29 @@ def answer_region(record):
             tail=tail,
         )
 
-    return answer + _library_block(record, cited, sources)
+    # Nothing on this page is still moving, so a box is safe to type into. Both boxes appear
+    # together or not at all: they are governed by the same `done` the poller stops on, and a
+    # form that appeared while the second answer was still landing would be wiped by the swap.
+    settled = not unfinished(record)
+    follow_model = (
+        followup_form(record, "model") if settled and status == "ready" else ""
+    )
+    follow_books = (
+        followup_form(record, "books")
+        if settled and record.get("library_status") == "ready"
+        else ""
+    )
+    # What the hub keeps is said once, under the first box a reader meets rather than at the
+    # foot of the page: it is a promise about the thing they are about to do, and past three
+    # citations on a phone it would not be read.
+    if follow_model:
+        follow_model += _keeping_note()
+    elif follow_books:
+        follow_books += _keeping_note()
+    return answer + follow_model + _library_block(record, cited, sources, follow_books)
 
 
-def _library_block(record, cited, sources):
+def _library_block(record, cited, sources, followup=""):
     """The second answer: the one written from books, when there is one.
 
     This is appended under the model's answer rather than replacing it. A reader part-way
@@ -622,13 +771,17 @@ def _library_block(record, cited, sources):
         )
 
     if state == "ready":
+        # The follow-up box goes between the answer and its citations rather than after them:
+        # a reader who wants to narrow this answer should not have to scroll past three books
+        # to find where to say so.
         return """      <div class="library">
         <p class="from">From the books on this hub</p>
 {paragraphs}
       </div>
-      <h2>Where this came from</h2>
+{followup}      <h2>Where this came from</h2>
 {sources}""".format(
             paragraphs=_paragraphs(record.get("library_answer"), cited),
+            followup=followup,
             sources=sources,
         )
 

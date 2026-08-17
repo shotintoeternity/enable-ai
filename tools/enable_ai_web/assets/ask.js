@@ -22,8 +22,8 @@
     return;
   }
 
-  var question = new URLSearchParams(window.location.search).get("q");
-  if (!question) {
+  var search = window.location.search;
+  if (!new URLSearchParams(search).get("q")) {
     return;
   }
 
@@ -39,7 +39,10 @@
   var failures = 0;
 
   function poll() {
-    fetch("/ask.json?q=" + encodeURIComponent(question), {
+    // The whole query string, not just the question. A follow-up is identified by the turn it
+    // answers as well as by its words, so dropping `after` and `on` here would poll a
+    // different record from the one the page is showing -- and would start a second answer.
+    fetch("/ask.json" + search, {
       headers: { Accept: "application/json" },
       cache: "no-store"
     })

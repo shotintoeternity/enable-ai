@@ -361,8 +361,12 @@ word.** Everything below follows from that one sentence.
    **Nothing on this hub covers this closely enough to quote**, shows the closest passages
    anyway, and leaves the model's answer standing and labelled.
 
-The two passes are serialised on purpose: `llama-server` on a hub is given one slot, so
-overlapping them would make neither finish sooner and would put a second reader behind both.
+The two passes are serialised on purpose: four CPU cores are compute-bound on one of these
+prompts already, so overlapping them would make neither finish sooner and would put a second
+reader behind both. (An earlier version of this paragraph said `llama-server` is given one
+slot. It is not — the [follow-up measurement](#a-follow-up-and-what-it-costs-to-remember-one)
+found it running four by default. The reason for serialising survives the correction; the fact
+did not.)
 
 Measured end to end over the public interface, on the archive, after the change:
 
@@ -454,6 +458,108 @@ an anchor that is not on the page takes a reader nowhere and reads as a broken h
 text at least reads as the model's mistake. The linking runs over already-escaped text and
 checks each id against the retrieved list, so nothing the model writes can put markup on the
 page.
+
+## A follow-up, and what it costs to remember one
+
+Until now every question was asked from nothing. A record was filed under a hash of the
+question text alone, so two readers asking the same words shared one record and there was
+nowhere for *what about for a child?* to mean anything — a reader narrowing an answer had to
+retype the whole question, which on a phone keyboard in a room with one bulb is the thing least
+likely to happen.
+
+A conversation is now four decisions, and every one of them is a decision about the prompt
+rather than about the plumbing.
+
+### A thread is a URL and nothing else
+
+`/ask?q=…&after=<key>&on=model|books` is the whole of it. No session, no cookie, nothing kept
+on the reader's side. The key a turn is filed under is a hash of the question **and** the turn
+it follows, which is what makes the two waiting paths agree: the scriptless page reloads itself
+every four seconds and `ask.js` polls `/ask.json` once a second, and both resolve the same
+address to the same record instead of starting a second answer. A bookmark and the back button
+land there too.
+
+`ask.js` now forwards the page's whole query string rather than just `q`. Sending only the
+question would have polled a *different* record from the one on screen, and asked the model
+again to build it.
+
+### The conversation is copied into the turn, not pointed at
+
+Records are evicted oldest-first, and the oldest record in a long conversation is that
+conversation's own first turn. A thread built out of pointers would come apart from the back
+while the reader was still in it. So the turns are **materialised into the follow-up when it is
+asked**: a few kilobytes, and a turn that holds everything needed to render and re-ask it.
+
+If the turn being followed is gone by the time the follow-up is asked, the question is answered
+as a new one and the page says so. Answering *what about for a child?* as though nothing were
+missing would produce a confident reply with no idea what the child is for.
+
+### What each of the two answers is given
+
+There are two answers on this page and a follow-up to one is not a follow-up to the other, so a
+thread names which it is on and the page prints it: *You followed the answer written from the
+model*, or *…from the books on this hub*.
+
+| | What the prompt carries |
+| --- | --- |
+| The model's answer | the thread's earlier questions **and** the answers being followed |
+| The library's answer | the thread's earlier questions, and nothing else |
+
+**An unsourced answer never enters the prompt of the answer that claims to be sourced.** A
+grounded answer's whole claim is that it was written from the passages printed under it; letting
+the model's own earlier paragraph into that prompt would launder a claim no book on this hub
+backs up into a sourced one under a citation. The earlier *questions* are a different thing —
+they are what the reader typed, and they cost a dozen tokens against the ~690 the passages
+already cost.
+
+### Retrieval searches the conversation, because a follow-up has nothing to search for
+
+*What about for a child?* retrieves noise on its own words. Rewriting it into a standalone
+question is another model call, and the whole two-answer design exists to keep model calls off
+the path to the first word. So the conversation's questions are searched **together**: the
+planner already drops the words a sentence is built from, orders what is left rarest-first and
+gives up the commonest, so the earlier turn's topic words are the ones that survive and the
+qualifier is left to the model reading the passages. It costs nothing — retrieval is 46 ms
+against a wait measured in tens of seconds.
+
+### The thread is trimmed, and the trim is a limit on the wait
+
+A thread resends its history every turn and every character of it is read into the model again
+before the next word appears. `MAX_HISTORY_CHARS = 4000` — about a thousand tokens — is set by
+what a reader will wait for, not by the 4,096-token context window: at the 26.7 tok/s prompt
+rate measured on the build machine's four CPU cores, a thousand tokens is 37 seconds of silence.
+Oldest turns are dropped first and the newest is always kept whole, because a follow-up with the
+thing it is following removed from it is not a follow-up. The page shows exactly the turns the
+model was given, not a fuller list kept for display.
+
+**The KV cache does not pay for any of this, and the reason is slot routing rather than
+capacity.** Measured on the build machine: a follow-up's first word cost **8.4 s more** than a
+first question's — 74 prompt tokens against 327 — and a run with the cache explicitly off cost
+the same, so nothing was reused. `llama-server` came up with **four slots selected
+least-recently-used**, and with the grounded pass running between the two turns, a conversation's
+next turn lands on a slot that has never seen it. The cache works when it is asked the right
+question: the *same* address asked again a few minutes later landed on a slot still holding it
+and cost **1 token and 65 ms**. The lever, if a conversation ever has to be cheaper here, is
+getting a thread's turns onto the slot that holds its prefix — a routing decision the hub does
+not currently influence. All of it is in
+[`measurements/wp5-follow-up/`](../measurements/wp5-follow-up/follow-up.md).
+
+### The box only appears under a finished answer
+
+While anything is still being written, the answer region is replaced once a second by the script
+and every four seconds by the page's own reload. A follow-up box rendered into that would be
+wiped mid-word for a reader typing into it, so both boxes appear together when the whole record
+is done — which is the same `done` the poller stops on.
+
+### What the hub keeps, said where a reader can see it
+
+> This conversation is only in this hub's memory. It is not written down anywhere, it is gone
+> when the hub restarts, and the hub keeps only the last 64 questions asked on it.
+
+The honest statement is a count and a power cycle, not a duration. The front page already
+promises that nothing a reader types leaves the room; a retained conversation is a bigger
+promise than a single question was, so it is stated next to the box that starts one rather than
+in a policy nobody opens.
 
 ## Dark by default, light when the device asks
 
@@ -587,13 +693,9 @@ answer for either.
 
 - Choosing Quick, Think or Deep Think, and reader-facing copy for the five admission outcomes
   in [`REQUEST_MODES.md`](REQUEST_MODES.md). Every question is asked in Quick.
-- **Follow-up questions.** Every question is asked from nothing: the record is keyed on a hash
-  of the question text, so a thread has nowhere to live and "what about for a child?" means
-  nothing to the hub. The obstacle is not the plumbing but the prompt — a thread resends its
-  history every turn, and reading tokens into the model is already 72% of the wait — so
-  whether `llama-server`'s one slot can keep a conversation's prefix cached across the two
-  passes is what decides if this is buildable here. The row in [`TASKS.md`](../TASKS.md) states
-  the rest, including which of the two answers a reader would be following up.
+- Keeping a conversation across a restart. A thread lives in the hub's memory and is written
+  nowhere, which is [what the page promises](#what-the-hub-keeps-said-where-a-reader-can-see-it);
+  a hub that kept one on disk would be making a different promise and should say so first.
 - Playing an answer aloud; there is no speech service on the hub.
 - A second reader. `llama-server` was given one slot and one question was asked at a time;
   what the second reader sees while the first is being answered is not designed or measured.

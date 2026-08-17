@@ -259,6 +259,22 @@ class HubInterface:
             headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
         )
 
+    @staticmethod
+    def _asked(query):
+        """What a request is asking, and which turn of which conversation it continues.
+
+        `after` and `on` are the whole of a thread's state. Both are read the same way here and
+        in `_ask_fragment`, because the two have to resolve to the same record: the scripted
+        reader polls the fragment while the unscripted one reloads the page, and a thread that
+        existed on one path and not the other would be a conversation that vanished when a
+        browser ran a script.
+        """
+        return (
+            (query.get("q") or [""])[0].strip(),
+            (query.get("after") or [""])[0].strip(),
+            (query.get("on") or [""])[0].strip(),
+        )
+
     def _ask(self, query):
         """One question. Returns as soon as the passages are found, never waits for the model.
 
@@ -266,8 +282,8 @@ class HubInterface:
         generation, which is what makes the waiting page's own reload cheap: the reader's
         browser asks for this URL every few seconds until the answer lands.
         """
-        question = (query.get("q") or [""])[0].strip()
-        record = self.desk.ask(question) if question else None
+        question, after, on = self._asked(query)
+        record = self.desk.ask(question, after=after, on=on) if question else None
         return Response(
             200,
             ask_page(
@@ -288,8 +304,8 @@ class HubInterface:
         scripted and unscripted paths cannot drift apart. `done` is what stops the polling:
         it is false while either pass is still writing.
         """
-        question = (query.get("q") or [""])[0].strip()
-        record = self.desk.ask(question) if question else None
+        question, after, on = self._asked(query)
+        record = self.desk.ask(question, after=after, on=on) if question else None
         if record is None:
             return Response(404, b"", content_type="application/json")
         payload = {

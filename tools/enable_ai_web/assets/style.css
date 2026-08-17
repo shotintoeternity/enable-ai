@@ -857,3 +857,102 @@ h1.question {
      at the source file's column width breaks mid-sentence on every line of a phone. */
   white-space: pre-line;
 }
+
+/* A conversation. The turns behind this question sit above it, quiet and set apart: they are
+   what the reader has already read, and the reason they are on the page at all is so that a
+   follow-up whose own words say almost nothing -- "what about for a child?" -- can be seen to
+   be a follow-up to something. */
+.thread {
+  margin: var(--step) 0 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.thread h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.turns {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turns li + li {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--edge);
+}
+
+.turns .asked {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.0625rem;
+}
+
+.turns .asked a {
+  color: var(--ink);
+}
+
+/* The answer being continued, folded away. `<details>` is the one disclosure a page with no
+   script can have, and the reader has already read this text on the page they came from --
+   printing it in full here would push the new answer off a phone's screen. A browser too old
+   to know the element shows the contents open, which is the safe direction to fail in. */
+.followed {
+  margin-top: 0.4rem;
+}
+
+.followed summary {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.followed p {
+  margin: 0.5rem 0 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--edge);
+  font-family: var(--serif);
+  color: var(--ink-soft);
+}
+
+/* The follow-up box, under the answer it continues. Quieter than the question box at the top
+   of the page: that one starts a conversation and this one carries it on. */
+.ask.followup {
+  margin: 0 0 var(--step);
+  padding: 0 0 0 1.25rem;
+  border-left: 3px solid var(--edge);
+}
+
+.ask.followup label {
+  font-size: 0.875rem;
+}
+
+.ask.followup input {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.ask.followup button {
+  min-height: 2.75rem;
+}
+
+/* What the hub does with a conversation, said where one is about to be started rather than in
+   a policy nobody opens. */
+.keepnote {
+  margin: 0 0 var(--step);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.note.forgotten {
+  margin-bottom: var(--step);
+}

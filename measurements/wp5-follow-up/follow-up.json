@@ -1,0 +1,211 @@
+{
+  "measured_at": "2026-08-17T20:28:46+0000",
+  "machine": {
+    "platform": "Linux-6.1.0-52-cloud-arm64-aarch64-with-glibc2.36",
+    "machine": "aarch64",
+    "python": "3.11.2",
+    "processors": 4,
+    "memory_kb": 16072816,
+    "model_file": "/library/models/Qwen3-4B-Q4_K_M.gguf",
+    "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+  },
+  "endpoint": {
+    "model_path": "/library/models/Qwen3-4B-Q4_K_M.gguf",
+    "total_slots": 4,
+    "n_ctx_per_slot": 4096,
+    "models": [
+      "/library/models/Qwen3-4B-Q4_K_M.gguf"
+    ]
+  },
+  "library_root": "/library",
+  "packs": [
+    {
+      "id": "gutenberg-en-bulk",
+      "titles": 59585
+    }
+  ],
+  "max_history_chars": 4000,
+  "turns": {
+    "first": {
+      "question": "how do you treat a snake bite",
+      "key": "6bc68d7db2abd6a0",
+      "url": "/ask?q=how%20do%20you%20treat%20a%20snake%20bite",
+      "following": null,
+      "thread_questions": [],
+      "thread_chars": 0,
+      "retrieval_query": "how do you treat a snake bite",
+      "retrieval_seconds": 0.204,
+      "hits": [
+        {
+          "id": "C1",
+          "title": "Cradock Nowell: A Tale of the New Forest. Vol. 3 (of 3)",
+          "lines": [
+            4829,
+            4836
+          ],
+          "score": 23.482
+        },
+        {
+          "id": "C2",
+          "title": "A Dictionary of Cebuano Visayan",
+          "lines": [
+            95693,
+            95704
+          ],
+          "score": 21.516
+        },
+        {
+          "id": "C3",
+          "title": "Hints to Travellers, Scientific and General, Vol. 2",
+          "lines": [
+            6509,
+            6518
+          ],
+          "score": 21.046
+        }
+      ],
+      "first_word_seconds": 2.121,
+      "answer_seconds": 18.2,
+      "answer_chars": 1095,
+      "answer": "If you are bitten by a snake, it is crucial to act quickly and follow these steps:\n\n1. **Stay Calm**: Try to remain as still as possible to avoid increasing the heart rate, which can spread the venom faster.\n\n2. **Do Not Suck the Wound**: This is a common myth and can cause more harm. Avoid biting the wound or trying to extract venom with your mouth.\n\n3. **Keep the Limb Below Heart Level**: If the bite is on a limb, keep it below heart level to slow the spread of venom.\n\n4. **Call Emergency Services Immediately**: Snake bites are medical emergencies. Even if the snake appears harmless, seek professional help.\n\n5. **Do Not Use a Tourniquet or Apply Pressure**: This can cause more damage to the tissue.\n\n6. **Remove Constricting Clothing or Jewelry**: If the bite is on a limb, remove anything that might restrict blood flow.\n\n7. **Keep the Person Warm**: Help the person stay warm to prevent shock.\n\nIf the snake is identified as venomous, inform emergency responders so they can prepare appropriately. Always seek professional medical attention, even if the snake seems non-threatening.",
+      "library_status": "ready",
+      "library_seconds": 39.867,
+      "library_answer": "To treat a snake bite, one should know how to treat a case of snake-bite, which involves cleansing a wound and applying proper first aid measures [C3]. According to the local source, \"tayhup v [A; b6(1)] {2} treat sickness by blowing on the crown, nape of the neck or the spot that ails\" [C2]. This suggests that blowing on the affected area may be a traditional method of treating a snake bite. However, it is important to note that this is a traditional practice and not a medical recommendation. For a proper treatment, it is advised to seek professional medical help immediately. [C3]",
+      "status": "ready"
+    },
+    "follow_up": {
+      "question": "what about for a child",
+      "key": "ce053afa284a7e73",
+      "url": "/ask?q=what%20about%20for%20a%20child&after=6bc68d7db2abd6a0&on=model",
+      "following": "model",
+      "thread_questions": [
+        "how do you treat a snake bite"
+      ],
+      "thread_chars": 1124,
+      "retrieval_query": "how do you treat a snake bite what about for a child",
+      "retrieval_seconds": 0.263,
+      "hits": [
+        {
+          "id": "C1",
+          "title": "Cradock Nowell: A Tale of the New Forest. Vol. 3 (of 3)",
+          "lines": [
+            4829,
+            4836
+          ],
+          "score": 23.482
+        },
+        {
+          "id": "C2",
+          "title": "A Dictionary of Cebuano Visayan",
+          "lines": [
+            95693,
+            95704
+          ],
+          "score": 21.516
+        },
+        {
+          "id": "C3",
+          "title": "Hints to Travellers, Scientific and General, Vol. 2",
+          "lines": [
+            6509,
+            6518
+          ],
+          "score": 21.046
+        }
+      ],
+      "first_word_seconds": 10.486,
+      "answer_seconds": 31.489,
+      "answer_chars": 1321,
+      "answer": "When treating a snake bite in a child, the same general principles apply, but with extra caution because children can react more quickly to trauma and may not be able to communicate their symptoms as clearly. Here\u2019s how to handle it:\n\n1. **Stay Calm and Reassure the Child**: Help the child stay calm to prevent panic, which can increase heart rate and spread venom faster.\n\n2. **Do Not Suck the Wound**: This is not effective and can cause injury. Avoid this practice.\n\n3. **Keep the Child Still**: Encourage the child to stay as still as possible, especially if the bite is on a limb.\n\n4. **Call Emergency Services Immediately**: Even if the child seems fine, a snake bite is a medical emergency. Call 911 or your local emergency number right away.\n\n5. **Do Not Use a Tourniquet or Apply Pressure**: This can cause more harm.\n\n6. **Remove Constricting Clothing or Jewelry**: If the bite is on a limb, remove anything that might restrict blood flow.\n\n7. **Keep the Child Warm**: Help the child stay warm to prevent shock.\n\nIf the child is conscious, try to identify the type of snake if possible, but do not attempt to catch or handle it. Always seek professional medical attention, even if the snake seems non-threatening. Children may require more intensive treatment, so it\u2019s critical to get help as soon as possible.",
+      "library_status": "uncovered",
+      "library_seconds": 40.45,
+      "library_answer": null,
+      "status": "ready"
+    },
+    "follow_up_alone": {
+      "question": "what about for a child",
+      "key": "3376e16a34036cf6",
+      "url": "/ask?q=what%20about%20for%20a%20child",
+      "following": null,
+      "thread_questions": [],
+      "thread_chars": 0,
+      "retrieval_query": "what about for a child",
+      "retrieval_seconds": 27.199,
+      "hits": [
+        {
+          "id": "C1",
+          "title": "The Child and Childhood in Folk-Thought",
+          "lines": [
+            116,
+            148
+          ],
+          "score": 11.219
+        },
+        {
+          "id": "C2",
+          "title": "Jed, the Poorhouse Boy",
+          "lines": [
+            9340,
+            9355
+          ],
+          "score": 11.189
+        },
+        {
+          "id": "C3",
+          "title": "Treatise on Parents and Children",
+          "lines": [
+            3205,
+            3213
+          ],
+          "score": 11.082
+        }
+      ],
+      "first_word_seconds": 2.039,
+      "answer_seconds": 10.42,
+      "answer_chars": 683,
+      "answer": "When considering something for a child, it's important to prioritize safety, age-appropriate content, and developmental suitability. For example, if you're choosing toys, books, or activities, they should be designed for the child's age group and cognitive abilities. Always check for safety certifications and avoid small parts that could be choking hazards. If the item involves screens or digital content, ensure it's age-appropriate and has parental controls. For activities, consider the child's interests and abilities to keep them engaged and learning. If unsure, consult a professional, such as a pediatrician or educator, for guidance tailored to the child's specific needs.",
+      "library_status": "ready",
+      "library_seconds": 50.835,
+      "library_answer": "The topic of a child in relation to various cultural and literary contexts is explored in the book \"The Child and Childhood in Folk-Thought\" by CLARK UNIVERSITY. This work delves into various aspects of childhood, including the child as a fetish and deity, the child as God (specifically the Christ-child), and proverbs and sayings about parents, children, and childhood [C1]. \n\nIn the context of literature for children, \"Jed, the Poorhouse Boy\" includes a list of titles that are designed to be accessible to children, such as \"Every child can read\" for various stories and tales [C2]. \n\nAdditionally, the \"Treatise on Parents and Children\" discusses the importance of stories for children, noting that while some stories might be shocking or blasphemous to an adult reader, they can be appropriate and engaging for children. It suggests that stories involving God and children can leave an impression on children that those who mock old gentlemen or make rude remarks are not nice children, which is a desirable effect [C3]. \n\nTherefore, the local library contains enough information to answer the question about what is considered appropriate or relevant for a child in various contexts.",
+      "status": "ready"
+    }
+  },
+  "prompt_attribution": {
+    "first_question": {
+      "wall_seconds": 13.753,
+      "prompt_tokens": 74,
+      "prompt_seconds": 2.108,
+      "prompt_per_second": 35.1,
+      "generated_tokens": 178,
+      "generated_seconds": 11.623,
+      "generated_per_second": 15.31
+    },
+    "follow_up_with_thread": {
+      "wall_seconds": 31.436,
+      "prompt_tokens": 327,
+      "prompt_seconds": 10.461,
+      "prompt_per_second": 31.26,
+      "generated_tokens": 290,
+      "generated_seconds": 20.96,
+      "generated_per_second": 13.84
+    },
+    "follow_up_alone": {
+      "wall_seconds": 9.736,
+      "prompt_tokens": 72,
+      "prompt_seconds": 2.02,
+      "prompt_per_second": 35.65,
+      "generated_tokens": 119,
+      "generated_seconds": 7.701,
+      "generated_per_second": 15.45
+    },
+    "grounded_first_question": {
+      "wall_seconds": 2.734,
+      "prompt_tokens": 77,
+      "prompt_seconds": 2.144,
+      "prompt_per_second": 35.91,
+      "generated_tokens": 10,
+      "generated_seconds": 0.58,
+      "generated_per_second": 17.23
+    }
+  }
+}

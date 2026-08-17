@@ -27,7 +27,31 @@ def _context_block(retrieval):
     return "\n\n".join(lines)
 
 
-def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=False):
+def _earlier_questions_block(prior_questions):
+    """What a follow-up carries into the grounded pass, and deliberately all it carries.
+
+    A grounded answer's whole claim is that it was written from the passages underneath it. The
+    model's own earlier answer was written from nothing, so putting it in this prompt would let
+    an unsourced paragraph be laundered into a sourced one under a citation. **An unsourced
+    answer never enters the prompt of the answer that claims to be sourced.**
+
+    The earlier *questions* are a different thing: they are what the reader typed, and without
+    them "what about for a child?" is not a question at all. They are also cheap -- a dozen
+    tokens against the ~690 the passages cost -- which matters, because prompt processing is
+    72% of this pass's wait. See docs/WEB_INTERFACE.md.
+    """
+    if not prior_questions:
+        return ""
+    asked = "\n".join(f"- {question}" for question in prior_questions)
+    return (
+        "Earlier questions in this conversation, for context only:\n"
+        f"{asked}\n\n"
+    )
+
+
+def request_body(
+    query, retrieval, model, mode="quick", max_tokens=None, stream=False, prior_questions=()
+):
     if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")
 
@@ -47,6 +71,7 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=
             {
                 "role": "user",
                 "content": (
+                    f"{_earlier_questions_block(prior_questions)}"
                     f"Question:\n{query}\n\n"
                     f"Local sources:\n{_context_block(retrieval)}"
                 ),
@@ -69,7 +94,7 @@ UNSOURCED_NOTICE = "Answered from the model, not from a book on this hub."
 INSUFFICIENT_PHRASE = "does not contain enough information"
 
 
-def direct_request_body(query, model, mode="quick", max_tokens=None, stream=False):
+def direct_request_body(query, model, mode="quick", max_tokens=None, stream=False, history=()):
     """A question asked of the model alone, with no passages in front of it.
 
     This exists because of a measurement rather than a preference. Putting three retrieved
@@ -80,11 +105,20 @@ def direct_request_body(query, model, mode="quick", max_tokens=None, stream=Fals
     So the hub answers twice: once from the model straight away, so a reader is not looking at
     a blank page for half a minute, and once from the library behind it, which is the answer
     that can be cited. `docs/WEB_INTERFACE.md` records why that order and not the other one.
+
+    `history` is a conversation's earlier turns, oldest first, as `{"question", "answer"}`
+    pairs. This is the one prompt on the hub that carries them, and every one of those
+    characters is paid for again at 26.7 tokens a second before the next word appears --
+    which is why `enable_ai_web.ask` trims a thread rather than resending all of it.
     """
     if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")
 
     settings = request_settings_for_mode(mode)
+    turns = []
+    for turn in history:
+        turns.append({"role": "user", "content": turn["question"]})
+        turns.append({"role": "assistant", "content": turn["answer"]})
     body = {
         "model": model,
         "messages": [
@@ -97,6 +131,7 @@ def direct_request_body(query, model, mode="quick", max_tokens=None, stream=Fals
                     "professional help, say so."
                 ),
             },
+            *turns,
             {"role": "user", "content": query},
         ],
         "max_tokens": max_tokens or settings["max_tokens"],

@@ -583,3 +583,282 @@ def test_a_quoted_passage_loses_its_markdown_but_keeps_its_words():
     assert "Choking is produced by something lodged in the throat, but a smart slap helps." in cleaned
     # Paragraph breaks are the author's and are kept.
     assert "\n\n" in cleaned
+
+
+# -- follow-up questions ---------------------------------------------------------------
+#
+# A conversation on this hardware is a question about the prompt rather than about the
+# plumbing. Every turn is re-read from scratch at the machine's prompt rate, so what is
+# carried, what is left out and what is dropped when a thread gets long are the decisions
+# worth pinning down here. See docs/WEB_INTERFACE.md and measurements/wp5-follow-up/.
+
+
+def _bodies(store):
+    """A stand-in for `stream_endpoint` that keeps the request bodies it was given."""
+
+    def stream(base_url, body, timeout=None):
+        store.append(body)
+        yield "An answer."
+
+    return stream
+
+
+def _grounded(store, text="From the books [C1]."):
+    def call(base_url, body, timeout=None):
+        store.append(body)
+        return {"choices": [{"message": {"content": text}}]}, 0.1
+
+    return call
+
+
+def _answered(desk, question, after=None, on=None):
+    record = desk.ask(question, after=after, on=on)
+    return _settle_library(desk, record["key"])
+
+
+def test_a_follow_up_carries_the_earlier_turn_into_the_model(packs, monkeypatch):
+    """The whole feature in one test: the second question is asked with the first behind it."""
+    direct = []
+    monkeypatch.setattr(ask_module, "stream_endpoint", _bodies(direct))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        first = _answered(desk, "fever headache rash")
+        second = _answered(desk, "what about for a child", after=first["key"], on="model")
+
+        assert second["key"] != first["key"]
+        assert second["following"] == "model"
+        assert [turn["question"] for turn in second["thread"]] == ["fever headache rash"]
+
+        roles = [message["role"] for message in direct[-1]["messages"]]
+        assert roles == ["system", "user", "assistant", "user"]
+        assert direct[-1]["messages"][1]["content"] == "fever headache rash"
+        assert direct[-1]["messages"][2]["content"] == "An answer."
+        assert direct[-1]["messages"][3]["content"] == "what about for a child"
+    finally:
+        desk.close()
+
+
+def test_the_grounded_pass_is_given_the_questions_and_never_the_unsourced_answer(
+    packs, monkeypatch
+):
+    # A grounded answer's whole claim is that it came from the passages under it. Letting the
+    # model's own earlier paragraph -- which no book on this hub backs up -- into this prompt
+    # would launder it into a sourced answer under a citation.
+    grounded = []
+    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("Unsourced paragraph."))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded(grounded))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        first = _answered(desk, "fever headache rash")
+        _answered(desk, "what about for a child", after=first["key"], on="model")
+
+        prompt = grounded[-1]["messages"][1]["content"]
+        assert "fever headache rash" in prompt
+        assert "what about for a child" in prompt
+        assert "Unsourced paragraph." not in prompt
+    finally:
+        desk.close()
+
+
+def test_a_follow_up_retrieves_on_the_conversation_rather_than_on_its_own_words(
+    packs, monkeypatch
+):
+    # "what about for a child?" has nothing to search for. Rewriting it against the thread is
+    # another model call in front of the first word, which is the cost this design exists to
+    # keep off the page, so the conversation's questions are searched together instead.
+    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("An answer."))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        alone = desk.ask("what about for a child")
+        first = _answered(desk, "fever headache rash")
+        second = _answered(desk, "what about for a child", after=first["key"], on="model")
+
+        assert second["retrieval_query"] == "fever headache rash what about for a child"
+        # The conversation's topic still drives what is retrieved; asked on its own the same
+        # words land somewhere else entirely.
+        assert second["hits"][0]["chunk_id"] == first["hits"][0]["chunk_id"]
+        assert second["hits"][0]["chunk_id"] != alone["hits"][0]["chunk_id"]
+    finally:
+        desk.close()
+
+
+def test_reloading_a_follow_up_does_not_start_a_second_answer(packs, monkeypatch):
+    # The scriptless path reloads this page every four seconds and the scripted one polls it
+    # every second. A thread that re-asked the model on each of those would be unusable.
+    direct = []
+    monkeypatch.setattr(ask_module, "stream_endpoint", _bodies(direct))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        first = _answered(desk, "fever headache rash")
+        second = _answered(desk, "what about for a child", after=first["key"], on="model")
+        for _ in range(5):
+            again = desk.ask("What About For A Child ", after=first["key"], on="model")
+
+        assert again["key"] == second["key"]
+        assert len(direct) == 2
+    finally:
+        desk.close()
+
+
+def test_the_same_words_in_two_conversations_are_two_records(packs, monkeypatch):
+    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("An answer."))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        first = _answered(desk, "fever headache rash")
+        following_model = desk.ask("what about for a child", after=first["key"], on="model")
+        following_books = desk.ask("what about for a child", after=first["key"], on="books")
+        fresh = desk.ask("what about for a child")
+
+        keys = {following_model["key"], following_books["key"], fresh["key"]}
+        assert len(keys) == 3, "the turn a question follows is part of what it is"
+    finally:
+        desk.close()
+
+
+def test_a_thread_outlives_the_turn_it_was_built_from(packs, monkeypatch):
+    # Records are evicted oldest-first, and the oldest record in a long conversation is that
+    # conversation's own first turn. The history is copied into the follow-up when it is asked,
+    # so losing the parent cannot cut the thread out from under a reader still reading it.
+    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("An answer."))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        first = _answered(desk, "fever headache rash")
+        second = _answered(desk, "what about for a child", after=first["key"], on="model")
+
+        with desk._lock:
+            del desk._records[first["key"]]
+
+        again = desk.ask("what about for a child", after=first["key"], on="model")
+        assert again["key"] == second["key"]
+        assert [turn["question"] for turn in again["thread"]] == ["fever headache rash"]
+        assert "fever headache rash" in ask_page(hub_config(), again)
+    finally:
+        desk.close()
+
+
+def test_a_follow_up_to_something_the_hub_has_forgotten_is_answered_and_says_so(
+    packs, monkeypatch
+):
+    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("An answer."))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
+    try:
+        record = desk.ask("what about for a child", after="0123456789abcdef", on="model")
+
+        assert record["forgotten"] is True
+        assert record["thread"] == []
+        # Answered rather than refused: a hub that has forgotten the earlier turn has not
+        # forgotten how to answer a question.
+        assert record["status"] in {"working", "ready"}
+        assert "no longer has the answer you were following" in ask_page(hub_config(), record)
+    finally:
+        desk.close()
+
+
+def test_a_conversation_is_trimmed_oldest_first_and_keeps_the_newest_turn_whole():
+    # The limit is on the wait, not on the context window: every turn is re-read at the
+    # machine's prompt rate before the next word appears.
+    thread = [
+        {"question": "q1", "answer": "a" * 3000},
+        {"question": "q2", "answer": "b" * 3000},
+    ]
+
+    kept = ask_module.trim_thread(thread)
+    assert [turn["question"] for turn in kept] == ["q2"]
+
+    # A single turn over budget on its own is still kept. A follow-up with the thing it is
+    # following removed from it is not a follow-up.
+    assert ask_module.trim_thread([{"question": "q", "answer": "c" * 9000}])
+
+
+def test_the_follow_up_box_only_appears_under_a_finished_answer():
+    # `ask.js` swaps this whole region once a second while anything is still being written,
+    # and the scriptless page replaces it every four. A box a reader had started typing into
+    # would be wiped mid-word.
+    hub = hub_config()
+    record = _record_with_hits("Rest and water.", status="ready")
+    record["library_status"] = "working"
+
+    assert "Ask a follow-up" not in pages.ask_page(hub, record)
+
+    record["library_status"] = "ready"
+    record["library_answer"] = "Rest and water [C1]."
+    page = pages.ask_page(hub, record)
+
+    assert page.count("Ask a follow-up") == 2
+    assert '<input type="hidden" name="after" value="k">' in page
+    assert '<input type="hidden" name="on" value="model">' in page
+    assert '<input type="hidden" name="on" value="books">' in page
+    # And the hub says what it does with a conversation, where one is about to be started.
+    assert "only in this hub's memory" in page
+
+
+def test_the_page_says_which_of_the_two_answers_a_follow_up_continues():
+    record = _record_with_hits("A newer answer.", status="ready")
+    record["library_status"] = "skipped"
+    record["thread"] = [
+        {
+            "question": "how do you treat a snake bite",
+            "answer": "Keep the limb still.",
+            "on": "books",
+            "url": "/ask?q=how+do+you+treat+a+snake+bite",
+        }
+    ]
+    record["following"] = "books"
+
+    page = pages.ask_page(hub_config(), record)
+
+    assert "Earlier in this conversation" in page
+    assert "the answer written from the books on this hub" in page
+    assert "Keep the limb still." in page
+    # The earlier turn is a page of its own, and going back to it is one tap.
+    assert 'href="/ask?q=how+do+you+treat+a+snake+bite"' in page
+
+
+def test_an_earlier_answer_is_escaped_like_any_other_model_output():
+    record = _record_with_hits("Fine.", status="ready")
+    record["library_status"] = "skipped"
+    record["thread"] = [
+        {"question": "<b>q</b>", "answer": "<script>alert(1)</script>", "on": "model"}
+    ]
+
+    page = pages.ask_page(hub_config(), record)
+
+    assert "<script>alert(1)</script>" not in page
+    assert "&lt;script&gt;" in page
+
+
+def test_a_thread_is_a_url_that_both_the_page_and_the_poller_resolve(library, monkeypatch):
+    # The scripted reader polls the fragment while the unscripted one reloads the page. If
+    # those two resolved to different records, a conversation would vanish the moment a
+    # browser ran a script -- and the model would be asked twice.
+    direct = []
+    monkeypatch.setattr(ask_module, "stream_endpoint", _bodies(direct))
+    monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
+    interface = HubInterface(hub_config(), library, endpoint="http://127.0.0.1:8081")
+    try:
+        first = _answered(interface.desk, "fever headache rash")
+        query = {"q": ["what about for a child"], "after": [first["key"]], "on": ["model"]}
+
+        page = interface.respond("/ask", query).body.decode()
+        fragment = json.loads(interface.respond("/ask.json", query).body.decode())
+
+        assert "Earlier in this conversation" in page
+        assert fragment["status"] in {"working", "ready"}
+        assert len(direct) == 2, "the page and the poller are the same question"
+
+        # And the address a follow-up form produces is the one that record answers to.
+        record = interface.desk.get(
+            ask_module.question_key("what about for a child", after=first["key"], on="model")
+        )
+        assert record["url"] == ask_module.ask_url(
+            "what about for a child", after=first["key"], on="model"
+        )
+        assert "after={0}".format(first["key"]) in record["url"]
+    finally:
+        interface.desk.close()

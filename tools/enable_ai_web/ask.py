@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import threading
 import time
+from urllib.parse import quote
 
 from enable_ai_content.answer import (
     NO_SOURCE_FOUND_MESSAGE,
@@ -50,6 +51,53 @@ MAX_REMEMBERED = 64
 #: clear with room to spare.
 ANSWER_TIMEOUT_SECONDS = 300
 
+#: Which of the two answers on the page a follow-up can continue. There are two answers to a
+#: question here -- the model's and the library's -- and a follow-up to one is not a follow-up
+#: to the other, so a thread has to name which it is on.
+FOLLOWABLE = ("model", "books")
+
+#: How much of a conversation is carried back into the model, oldest turns dropped first.
+#:
+#: This is a limit on the *wait*, not on the context window. `-c 4096` with 512 tokens of
+#: generation would hold roughly 3,500 tokens of prompt, but every one of them is re-read on
+#: every turn: measured on the build machine's four CPU cores a prompt is processed at
+#: 26.7 tok/s, so 4,000 characters -- about a thousand tokens -- is already 37 seconds before
+#: a follow-up's first word. Letting a thread grow to the context window would mean a reader's
+#: sixth question took two minutes to start answering.
+#:
+#: The newest turn is always kept whole, even when it is over budget on its own. A follow-up
+#: with the thing it is following removed from it is not a follow-up.
+MAX_HISTORY_CHARS = 4000
+
+
+def ask_url(question, after=None, on=None):
+    """The address of one question, which is also the address of one turn in a conversation.
+
+    A thread is a URL and nothing else. There is no session, no cookie and no state on the
+    reader's side: the query string names the question and the turn it answers, so the
+    scriptless four-second reload, a bookmark and the back button all land on the same record
+    rather than asking the model again.
+    """
+    parts = ["q={0}".format(quote(question, safe=""))]
+    if after and on in FOLLOWABLE:
+        parts.append("after={0}".format(quote(after, safe="")))
+        parts.append("on={0}".format(quote(on, safe="")))
+    return "/ask?{0}".format("&".join(parts))
+
+
+def trim_thread(thread, budget=MAX_HISTORY_CHARS):
+    """The turns of a conversation that still fit, newest first, oldest dropped."""
+    kept = []
+    used = 0
+    for turn in reversed(thread):
+        cost = len(turn["question"]) + len(turn["answer"])
+        if kept and used + cost > budget:
+            break
+        kept.append(turn)
+        used += cost
+    kept.reverse()
+    return kept
+
 
 def open_indexes(packs):
     """Open the index inside each pack that has one.
@@ -71,8 +119,15 @@ def open_indexes(packs):
     return indexes
 
 
-def question_key(question):
-    return hashlib.sha256(question.strip().lower().encode("utf-8")).hexdigest()[:16]
+def question_key(question, after=None, on=None):
+    """What a question is filed under, derived from nothing but its own address.
+
+    The turn it answers is part of the key, so the same words asked twice in two different
+    conversations are two records rather than one, and the same words asked again in the same
+    conversation -- which is what a reload is -- are the record that already exists.
+    """
+    parts = [question.strip().lower(), after or "", on or ""]
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
 class AnswerDesk:
@@ -126,22 +181,74 @@ class AnswerDesk:
 
     # -- asking ----------------------------------------------------------------
 
-    def ask(self, question):
+    def thread_after(self, after, on):
+        """The conversation a follow-up is joining, copied out of the turn it follows.
+
+        The history is **materialised into the new record** rather than left as a pointer.
+        Records are evicted oldest-first, and the oldest record in a long conversation is that
+        conversation's own first turn, so a thread built out of pointers would come apart from
+        the back while the reader was still in it. Copying costs a few kilobytes and means a
+        turn holds everything needed to render and re-ask it.
+
+        Returns the turns and whether something was asked for that is no longer here.
+        """
+        if not after or on not in FOLLOWABLE:
+            return [], False
+        parent = self.get(after)
+        if parent is None:
+            return [], True
+        answer = parent.get("answer") if on == "model" else parent.get("library_answer")
+        if not answer:
+            return [], True
+        thread = list(parent.get("thread") or [])
+        thread.append(
+            {
+                "question": parent["question"],
+                "answer": answer,
+                "on": on,
+                "url": parent.get("url"),
+            }
+        )
+        return trim_thread(thread), False
+
+    def ask(self, question, after=None, on=None):
         """Start answering, and return what is known right now. Never blocks on the model."""
         question = (question or "").strip()
         if not question:
             return None
+        on = on if on in FOLLOWABLE else None
+        after = (after or "").strip() if on else None
 
-        key = question_key(question)
+        key = question_key(question, after=after, on=on)
         with self._lock:
             record = self._records.get(key)
             if record is not None:
                 return dict(record)
 
-        hits = self.find(question)
+        thread, forgotten = self.thread_after(after, on)
+        # A follow-up has nothing of its own to search for: "what about for a child?" retrieves
+        # noise on its own words. So the conversation's questions are searched together. That
+        # costs no model call on the critical path -- the alternative, having the model rewrite
+        # the question into a standalone one, is the 25 seconds this design exists to avoid --
+        # and the planner already orders terms rarest-first and gives up the commonest, so the
+        # earlier turn's topic words survive and the qualifier is left to the model reading the
+        # passages. See docs/WEB_INTERFACE.md.
+        retrieval_query = " ".join([turn["question"] for turn in thread] + [question])
+        hits = self.find(retrieval_query)
         record = {
             "key": key,
             "question": question,
+            "url": ask_url(question, after=after, on=on),
+            # The turns behind this one, oldest first. Empty for a first question. This is both
+            # what the model is given and what the page shows, deliberately the same list: a
+            # reader should be able to see the conversation the hub is actually working from.
+            "thread": thread,
+            "following": on if thread else None,
+            "parent": after if thread else None,
+            # A follow-up whose earlier turn has been forgotten. Answered as a new question,
+            # and the page says so rather than quietly pretending it understood.
+            "forgotten": forgotten,
+            "retrieval_query": retrieval_query,
             "hits": hits,
             "answer": None,
             "partial": "",
@@ -205,14 +312,14 @@ class AnswerDesk:
         First from the model alone, which starts writing in about a second. Then from the
         passages, which takes half a minute and is the answer that can be cited.
 
-        The two are deliberately serialised rather than run together: `llama-server` on a hub
-        is given one slot, so overlapping them would not make either finish sooner, and it
-        would put a second reader behind both.
+        The two are deliberately serialised rather than run together: four CPU cores are
+        compute-bound on either of these prompts on its own, so overlapping them would not make
+        either finish sooner, and it would put a second reader behind both.
         """
         record = self.get(key)
         if record is None:
             return
-        self._direct_pass(key, record["question"])
+        self._direct_pass(key, record)
 
         record = self.get(key)
         if record is None or record.get("library_status") != "working":
@@ -225,8 +332,17 @@ class AnswerDesk:
         Not streamed. Nobody watches this one arrive -- it appears under the first answer when
         it is done -- so there is nothing to be gained by reading it a token at a time.
         """
-        retrieval = {"query": record["question"], "hits": record["hits"]}
-        body = request_body(record["question"], retrieval, self.model, mode=self.mode)
+        retrieval = {"query": record["retrieval_query"], "hits": record["hits"]}
+        body = request_body(
+            record["question"],
+            retrieval,
+            self.model,
+            mode=self.mode,
+            # The questions only. The model's own earlier answer had no book behind it, and
+            # letting it into this prompt would launder an unsourced paragraph into a sourced
+            # one under a citation.
+            prior_questions=[turn["question"] for turn in record["thread"]],
+        )
         started = time.monotonic()
         try:
             payload, _ = call_endpoint(self.endpoint, body, timeout=ANSWER_TIMEOUT_SECONDS)
@@ -252,8 +368,15 @@ class AnswerDesk:
                 key, library_status="ready", library_answer=text, library_seconds=seconds
             )
 
-    def _direct_pass(self, key, question):
-        body = direct_request_body(question, self.model, mode=self.mode)
+    def _direct_pass(self, key, record):
+        body = direct_request_body(
+            record["question"],
+            self.model,
+            mode=self.mode,
+            # The only prompt on this hub that carries a conversation. It is also the one whose
+            # first word a reader is watching for, which is why the thread is trimmed.
+            history=record["thread"],
+        )
         started = time.monotonic()
         pieces = []
         try:

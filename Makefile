@@ -265,6 +265,24 @@ content-search-benchmark: venv
 	$(BIN)/python scripts/benchmark_content_search.py $(INDEX) \
 		--output $(SEARCH_MEASUREMENT)
 
+# What a second question costs when the hub remembers the first. Needs a real library and a
+# real model service: a conversation's cost is prompt processing, and a fixture has none.
+FOLLOW_UP_MEASUREMENT ?= measurements/wp5-follow-up/follow-up.json
+FOLLOW_UP_QUESTION ?= how do you treat a snake bite
+FOLLOW_UP_NEXT ?= what about for a child
+
+follow-up-wait-measure: venv
+	@test -n "$(LIBRARY)" || (echo "LIBRARY=/path/to/library is required" >&2; exit 2)
+	@test -n "$(MODEL_ENDPOINT)" || (echo "MODEL_ENDPOINT=http://host:port is required" >&2; exit 2)
+	$(BIN)/python scripts/measure_follow_up_wait.py \
+		--library-root $(LIBRARY) \
+		--endpoint $(MODEL_ENDPOINT) \
+		--question "$(FOLLOW_UP_QUESTION)" \
+		--follow-up "$(FOLLOW_UP_NEXT)" \
+		--model-file "$(MODEL_FILE)" \
+		--server-command "$(SERVER_COMMAND)" \
+		--output $(FOLLOW_UP_MEASUREMENT)
+
 # Add the term statistics a version-2 index does not carry, without rebuilding it.
 content-index-upgrade: venv
 	@test -n "$(INDEX)" || (echo "INDEX=/path/to/index.sqlite3 is required" >&2; exit 2)

@@ -144,36 +144,6 @@ workstation; the first row below waits on nothing and constrains all of them.
       ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
       [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)).
       What is left is the phone: nothing has been read on one.
-- [ ] WP5: Let a reader ask a follow-up, and have the hub remember what they were talking
-      about. Every question today is asked from nothing: `Desk.ask` keys its record on
-      `question_key(question)`, a SHA-256 of the normalised question text
-      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py)), so two readers asking the
-      same words share one record and there is nowhere for "what about for a child?" to mean
-      anything. A reader who wants to narrow an answer has to retype the whole question, which
-      is the thing least likely to happen on a phone keyboard in a room with one bulb.
-      Four things make this harder than it looks on this hardware, and a design that ignores
-      any of them will produce a feature that works on the development Mac and not on a hub:
-      **the prompt is the cost.** [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#two-answers-and-why-the-models-comes-first)
-      measured 690 tokens of passages at 26.7 tok/s — 25.5 s before a first word — and a
-      thread resends its history every turn, so turn five pays for turns one to four again
-      unless `llama-server`'s KV cache still holds the prefix. It has one slot and the
-      two-pass design alternates two different prompts through it, so the cache is the first
-      thing to check and quite possibly the thing that decides whether this is buildable at
-      all. **Retrieval has nothing to search for**: "what about for a child?" retrieves
-      nothing on its own, and rewriting it against the thread is another model call on the
-      critical path the two-answer design exists to keep clear. **There are two answers to
-      follow up on**, the model's and the library's, and they can disagree — a follow-up to
-      one is not a follow-up to the other, and the page has to say which the reader is
-      continuing. **And a thread is a URL**: `/ask?q=` is a GET a reader can bookmark and the
-      scriptless fallback reloads every four seconds, so a thread needs an identifier that
-      survives a reload without asking anything again, and `MAX_REMEMBERED = 64` evicts
-      oldest-first and would currently drop a conversation's own earlier turns out from under
-      it. Done when a reader can ask a second question that depends on the first without
-      retyping it, the page shows which answer they are following up, the added wait for a
-      follow-up over a first question is recorded as a measurement naming the machine it was
-      taken on, a thread survives the scriptless reload path, and the hub states how long it
-      keeps one — the front page now promises that nothing a reader types leaves the room, and
-      a retained conversation is a bigger promise than a single question was.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
@@ -470,6 +440,33 @@ is in the way now.
       cannot come back
       ([`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md#the-first-real-content-pack)).
 
+- [x] WP5: Let a reader ask a follow-up, and have the hub remember what they were talking
+      about. A thread is a URL and nothing else — `/ask?q=…&after=<key>&on=model|books`, with
+      the turn it follows in the key — so the scriptless four-second reload, `ask.js`'s poll,
+      a bookmark and the back button all land on the same record instead of asking the model
+      again. The earlier turns are **copied into** the follow-up rather than pointed at,
+      because records are evicted oldest-first and the oldest record in a conversation is its
+      own first turn. The page shows which of the two answers is being continued, and says
+      what the hub keeps: memory only, gone on restart, the last 64 questions.
+      **Measured on the build machine against the whole 59,585-title archive, CPU-only**: a
+      follow-up's first word costs **8.4 s more** than a first question's (2.121 s → 10.486 s),
+      and all of it is prompt — 74 tokens against 327, at ~31 tok/s. The KV cache did not
+      save it and the log says why: `llama-server` came up with four slots selected by
+      least-recently-used, the grounded pass runs between the two turns, and the follow-up
+      lands on a slot that has never seen the conversation. When the same address was asked
+      again and did land on a slot holding it, the prompt cost 1 token and 65 ms — so the
+      lever, if this ever needs to be cheaper, is routing a thread's turns to one slot.
+      Two design decisions the measurement settled rather than the other way round: carrying
+      the conversation into the **grounded** pass costs 17 tokens (750 → 767) because it
+      carries the earlier questions and never the model's unsourced prose, and retrieving on
+      the whole conversation is not a nicety — *what about for a child* alone returns
+      *Jed, the Poorhouse Boy* in 27 s cold, and inside the conversation returns snake-bite
+      passages in 0.036 s
+      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      [`scripts/measure_follow_up_wait.py`](scripts/measure_follow_up_wait.py),
+      `make follow-up-wait-measure`,
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#a-follow-up-and-what-it-costs-to-remember-one),
+      [`measurements/wp5-follow-up/`](measurements/wp5-follow-up/follow-up.md)).
 - [x] WP5: First concrete client device class install notes for Android/Termux
       ([`docs/CLIENT_ANDROID_TERMUX.md`](docs/CLIENT_ANDROID_TERMUX.md)).
 - [x] WP5: Second concrete client device class install notes for Linux laptops

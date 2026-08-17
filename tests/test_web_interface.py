@@ -258,6 +258,43 @@ def test_nothing_the_hub_serves_reaches_for_the_internet():
     assert "/library/demo-public-domain/community-health-notes" in result["checked"]
 
 
+def test_a_page_carrying_a_conversation_reaches_for_nothing_either():
+    """The one page the walk above cannot reach, checked directly.
+
+    `check_interface` asks the interface for every path it serves with no model attached, so
+    it never sees a finished answer and never sees the follow-up boxes under one. That is the
+    page a reader spends the longest on, so it is checked here from a rendered record instead.
+    """
+    from enable_ai_web import pages
+
+    record = {
+        "key": "abc123",
+        "question": "what about for a child",
+        "hits": [],
+        "answer": "Give small sips of water.",
+        "partial": "",
+        "status": "ready",
+        "wall_seconds": 12.0,
+        "library_status": "ready",
+        "library_answer": "Give small sips of water.",
+        "thread": [
+            {
+                "question": "how do you treat a fever",
+                "answer": "Rest and fluids.",
+                "on": "model",
+                "url": "/ask?q=how+do+you+treat+a+fever",
+            }
+        ],
+        "following": "model",
+    }
+
+    page = pages.ask_page(hub_config(), record)
+    findings = external_origins.check_document("/ask", page, "text/html")
+
+    assert findings == []
+    assert "Ask a follow-up" in page
+
+
 def test_the_external_origin_check_fails_on_a_pasted_font_tag(tmp_path):
     assets = tmp_path / "assets"
     assets.mkdir()
