@@ -244,10 +244,17 @@ line, an arrow. One gesture repeated rather than three components competing, and
 learnt to tap a question has already learnt these. The panels they replace were the second and
 third large actions on a page that should have one.
 
-**The reassurance stays first, and shrank.** A reader arrives here from a phone that has just
-told them the network is broken, so *No internet on this network, and none needed* is still the
-first thing on the page — but as a line with a green rule beside it rather than a full-width
-tinted band, which on a reflective screen was a slow, ugly redraw for one sentence.
+**The reassurance is gone, and that is a reversal with a cost.** *No internet on this network,
+and none needed* was the first thing on this page from the day it was built, because a reader
+arrives from a phone that has just told them the network is broken. It is removed at the owner's
+direction: it is a sentence explaining the hub to somebody who is here to use it, and this page
+is meant to be looked at rather than read. What carries it now is the footer's one line —
+*served entirely by this hub* — and the fact that the page plainly works while the phone says
+there is no internet. What would reverse this back is a reader in front of a real hub deciding
+the network warning is what stopped them.
+
+The Wi-Fi name went with it. `--network-name` is still taken and is still what the access-point
+work will advertise; no page prints it today.
 
 ### What has been checked here, and what has not
 
@@ -361,7 +368,7 @@ word.** Everything below follows from that one sentence.
 
 1. Retrieval runs (46 ms) and the passages are kept.
 2. The model is asked the question **alone**, and that answer streams immediately under the
-   label *Answered from the model, not from a book on this hub.*
+   label *From the model.*
 3. The grounded pass runs behind it, with the passages in front of the model, and appends
    underneath when it lands — *From the books on this hub*, with the citations.
 4. If the grounded pass reports the sources do not answer the question, the page says
@@ -382,6 +389,34 @@ Measured end to end over the public interface, on the archive, after the change:
 | First word on screen | 25.5 s | **under 1 s** |
 | Answer finished | ~35 s | 13 s |
 | Citations on the page | ~35 s | 42 s |
+
+### Two labels, and what a model's Markdown becomes
+
+**The two answers are told apart by a label each: *From the model* and *From the books on this
+hub*.** The first used to read *Answered from the model, not from a book on this hub* — a
+sentence that said the same thing twice, in the register of an apology, above every answer a
+reader would ever get. Shortened on 17 August 2026 at the owner's direction. The honesty
+requirement is unchanged and is met better by a pair of labels than by a disclaimer over one of
+them: a reader compares two sources rather than reading an excuse.
+
+**And a model writes Markdown, so the hub renders it.** Asked for first aid, a 4B model answers
+with `### For a child`, `1. **Stay calm.**` and bullet lists, and printing that verbatim shows a
+reader the model's transport instead of its answer. `pages._paragraphs` renders a small, closed
+set: paragraphs, `h3`, `ol`, `ul`, `li`, `strong`, `em`, `code`, and the citation link. Three
+things make it safe rather than a parser to be nervous about:
+
+- **Escaping happens first, line by line, on the way in.** Nothing a model writes can arrive as
+  markup; the tags on the page are all inserted by the hub afterwards, which is the same order
+  the citation linking has always used.
+- **Every inline marker needs its pair.** The answer region re-renders about once a second while
+  the model types, and an unclosed `**` stays two asterisks until the closing one arrives rather
+  than turning the rest of the answer bold.
+- **A blank line does not end a list.** Models put one between numbered steps as often as not,
+  and closing there would turn six steps into six lists of one.
+
+Headings come back as `h3` whatever level the model wrote, because an answer sits under this
+page's `h1` and above its `h2`, and a model's own heading level says nothing about this page.
+Tables are the one common thing not handled: a pipe table lands as text in a paragraph.
 
 ### What this costs, stated plainly
 

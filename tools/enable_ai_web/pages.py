@@ -65,19 +65,111 @@ def _cite_links(escaped, cited):
     return CITATION_MARKER.sub(link, escaped)
 
 
-def _paragraphs(text, cited=()):
-    """Model output as paragraphs, escaped.
+#: The Markdown a model actually writes. This is a reader's renderer, not a spec
+#: implementation: models emit headings, bold runs, numbered steps and bullets, and a reader
+#: who is shown `1. **Stay calm**:` instead of a numbered list is being shown the model's
+#: transport rather than its answer.
+HEADING_LINE = re.compile(r"^\s*(#{1,6})\s+(.*)$")
+BULLET_LINE = re.compile(r"^\s*[-*+]\s+(.*)$")
+NUMBERED_LINE = re.compile(r"^\s*\d+[.)]\s+(.*)$")
+BOLD_RUN = re.compile(r"\*\*(\S(?:[^*]*\S)?)\*\*")
+ITALIC_RUN = re.compile(r"(?<![*\w])\*(\S(?:[^*]*\S)?)\*(?!\*)")
+CODE_RUN = re.compile(r"`([^`]+)`")
 
-    Half an answer goes through exactly the same escaping as a whole one. Partial text is
-    still text a model wrote, and the moment a page has two ways of putting model output on
-    it, one of them is the one that eventually forgets to escape.
+
+def _inline(escaped, cited):
+    """Bold, italic, code and citation links, over text that is already escaped.
+
+    Every one of these requires its closing marker, which is what makes it safe on a half-
+    written answer: the page renders four times a second while the model types, and an
+    unclosed `**` stays two asterisks until the model finishes the pair rather than turning
+    the rest of the answer bold.
+    """
+    out = CODE_RUN.sub(r"<code>\1</code>", escaped)
+    out = BOLD_RUN.sub(r"<strong>\1</strong>", out)
+    out = ITALIC_RUN.sub(r"<em>\1</em>", out)
+    return _cite_links(out, cited)
+
+
+def _paragraphs(text, cited=()):
+    """Model output as HTML: paragraphs, headings and lists, escaped before anything else.
+
+    The escaping happens line by line on the way in, so nothing a model writes can reach the
+    page as markup and there is exactly one path that renders model output. What comes out is
+    a small, closed set of tags -- p, h3, ul, ol, li, strong, em, code and the citation link.
+
+    Lines inside a paragraph are joined rather than kept: a model's own wrapping is not the
+    author's, and a phone re-wraps to its own width.
     """
     cited = set(cited)
-    return "\n".join(
-        "        <p>{0}</p>".format(_cite_links(_text(paragraph.strip()), cited))
-        for paragraph in (text or "").split("\n\n")
-        if paragraph.strip()
-    )
+    blocks = []
+    paragraph = []
+    items = []
+    kind = None
+    blank = False
+
+    def flush_paragraph():
+        if paragraph:
+            blocks.append("        <p>{0}</p>".format(_inline(" ".join(paragraph), cited)))
+            del paragraph[:]
+
+    def flush_list():
+        nonlocal kind
+        if items:
+            blocks.append(
+                "        <{tag}>\n{items}\n        </{tag}>".format(
+                    tag=kind,
+                    items="\n".join(
+                        "          <li>{0}</li>".format(_inline(item, cited))
+                        for item in items
+                    ),
+                )
+            )
+            del items[:]
+        kind = None
+
+    for raw in (text or "").split("\n"):
+        line = _text(raw).strip()
+        if not line:
+            flush_paragraph()
+            # A blank line does not close a list. Models put one between numbered steps as
+            # often as not, and closing here would turn six steps into six lists of one.
+            blank = True
+            continue
+
+        heading = HEADING_LINE.match(line)
+        if heading:
+            flush_paragraph()
+            flush_list()
+            # h3, because an answer sits under the page's h1 and above its "where this came
+            # from" h2. A model's own heading level means nothing about this page.
+            blocks.append("        <h3>{0}</h3>".format(_inline(heading.group(2), cited)))
+            blank = False
+            continue
+
+        numbered = NUMBERED_LINE.match(line)
+        bullet = None if numbered else BULLET_LINE.match(line)
+        if numbered or bullet:
+            flush_paragraph()
+            wanted = "ol" if numbered else "ul"
+            if kind != wanted:
+                flush_list()
+                kind = wanted
+            items.append((numbered or bullet).group(1))
+            blank = False
+            continue
+
+        if items and not blank:
+            # A wrapped continuation of the item above it.
+            items[-1] += " " + line
+        else:
+            flush_list()
+            paragraph.append(line)
+        blank = False
+
+    flush_paragraph()
+    flush_list()
+    return "\n".join(blocks)
 
 
 def document(hub, title, body, description=None, refresh=None):
@@ -242,8 +334,8 @@ def ask_form(question="", autofocus=False, hero=False, label=None):
 #: this hub backs up, the other is one a book does, and that difference is the whole reason a
 #: follow-up has to name which it continues.
 FOLLOWING_LABELS = {
-    "model": "the answer written from the model",
-    "books": "the answer written from the books on this hub",
+    "model": "the model's answer",
+    "books": "the books' answer",
 }
 
 
@@ -276,10 +368,7 @@ def followup_form(record, on):
 #: The honest statement is a count and a power cycle rather than a duration. A conversation is
 #: held in the hub's memory and written to no disk, so it does not survive a restart, and the
 #: desk keeps the last `MAX_REMEMBERED` questions asked by anyone.
-KEEPING_NOTE = (
-    "This conversation is only in this hub's memory. It is not written down anywhere, it is "
-    "gone when the hub restarts, and the hub keeps only the last {0} questions asked on it."
-)
+KEEPING_NOTE = "Kept in memory only: gone when the hub restarts, or after {0} more questions."
 
 
 def _keeping_note():
@@ -316,7 +405,7 @@ def thread_block(record):
             """        <li>
           <p class="asked">{asked}</p>
           <details class="followed">
-            <summary>You followed {what}</summary>
+            <summary>Following {what}</summary>
 {paragraphs}
           </details>
         </li>""".format(
@@ -419,12 +508,6 @@ def welcome_page(hub, summary, from_portal=False):
     questions they can tap instead of typing; the library and the catalogue are still here,
     below, for the reader who would rather look than ask.
     """
-    network = (
-        " You are on <span class=\"hostname\">{0}</span>.".format(_text(hub["network_name"]))
-        if hub.get("network_name")
-        else ""
-    )
-
     portal_note = ""
     if from_portal:
         # Android and iOS both open captive portals in a cut-down sign-in window that
@@ -458,8 +541,6 @@ def welcome_page(hub, summary, from_portal=False):
   </div>
   <main id="main">
     <div class="wrap">
-      <p class="offline"><strong>No internet on this network, and none needed.</strong>
-      Everything here is on the hub in this room.{network}</p>
 {ask}{examples}{portal_note}
       <h2 class="asknudge">The rest of the hub</h2>
       <ul class="doors">
@@ -472,7 +553,6 @@ def welcome_page(hub, summary, from_portal=False):
   </main>
 """.format(
         name=_text(hub["name"]),
-        network=network,
         nav=_nav(hub, "/"),
         # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the
         # bottom two-thirds of the screen, which is exactly where the tappable questions are.
@@ -707,14 +787,6 @@ def answer_region(record):
             tail=tail,
         )
 
-    if record.get("thread"):
-        # A follow-up is not searched for. The hub had been guessing search terms out of the
-        # conversation and never showing them, which is a search feature hiding inside an
-        # answer; the books are for a question a reader asks deliberately.
-        answer += """      <p class="threadnote">A follow-up is answered by the model on its own.
-        Ask a new question to search the books on this hub.</p>
-"""
-
     # Nothing on this page is still moving, so a box is safe to type into. Both boxes appear
     # together or not at all: they are governed by the same `done` the poller stops on, and a
     # form that appeared while the second answer was still landing would be wiped by the swap.
@@ -727,13 +799,12 @@ def answer_region(record):
         if settled and record.get("library_status") == "ready"
         else ""
     )
-    # What the hub keeps is said once, under the first box a reader meets rather than at the
-    # foot of the page: it is a promise about the thing they are about to do, and past three
-    # citations on a phone it would not be read.
-    if follow_model:
-        follow_model += _keeping_note()
-    elif follow_books:
+    # What the hub keeps is said once, under the last box before the citations. Under the
+    # first box it split the two answers apart; under the citations nobody would reach it.
+    if follow_books:
         follow_books += _keeping_note()
+    elif follow_model:
+        follow_model += _keeping_note()
     return answer + follow_model + _library_block(record, cited, sources, follow_books)
 
 

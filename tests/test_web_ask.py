@@ -661,8 +661,11 @@ def test_a_follow_up_does_not_go_near_the_books(packs, monkeypatch):
         assert second["retrieval_query"] is None
         assert second["hits"] == []
         assert second["library_status"] == "skipped"
-        # And the page says so rather than leaving a reader wondering where the books went.
-        assert "answered by the model on its own" in ask_page(hub_config(), second)
+        # The page says where the answer came from with the label it puts on every unsourced
+        # answer, and says nothing else about it: there is no books section to explain away.
+        page = ask_page(hub_config(), second)
+        assert "From the model" in page
+        assert "From the books on this hub" not in page
     finally:
         desk.close()
 
@@ -790,11 +793,12 @@ def test_the_follow_up_box_only_appears_under_a_finished_answer():
     page = pages.ask_page(hub, record)
 
     assert page.count("Ask a follow-up") == 2
+    assert "the model&#x27;s answer" in page and "the books&#x27; answer" in page
     assert '<input type="hidden" name="after" value="k">' in page
     assert '<input type="hidden" name="on" value="model">' in page
     assert '<input type="hidden" name="on" value="books">' in page
     # And the hub says what it does with a conversation, where one is about to be started.
-    assert "only in this hub's memory" in page
+    assert "Kept in memory only" in page
 
 
 def test_the_page_says_which_of_the_two_answers_a_follow_up_continues():
@@ -813,7 +817,7 @@ def test_the_page_says_which_of_the_two_answers_a_follow_up_continues():
     page = pages.ask_page(hub_config(), record)
 
     assert "Earlier in this conversation" in page
-    assert "the answer written from the books on this hub" in page
+    assert "Following the books&#x27; answer" in page
     assert "Keep the limb still." in page
     # The earlier turn is a page of its own, and going back to it is one tap.
     assert 'href="/ask?q=how+do+you+treat+a+snake+bite"' in page
@@ -861,3 +865,65 @@ def test_a_thread_is_a_url_that_both_the_page_and_the_poller_resolve(library, mo
         assert "after={0}".format(first["key"]) in record["url"]
     finally:
         interface.desk.close()
+
+
+# -- what a model writes, rendered -----------------------------------------------------
+
+
+def test_a_models_markdown_is_rendered_rather_than_printed():
+    # Models answer in Markdown: headings, bold runs and numbered steps. Printing that
+    # verbatim shows a reader the model's transport instead of its answer.
+    answer = (
+        "### For a child\n\n"
+        "The same principles apply, with **less pressure**:\n\n"
+        "1. Keep the child still.\n"
+        "2. Call for help.\n\n"
+        "- Do not cut the wound\n"
+        "- Do not apply ice\n\n"
+        "Use `pressure immobilisation` if you are trained [C1]."
+    )
+
+    html = pages._paragraphs(answer, cited={"C1"})
+
+    assert "<h3>For a child</h3>" in html
+    assert "<strong>less pressure</strong>" in html
+    assert html.count("<ol>") == 1 and html.count("<li>Keep the child still.</li>") == 1
+    assert html.count("<ul>") == 1 and "<li>Do not apply ice</li>" in html
+    assert "<code>pressure immobilisation</code>" in html
+    assert '<a class="cite" href="#C1">[C1]</a>' in html
+    # Nothing of the syntax survives into the reading column.
+    assert "###" not in html and "**" not in html
+
+
+def test_markdown_rendering_escapes_before_it_formats():
+    html = pages._paragraphs("**<script>alert(1)</script>** and <b>x</b>")
+
+    assert "<script>" not in html
+    assert "<b>x</b>" not in html
+    assert "&lt;script&gt;" in html
+    # The bold run around the escaped text is still the page's own markup.
+    assert "<strong>&lt;script&gt;" in html
+
+
+def test_a_half_written_answer_does_not_turn_bold_halfway():
+    # The page renders four times a second while the model types. An unclosed marker has to
+    # stay text until its pair arrives, or the rest of the answer changes weight mid-word.
+    html = pages._paragraphs("Keep the limb still. **Do not")
+
+    assert "<strong>" not in html
+    assert "**Do not" in html
+
+
+def test_a_numbered_list_survives_the_blank_lines_a_model_puts_between_steps():
+    # Models put a blank line between numbered steps as often as not. Treating that as the end
+    # of the list would turn six steps into six lists of one.
+    html = pages._paragraphs("1. First\n\n2. Second\n\n3. Third")
+
+    assert html.count("<ol>") == 1
+    assert html.count("<li>") == 3
+
+
+def test_a_paragraph_after_a_list_is_a_paragraph_again():
+    html = pages._paragraphs("- one\n- two\n\nThat is all.")
+
+    assert html.index("</ul>") < html.index("<p>That is all.</p>")

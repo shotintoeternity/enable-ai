@@ -481,22 +481,6 @@ footer p {
    that has just said "no internet" does not need to be told the brand, they need to be asked
    something. */
 
-/* The reassurance, first, because of where the reader has just been -- and one line rather
-   than the flooded band it used to be, which on a reflective screen is a slow ugly redraw. */
-.offline {
-  margin: 0 0 1.5rem;
-  padding-left: 0.9rem;
-  border-left: 3px solid var(--signal);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
-.offline strong {
-  display: block;
-  color: var(--ink);
-}
-
 /* The two other doors. Same rule, same arrow, same thumb-sized row as .examples: a reader who
    has learnt to tap a question has already learnt these. */
 .doors {
@@ -817,6 +801,66 @@ h1.question {
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ink-soft);
+}
+
+/* What a model writes, once it is rendered rather than printed. Headings, numbered steps and
+   bullets all come back in the reading face at reading size: an answer is prose with structure
+   in it, not a console dump, and a reader who is shown `1. **Stay calm**:` is being shown the
+   model's transport instead of its answer. */
+.answer h3,
+.library h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.answer h3:first-child,
+.library h3:first-child {
+  margin-top: 0;
+}
+
+.answer ol,
+.answer ul,
+.library ol,
+.library ul {
+  margin: 0 0 0.85rem;
+  padding-left: 1.35rem;
+}
+
+.answer li,
+.library li {
+  margin-bottom: 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.answer li:last-child,
+.library li:last-child {
+  margin-bottom: 0;
+}
+
+/* The marker is the one part of a list that is the page talking rather than the model. */
+.answer ol,
+.library ol {
+  list-style-position: outside;
+}
+
+.answer li::marker,
+.library li::marker {
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+}
+
+.answer code,
+.library code {
+  font-family: var(--mono);
+  font-size: 0.875em;
+  word-break: break-word;
 }
 
 /* A citation marker inside the prose, taking the reader to the passage it claims. Marked

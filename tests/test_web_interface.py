@@ -29,16 +29,17 @@ def _body(response):
     return response.body.decode("utf-8")
 
 
-def test_welcome_page_names_the_hub_and_the_network(interface):
+def test_welcome_page_names_the_hub_and_how_to_come_back(interface):
     response = interface.respond("/", {}, host="enable-ai-hub.local", client="10.0.0.2")
     body = _body(response)
 
     assert response.status == 200
     assert "Enable AI Hub" in body
-    assert "EXAMPLE-HUB" in body
-    # The first thing the page says is why the phone reported no internet.
-    assert "No internet on this network" in body
     assert "enable-ai-hub.local" in body
+    # The page no longer explains the network it is on. The footer's one line -- served
+    # entirely by this hub -- is the whole of what it says about itself.
+    assert "No internet on this network" not in body
+    assert "Served entirely by this hub" in body
 
 
 def test_the_front_page_opens_with_the_question_box(interface):
@@ -56,7 +57,8 @@ def test_the_front_page_opens_with_the_question_box(interface):
     box = body.index('<form class="ask hero"')
     assert box < body.index('<ul class="doors">')
     assert box < body.index("come back")
-    assert body.index("No internet on this network") < box
+    # Nothing of the page's own prose is above it. The nav is, and is meant to be.
+    assert body.index('<main id="main">') < box
 
 
 def test_the_front_page_offers_questions_a_reader_can_tap(interface):

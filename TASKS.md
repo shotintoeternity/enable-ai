@@ -144,6 +144,11 @@ workstation; the first row below waits on nothing and constrains all of them.
       one thing the hub serves that can fetch with no tag in the markup to find
       ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
       [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)).
+      **A model's Markdown is now rendered rather than printed**: headings, numbered steps,
+      bullets, bold and inline code come back as a small closed set of tags, escaped line by
+      line on the way in, with every inline marker needing its pair so a half-written answer
+      never turns bold halfway. Two labels tell the answers apart — *From the model* and
+      *From the books on this hub* — replacing a disclaimer sentence over the first of them.
       What is left is the phone: nothing has been read on one.
 - [ ] WP5: Let a reader search the books themselves. The hub carries a 16.96 GB full-text
       index over 59,585 books and **a reader cannot touch it**: `/catalogue` searches titles,

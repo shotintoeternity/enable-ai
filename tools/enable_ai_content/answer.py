@@ -62,7 +62,13 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=
 
 
 #: What the hub says above an answer it wrote without a book behind it.
-UNSOURCED_NOTICE = "Answered from the model, not from a book on this hub."
+#:
+#: Three words, and they are a label rather than a disclaimer. The long version --
+#: "Answered from the model, not from a book on this hub" -- said the same thing twice and
+#: said it in the register of an apology. This one pairs with "From the books on this hub"
+#: over the grounded answer, so the two answers are told apart by reading their labels
+#: instead of by reading a sentence about the difference.
+UNSOURCED_NOTICE = "From the model"
 
 #: How a grounded pass reports that the library does not cover the question. The system prompt
 #: above asks for this wording, so this is the phrase to look for rather than a guess.
