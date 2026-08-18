@@ -206,14 +206,17 @@ def ask_form(question="", autofocus=False, hero=False, label=None):
     asked once and knows what the box is for.
     """
     if hero:
+        # The label is the page's <h1> as well as the field's label. It is a question rather
+        # than a slogan, and it is set in the reading face: on this interface sans is the hub
+        # talking and serif is what people and books say, so a question in serif reads as
+        # somebody asking the reader something instead of a product naming a feature.
         return """      <form class="ask hero" method="get" action="/ask">
-        <label for="q">Ask anything!</label>
-        <p class="askhint" id="askhint">Type a question the way you would say it out loud,
-        then press Ask. The answer is written here on this hub, and nothing you type leaves
-        this room.</p>
+        <h1><label for="q">What do you want to know?</label></h1>
+        <p class="askhint" id="askhint">Type it the way you would say it out loud. The answer
+        is written here, on the hub in this room, and nothing you type leaves it.</p>
         <input id="q" type="search" name="q" value="{question}" autocomplete="off"
                aria-describedby="askhint"
-               placeholder="how is soap made from ash and fat"{autofocus}>
+               placeholder="how do I make drinking water safe"{autofocus}>
         <button type="submit">Ask</button>
       </form>
 """.format(
@@ -375,7 +378,7 @@ def _example_questions():
         )
         for question in EXAMPLE_QUESTIONS
     )
-    return """      <h2 class="asknudge">Not sure what to ask? Tap one of these</h2>
+    return """      <h2 class="asknudge">Or tap one of these</h2>
       <ul class="examples">
 {items}
       </ul>
@@ -417,7 +420,7 @@ def welcome_page(hub, summary, from_portal=False):
     below, for the reader who would rather look than ask.
     """
     network = (
-        '<p class="network">Wi-Fi: {0}</p>'.format(_text(hub["network_name"]))
+        " You are on <span class=\"hostname\">{0}</span>.".format(_text(hub["network_name"]))
         if hub.get("network_name")
         else ""
     )
@@ -435,52 +438,36 @@ def welcome_page(hub, summary, from_portal=False):
             hostname=_text(hub["hostname"])
         )
 
-    # Both doors are quiet now. Asking is the thing this page is for, and two green-bordered
-    # panels under the box would compete with it; a reader who came to browse is looking for
-    # the word "books" and finds it here and in the nav.
-    action = """      <a class="action secondary" href="/library">
-        <span class="label">Read the books themselves</span>
-        <span class="detail">{summary}</span>
-      </a>
+    # The two other things this hub can do, in the same shape as the four questions above
+    # them: a rule, a line, an arrow. One repeated gesture on the page instead of three
+    # different ones, and the reader who has learnt to tap a question has learnt these.
+    doors = """        <li><a href="/library"><span class="what">Read the books</span>
+        <span class="count">{summary}</span></a></li>
 """.format(
         summary=_summary_sentence(summary)
     )
     if summary.get("catalogue_works"):
-        # The second door: what the hub knows about, as opposed to what it holds. Kept below
-        # the library because a reader who can read something now should be offered that
-        # first.
-        action += """      <a class="action secondary" href="/catalogue">
-        <span class="label">Search every book Gutenberg has</span>
-        <span class="detail">{works:,} works listed &middot; {held:,} of them here to read</span>
-      </a>
+        doors += """        <li><a href="/catalogue"><span class="what">Search the catalogue</span>
+        <span class="count">{works:,} works listed &middot; {held:,} here to read</span></a></li>
 """.format(works=summary["catalogue_works"], held=summary["titles"])
 
-    body = """  <div class="state">
+    body = """  <div class="sitehead">
     <div class="wrap">
-      <p><strong>No internet on this network, and none needed.</strong>
-      Everything here is stored on the hub in this room. What you read never leaves it.</p>
-    </div>
-  </div>
-  <header class="masthead">
-    <div class="wrap">
-      <h1>{name}</h1>
-      {network}
-    </div>
-  </header>
-  <div class="sitehead">
-    <div class="wrap">
+      <a class="site" href="/">{name}</a>
 {nav}    </div>
   </div>
   <main id="main">
     <div class="wrap">
+      <p class="offline"><strong>No internet on this network, and none needed.</strong>
+      Everything here is on the hub in this room.{network}</p>
 {ask}{examples}{portal_note}
-      <h2>Or look through the books yourself</h2>
-{action}
-      <h2>Coming back</h2>
-      <p>While you are connected to this network, type
-      <span class="hostname">{hostname}</span> into any browser. If that does not work, use
-      <span class="hostname">{address}</span>. There is nothing to install and no account to
-      make.</p>
+      <h2 class="asknudge">The rest of the hub</h2>
+      <ul class="doors">
+{doors}      </ul>
+      <p class="comeback">While you are on this network, type
+      <span class="hostname">{hostname}</span> into any browser to come back, or
+      <span class="hostname">{address}</span> if that does not work. Nothing to install, no
+      account to make.</p>
     </div>
   </main>
 """.format(
@@ -494,7 +481,7 @@ def welcome_page(hub, summary, from_portal=False):
         ask=ask_form(hero=True),
         examples=_example_questions(),
         portal_note=portal_note,
-        action=action,
+        doors=doors,
         hostname=_text(hub["hostname"]),
         address=_text(hub["address"]),
     )
@@ -719,6 +706,14 @@ def answer_region(record):
             paragraphs=_paragraphs(text, cited),
             tail=tail,
         )
+
+    if record.get("thread"):
+        # A follow-up is not searched for. The hub had been guessing search terms out of the
+        # conversation and never showing them, which is a search feature hiding inside an
+        # answer; the books are for a question a reader asks deliberately.
+        answer += """      <p class="threadnote">A follow-up is answered by the model on its own.
+        Ask a new question to search the books on this hub.</p>
+"""
 
     # Nothing on this page is still moving, so a box is safe to type into. Both boxes appear
     # together or not at all: they are governed by the same `done` the poller stops on, and a

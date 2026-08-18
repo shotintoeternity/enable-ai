@@ -257,15 +257,6 @@ def main(argv=None):
                     args.model,
                 ),
             ),
-            "grounded_follow_up": timings(
-                args.endpoint,
-                request_body(
-                    args.follow_up,
-                    {"query": second["retrieval_query"], "hits": first_record["hits"]},
-                    args.model,
-                    prior_questions=second["thread_questions"],
-                ),
-            ),
         }
     finally:
         desk.close()

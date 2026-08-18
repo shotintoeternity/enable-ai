@@ -112,46 +112,6 @@ input:focus-visible {
   background: var(--signal-tint);
 }
 
-/* The state band. A reader arrives here from a phone that has just told them the network
-   has no internet, which on every other network in their life means something is broken.
-   The first thing the hub says is that nothing is broken. */
-.state {
-  border-top: 4px solid var(--signal);
-  background: var(--signal-tint);
-}
-
-.state p {
-  margin: 0;
-  padding: 0.9rem 0;
-  font-size: 0.9375rem;
-}
-
-.state strong {
-  display: block;
-  font-size: 1.0625rem;
-}
-
-/* Masthead: the hub's name, and under it the network name the reader tapped a moment ago
-   in their Wi-Fi list. The second line is what proves the first one is about this room. */
-.masthead {
-  padding: 2.25rem 0 1.75rem;
-}
-
-.masthead h1 {
-  margin: 0;
-  font-size: 2rem;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-}
-
-.masthead .network {
-  margin: 0.6rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-
 .sitehead {
   padding: 1.25rem 0;
   border-bottom: 1px solid var(--edge);
@@ -475,16 +435,6 @@ footer p {
   font-size: 0.9375rem;
 }
 
-/* The second action on the front page is quieter than the first: a reader who can read
-   something now should be offered that before a directory of what we do not have. */
-.action.secondary {
-  border-color: var(--edge);
-}
-
-.action.secondary .label {
-  color: var(--ink);
-}
-
 /* The navigation across the shelves. It is a row of links and nothing else: a menu that
    needs a script to open is a menu that does not open for the reader this hub is for. */
 .sitehead .wrap {
@@ -519,6 +469,95 @@ footer p {
 .shelves a[aria-current="page"] {
   color: var(--ink);
   border-bottom-color: var(--signal);
+}
+
+
+/* The front page.
+
+   One screen, three things on it: the question, the box, and four questions a reader can tap
+   instead of typing. Everything the hub can also do is below them, quiet, in the same shape as
+   the four questions -- one gesture repeated rather than three components competing. The page
+   used to open with the hub's name in 30 px type above a form; a reader arriving from a phone
+   that has just said "no internet" does not need to be told the brand, they need to be asked
+   something. */
+
+/* The reassurance, first, because of where the reader has just been -- and one line rather
+   than the flooded band it used to be, which on a reflective screen is a slow ugly redraw. */
+.offline {
+  margin: 0 0 1.5rem;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--signal);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.offline strong {
+  display: block;
+  color: var(--ink);
+}
+
+/* The two other doors. Same rule, same arrow, same thumb-sized row as .examples: a reader who
+   has learnt to tap a question has already learnt these. */
+.doors {
+  margin: 0 0 var(--step);
+  padding: 0;
+  list-style: none;
+}
+
+.doors li {
+  border-top: 1px solid var(--edge);
+}
+
+.doors li:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+
+.doors a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  padding: 0.85rem 0;
+  min-height: 3rem;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.doors .what {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+/* The count wraps to its own line under the label; the arrow stays up beside the label, where
+   it says the row goes somewhere. Ordering rather than nesting, so the markup stays one link
+   with two spans in it. */
+.doors .count {
+  order: 3;
+  flex: 1 1 100%;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.doors a::after {
+  content: "\2192";
+  order: 2;
+  flex: none;
+  color: var(--signal);
+}
+
+.doors a:hover,
+.doors a:focus {
+  background: var(--signal-tint);
+}
+
+/* How to get back here. The last thing on the page because it is the last thing a reader
+   needs, and set in the utility register: the two names are strings to be typed. */
+.comeback {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
 }
 
 /* The question box. Same shape as the catalogue search, because they are the same gesture,
@@ -563,22 +602,29 @@ footer p {
   cursor: pointer;
 }
 
-/* The front page's version of the box. Its label is the page's call to action rather than a
-   caption over a field: the reader this is sized for has not used an interface like this
-   before and needs telling what to do, not what the field is called. Making the instruction
-   the label is also what keeps the sentence a screen reader announces the same as the one on
-   the screen, instead of a heading and a label saying two different things. */
+/* The front page's version of the box. The label is the page's heading -- one element doing
+   one job, and a screen reader announcing the same sentence that is on the screen instead of a
+   heading and a label saying two different things.
+
+   It is set in the reading face. Everywhere else on this interface sans is the hub talking and
+   serif is what people and books say, so a question in serif reads as somebody asking the
+   reader something rather than a product naming its feature. It is the largest type the hub
+   sets, and it is the only place that size is used. */
 .ask.hero {
-  margin: 1.75rem 0 var(--step);
+  margin: 0 0 var(--step);
+}
+
+.ask.hero h1 {
+  margin: 0 0 0.5rem;
 }
 
 .ask.hero label {
   display: block;
-  margin-bottom: 0.4rem;
-  font-size: 1.875rem;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  font-family: var(--serif);
+  font-size: 2.125rem;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -604,7 +650,7 @@ footer p {
 }
 
 .asknudge {
-  margin: var(--step) 0 0.5rem;
+  margin: 1.25rem 0 0.5rem;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;

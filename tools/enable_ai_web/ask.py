@@ -226,15 +226,14 @@ class AnswerDesk:
                 return dict(record)
 
         thread, forgotten = self.thread_after(after, on)
-        # A follow-up has nothing of its own to search for: "what about for a child?" retrieves
-        # noise on its own words. So the conversation's questions are searched together. That
-        # costs no model call on the critical path -- the alternative, having the model rewrite
-        # the question into a standalone one, is the 25 seconds this design exists to avoid --
-        # and the planner already orders terms rarest-first and gives up the commonest, so the
-        # earlier turn's topic words survive and the qualifier is left to the model reading the
-        # passages. See docs/WEB_INTERFACE.md.
-        retrieval_query = " ".join([turn["question"] for turn in thread] + [question])
-        hits = self.find(retrieval_query)
+        # A follow-up does not go near the books. Decided on 17 August 2026, at the owner's
+        # direction, and it removes a guess rather than a feature: "what about for a child?"
+        # has nothing of its own to search for, so the hub had been searching the conversation
+        # on the reader's behalf -- inventing terms, never showing them, and charging a
+        # forty-second grounded pass for the result. Searching the library is a thing a reader
+        # should do deliberately and see the terms of. See docs/WEB_INTERFACE.md.
+        retrieval_query = None if thread else question
+        hits = self.find(retrieval_query) if retrieval_query else []
         record = {
             "key": key,
             "question": question,
@@ -333,16 +332,7 @@ class AnswerDesk:
         it is done -- so there is nothing to be gained by reading it a token at a time.
         """
         retrieval = {"query": record["retrieval_query"], "hits": record["hits"]}
-        body = request_body(
-            record["question"],
-            retrieval,
-            self.model,
-            mode=self.mode,
-            # The questions only. The model's own earlier answer had no book behind it, and
-            # letting it into this prompt would launder an unsourced paragraph into a sourced
-            # one under a citation.
-            prior_questions=[turn["question"] for turn in record["thread"]],
-        )
+        body = request_body(record["question"], retrieval, self.model, mode=self.mode)
         started = time.monotonic()
         try:
             payload, _ = call_endpoint(self.endpoint, body, timeout=ANSWER_TIMEOUT_SECONDS)

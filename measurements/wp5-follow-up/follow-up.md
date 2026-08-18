@@ -43,6 +43,23 @@ requests. The script has been fixed to pass the retrieved passages; this record 
 before that and is not re-run, because re-running it warm would measure the cache rather than
 the work.
 
+## What changed after this was taken
+
+**A follow-up no longer retrieves anything.** On the day this was run the hub answered a
+follow-up by searching the whole conversation and running a grounded pass over what came back;
+at the owner's direction that was removed, and a follow-up is now answered by the model alone
+([`docs/WEB_INTERFACE.md`](../../docs/WEB_INTERFACE.md#a-follow-up-does-not-go-near-the-books)).
+
+Which of the numbers below still describe the hub:
+
+- **The first question's, all of them.** A first question is unchanged.
+- **The follow-up's first word and its 8.4-second penalty.** That is the model pass, which is
+  what a follow-up now consists of.
+- **Not the grounded follow-up.** The 767-token prompt, the 40.5 s, the *uncovered* verdict:
+  the hub does not do this any more. They are kept here because they are the measurement that
+  settled the decision — forty seconds of a reader's time, spent on terms the hub invented and
+  never showed them, to be told the library had nothing.
+
 ## What a reader waits for
 
 Both questions asked through the same `AnswerDesk` the interface uses, against the whole
@@ -79,8 +96,11 @@ The rule that an unsourced answer never enters the prompt of the answer that cla
 sourced was made for honesty; it happens to be nearly free, and the alternative would not have
 been.
 
-**Searching the conversation rather than the follow-up is not a nicety, it is the only thing
-that works.** *What about for a child* asked alone retrieves *The Child and Childhood in
+**Searching the conversation is the only version of conversational retrieval that works — and
+the hub does not do it any longer.** The decision went the other way for a reason this
+measurement cannot settle: a search the reader never sees is the wrong shape, however well it
+performs. What the numbers do settle is that the alternative on the table was not "search the
+follow-up instead". *What about for a child* asked alone retrieves *The Child and Childhood in
 Folk-Thought*, *Jed, the Poorhouse Boy* and a *Treatise on Parents and Children*, and the model
 answers it with advice about toys, screen time and choking hazards. Asked inside the
 conversation, the planner keeps `bite`, `snake`, `treat` **and** `child` — rarest first, and

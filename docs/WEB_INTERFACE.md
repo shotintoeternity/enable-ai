@@ -201,23 +201,30 @@ into the build is what makes anything ask.
 
 ## The front page asks a question
 
-**Decision, 13 August 2026: the front page opens with the question box, a sentence telling a
-reader what to put in it, and four questions they can tap instead of typing one. What the hub
-is, and what is on it, comes after.**
+**Decision, 17 August 2026 (sharpens the decision of 13 August): the front page is the question,
+the box, and four questions a reader can tap. Everything else on it is one line long.**
 
-The page this replaces opened with a sentence describing the hub, put the box under it, and
-offered the library as the one large action. That is a page to be read before it can be used,
-and it made browsing the obvious move — which is the wrong thing to make obvious on a hub whose
-main capability is that it will answer you.
+The 13 August page had already put the box first. What it kept was furniture: a tinted band, the
+hub's name at 28 px, the nav, the box, four questions, a heading and two panels for the library
+and the catalogue, and a heading and a paragraph about coming back — **seven headings before the
+reader had done anything**. Each was defensible on its own and together they made a page to be
+understood rather than used.
 
-Three things follow from who arrives here.
+What is on it now, in order: one line saying the network is fine, the question, the box, the
+four taps. Then a small heading and two rows for the rest of the hub, and one line about coming
+back. On a 390 px screen the first four of those are the first screen, and nothing else is.
 
-**The call to action is the box's own label.** *Ask anything!* is what a reader sees, and it is
-the `<label for="q">` rather than a heading sitting above one. Somebody who has not used an
-interface like this before needs telling what to do more than they need telling what the field
-is called, and making the instruction the label is also what keeps the sentence a screen reader
-announces the same as the sentence on the screen, instead of a heading and a caption saying two
-different things.
+**The question is the page's `<h1>` and the box's `<label>`, and it is one element doing one
+job.** *What do you want to know?* replaces *Ask anything!*: it asks the reader something rather
+than telling them what the product allows, and it puts them in the position of answering. The
+label being the heading is what keeps the sentence a screen reader announces the same as the one
+on the screen.
+
+**It is set in the reading face.** Everywhere else on this interface, sans is the hub talking and
+serif is what people and books say. A question in serif therefore reads as somebody asking the
+reader something rather than as a feature label, and this is the only place the largest size is
+used. There are no new typefaces to reach for — the hub ships none and fetches none — so scale
+and face-as-voice are the whole of the typographic vocabulary here.
 
 **Four questions are offered as links that fill the box in.** A blank box with a placeholder
 tells a reader who has used a search engine what to do, and tells one who has not nothing at
@@ -225,29 +232,29 @@ all. `/ask?q=How%20is%20soap%20made%20from%20ash%20and%20fat%3F` is an ordinary 
 it runs the whole loop — the question, an answer, and the passages underneath it — with no
 keyboard opened and nothing spelled. They are practical questions rather than literary ones on
 purpose: the first thing a reader learns about this box should be that a real question is worth
-putting in it.
+putting in it. The placeholder is a fifth one rather than a repeat of a tappable one.
 
 **The box is not focused.** Autofocus would raise the phone's keyboard across the bottom of the
 screen, which is exactly where those four questions are, and the reader who most needs them is
 the one who would lose them. `/ask` still focuses its box, because a reader who has got there
 has already asked once and knows what it is for.
 
-The library and the catalogue are still on the page, under *Or look through the books
-yourself*, and both are now quiet panels rather than the green-bordered one the library used to
-carry. Two large actions under the box would compete with it, and a reader who came to browse
-is looking for the word "books", which is there and in the nav.
+**The library and the catalogue are rows, in the same shape as the four questions**: a rule, a
+line, an arrow. One gesture repeated rather than three components competing, and a reader who has
+learnt to tap a question has already learnt these. The panels they replace were the second and
+third large actions on a page that should have one.
 
-*Ask anything!* is also honest in a way it would not have been a few commits ago. Until
-[the model's answer was put first](#two-answers-and-why-the-models-comes-first), a question the
-library did not cover got a refusal, and inviting anything would have been inviting most people
-to be told no.
+**The reassurance stays first, and shrank.** A reader arrives here from a phone that has just
+told them the network is broken, so *No internet on this network, and none needed* is still the
+first thing on the page — but as a line with a green rule beside it rather than a full-width
+tinted band, which on a reflective screen was a slow, ugly redraw for one sentence.
 
 ### What has been checked here, and what has not
 
 Read in Chrome on this development Mac, in both palettes, at a 390 px layout width: the
 document lays out in 390 and does not scroll sideways — `scrollWidth` equals `clientWidth` —
-the four questions keep their arrows in the narrow column, and the hostname wraps rather than
-pushing the page wide. Headless Chrome on macOS will not open a window below 500 px, so that
+the four questions and the two rows below them keep their arrows in the narrow column, and the
+hostname wraps rather than pushing the page wide. Headless Chrome on macOS will not open a window below 500 px, so that
 was measured in a 390 px frame inside a wider window rather than in a 390 px window; it is a
 desktop browser being made narrow either way, which is the thing to hold against it.
 
@@ -494,33 +501,29 @@ If the turn being followed is gone by the time the follow-up is asked, the quest
 as a new one and the page says so. Answering *what about for a child?* as though nothing were
 missing would produce a confident reply with no idea what the child is for.
 
-### What each of the two answers is given
+### A follow-up does not go near the books
 
-There are two answers on this page and a follow-up to one is not a follow-up to the other, so a
-thread names which it is on and the page prints it: *You followed the answer written from the
-model*, or *…from the books on this hub*.
+**Decision, 17 August 2026, at the owner's direction: a follow-up is answered by the model
+alone. Nothing is retrieved for it, no grounded pass runs, and the page says so.**
 
-| | What the prompt carries |
-| --- | --- |
-| The model's answer | the thread's earlier questions **and** the answers being followed |
-| The library's answer | the thread's earlier questions, and nothing else |
+The version this replaces searched the whole conversation — *how do you treat a snake bite* plus
+*what about for a child* as one query — because a follow-up has nothing of its own to search
+for. It worked, in the narrow sense: the planner kept `bite snake treat child` and returned
+snake-bite passages in 36 ms. But look at what the hub was doing. It was **inventing search
+terms on a reader's behalf, never showing them, and charging a forty-second grounded pass for
+the result** — which on the archive came back *nothing on this hub covers this closely enough
+to quote*. That is a search feature hiding inside an answer, and a search feature should be a
+search feature: a reader typing words, seeing what they match, and correcting them. The hub does
+not have one yet ([`TASKS.md`](../TASKS.md) carries the row), and the honest thing in the
+meantime is to stop guessing rather than to guess out of sight.
 
-**An unsourced answer never enters the prompt of the answer that claims to be sourced.** A
-grounded answer's whole claim is that it was written from the passages printed under it; letting
-the model's own earlier paragraph into that prompt would launder a claim no book on this hub
-backs up into a sourced one under a citation. The earlier *questions* are a different thing —
-they are what the reader typed, and they cost a dozen tokens against the ~690 the passages
-already cost.
+A first question is unchanged: it retrieves, it gets both answers, and its citations are the
+same ones. What a reader loses is the second answer on a continuation, and what they get back is
+forty seconds and a page that does not imply a book stands behind a paragraph.
 
-### Retrieval searches the conversation, because a follow-up has nothing to search for
-
-*What about for a child?* retrieves noise on its own words. Rewriting it into a standalone
-question is another model call, and the whole two-answer design exists to keep model calls off
-the path to the first word. So the conversation's questions are searched **together**: the
-planner already drops the words a sentence is built from, orders what is left rarest-first and
-gives up the commonest, so the earlier turn's topic words are the ones that survive and the
-qualifier is left to the model reading the passages. It costs nothing — retrieval is 46 ms
-against a wait measured in tens of seconds.
+There are still two answers to follow up *from*, so a thread still names which it is on and the
+page still prints it — *You followed the answer written from the model*, or *…from the books on
+this hub*. Either way the continuation is the model's own, labelled as it always is.
 
 ### The thread is trimmed, and the trim is a limit on the wait
 

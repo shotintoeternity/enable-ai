@@ -27,31 +27,7 @@ def _context_block(retrieval):
     return "\n\n".join(lines)
 
 
-def _earlier_questions_block(prior_questions):
-    """What a follow-up carries into the grounded pass, and deliberately all it carries.
-
-    A grounded answer's whole claim is that it was written from the passages underneath it. The
-    model's own earlier answer was written from nothing, so putting it in this prompt would let
-    an unsourced paragraph be laundered into a sourced one under a citation. **An unsourced
-    answer never enters the prompt of the answer that claims to be sourced.**
-
-    The earlier *questions* are a different thing: they are what the reader typed, and without
-    them "what about for a child?" is not a question at all. They are also cheap -- a dozen
-    tokens against the ~690 the passages cost -- which matters, because prompt processing is
-    72% of this pass's wait. See docs/WEB_INTERFACE.md.
-    """
-    if not prior_questions:
-        return ""
-    asked = "\n".join(f"- {question}" for question in prior_questions)
-    return (
-        "Earlier questions in this conversation, for context only:\n"
-        f"{asked}\n\n"
-    )
-
-
-def request_body(
-    query, retrieval, model, mode="quick", max_tokens=None, stream=False, prior_questions=()
-):
+def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=False):
     if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")
 
@@ -71,7 +47,6 @@ def request_body(
             {
                 "role": "user",
                 "content": (
-                    f"{_earlier_questions_block(prior_questions)}"
                     f"Question:\n{query}\n\n"
                     f"Local sources:\n{_context_block(retrieval)}"
                 ),

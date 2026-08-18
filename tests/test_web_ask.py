@@ -639,47 +639,46 @@ def test_a_follow_up_carries_the_earlier_turn_into_the_model(packs, monkeypatch)
         desk.close()
 
 
-def test_the_grounded_pass_is_given_the_questions_and_never_the_unsourced_answer(
-    packs, monkeypatch
-):
-    # A grounded answer's whole claim is that it came from the passages under it. Letting the
-    # model's own earlier paragraph -- which no book on this hub backs up -- into this prompt
-    # would launder it into a sourced answer under a citation.
+def test_a_follow_up_does_not_go_near_the_books(packs, monkeypatch):
+    """The books are searched for a question a reader asked, and for nothing else.
+
+    Before 17 August 2026 a follow-up was answered by searching the whole conversation --
+    "how do you treat a snake bite" plus "what about for a child" -- which is the hub inventing
+    search terms on a reader's behalf and never showing them. That is a search feature hiding
+    inside an answer, and it was taken out at the owner's direction.
+    """
     grounded = []
-    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("Unsourced paragraph."))
+    monkeypatch.setattr(ask_module, "stream_endpoint", _streams("An answer."))
     monkeypatch.setattr(ask_module, "call_endpoint", _grounded(grounded))
     desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
     try:
         first = _answered(desk, "fever headache rash")
-        _answered(desk, "what about for a child", after=first["key"], on="model")
+        second = _answered(desk, "what about for a child", after=first["key"], on="model")
 
-        prompt = grounded[-1]["messages"][1]["content"]
-        assert "fever headache rash" in prompt
-        assert "what about for a child" in prompt
-        assert "Unsourced paragraph." not in prompt
+        assert first["hits"], "a first question still searches the library"
+        assert len(grounded) == 1, "the first question ran a grounded pass and the follow-up did not"
+
+        assert second["retrieval_query"] is None
+        assert second["hits"] == []
+        assert second["library_status"] == "skipped"
+        # And the page says so rather than leaving a reader wondering where the books went.
+        assert "answered by the model on its own" in ask_page(hub_config(), second)
     finally:
         desk.close()
 
 
-def test_a_follow_up_retrieves_on_the_conversation_rather_than_on_its_own_words(
-    packs, monkeypatch
-):
-    # "what about for a child?" has nothing to search for. Rewriting it against the thread is
-    # another model call in front of the first word, which is the cost this design exists to
-    # keep off the page, so the conversation's questions are searched together instead.
+def test_a_forgotten_follow_up_is_a_new_question_and_does_search(packs, monkeypatch):
+    # The rule is about follow-ups, not about the words. A question the hub answers as a new
+    # one is a new one, and a new one is what the books are for.
     monkeypatch.setattr(ask_module, "stream_endpoint", _streams("An answer."))
     monkeypatch.setattr(ask_module, "call_endpoint", _grounded([]))
     desk = AnswerDesk(open_indexes(packs), endpoint="http://127.0.0.1:8081")
     try:
-        alone = desk.ask("what about for a child")
-        first = _answered(desk, "fever headache rash")
-        second = _answered(desk, "what about for a child", after=first["key"], on="model")
+        record = desk.ask("fever headache rash", after="0123456789abcdef", on="model")
 
-        assert second["retrieval_query"] == "fever headache rash what about for a child"
-        # The conversation's topic still drives what is retrieved; asked on its own the same
-        # words land somewhere else entirely.
-        assert second["hits"][0]["chunk_id"] == first["hits"][0]["chunk_id"]
-        assert second["hits"][0]["chunk_id"] != alone["hits"][0]["chunk_id"]
+        assert record["forgotten"] is True
+        assert record["retrieval_query"] == "fever headache rash"
+        assert record["hits"]
     finally:
         desk.close()
 

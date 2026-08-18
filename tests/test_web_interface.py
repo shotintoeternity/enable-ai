@@ -47,12 +47,16 @@ def test_the_front_page_opens_with_the_question_box(interface):
     # library, the catalogue and every other word of the page's own prose.
     body = _body(interface.respond("/", {}, client="10.0.0.2"))
 
-    assert "Ask anything!" in body
+    # The page asks the reader something rather than describing itself, and the question is
+    # the page's heading and the box's label at once.
+    assert "<h1><label for=\"q\">What do you want to know?</label></h1>" in body
     # The nav sits above everything and is meant to; it is the page's own content that must
-    # not get in front of the box.
+    # not get in front of the box. One line of reassurance precedes it, because a reader
+    # arrives here from a phone that has just told them the network is broken.
     box = body.index('<form class="ask hero"')
-    assert box < body.index('<a class="action secondary" href="/library">')
-    assert box < body.index("Coming back")
+    assert box < body.index('<ul class="doors">')
+    assert box < body.index("come back")
+    assert body.index("No internet on this network") < box
 
 
 def test_the_front_page_offers_questions_a_reader_can_tap(interface):
@@ -464,4 +468,4 @@ def test_large_counts_on_the_front_page_are_grouped():
         hub_config(),
         {"titles": 59585, "packs": 1, "languages": ["English"], "catalogue_works": 79134},
     )
-    assert "79,134 works listed &middot; 59,585 of them here to read" in body
+    assert "79,134 works listed &middot; 59,585 here to read" in body

@@ -12,11 +12,12 @@ does not already have.
 The thing a reader touches, and what all the rest of it is for. There is now a first one:
 [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) records what it is made of and what the hub
 answers when a phone asks whether it can reach the internet, and `tools/enable_ai_web` serves
-a front page, a library and a reading view. **The front page now opens with the question box**,
-a line telling a reader what to put in it, and four questions they can tap instead of typing —
-the library and the catalogue moved underneath, because a hub whose main capability is that it
-will answer you should not open by suggesting a browse. It has been read in a desktop browser
-and never on a phone. `enable-ai-client` remains a terminal shell rather than something to hand a
+a front page, a library and a reading view. **The front page is the question, the box and four
+questions a reader can tap**, and everything else on it is one line long: the seven headings a
+reader used to get past are down to two, and the library and the catalogue are two quiet rows in
+the same shape as the four questions. A hub whose main capability is that it will answer you
+should not open by describing itself. It has been read in a desktop browser and never on a
+phone. `enable-ai-client` remains a terminal shell rather than something to hand a
 reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
@@ -144,6 +145,18 @@ workstation; the first row below waits on nothing and constrains all of them.
       ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
       [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)).
       What is left is the phone: nothing has been read on one.
+- [ ] WP5: Let a reader search the books themselves. The hub carries a 16.96 GB full-text
+      index over 59,585 books and **a reader cannot touch it**: `/catalogue` searches titles,
+      authors and subjects — a directory lookup — and the text index is reachable only through
+      `/ask`, where the hub picks the search terms, never shows them, and makes the reader wait
+      on a model to see what they matched. That is a search feature hiding inside an answer,
+      which is why follow-ups stopped using it rather than using it out of sight. The pieces
+      exist: retrieval answers in 23 ms over the whole archive, and the passage rendering and
+      the citation links that open a book at its cited lines are already built for `/ask`.
+      Done when a reader can type words, see the passages they match with the books they came
+      from, correct the words and search again, with no model involved — and when the terms the
+      hub actually searched for are on the page, because the planner drops the common ones and
+      a reader who cannot see that cannot tell a bad match from a dropped word.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
@@ -448,20 +461,20 @@ is in the way now.
       because records are evicted oldest-first and the oldest record in a conversation is its
       own first turn. The page shows which of the two answers is being continued, and says
       what the hub keeps: memory only, gone on restart, the last 64 questions.
+      **A follow-up does not go near the books**, decided on 17 August 2026 at the owner's
+      direction: nothing is retrieved for it and no grounded pass runs. The version that
+      shipped first searched the whole conversation, which worked and was still wrong — the
+      hub was inventing search terms on a reader's behalf, never showing them, and charging a
+      forty-second grounded pass that came back *nothing on this hub covers this*. Searching
+      the books is its own feature and is now its own row, above.
       **Measured on the build machine against the whole 59,585-title archive, CPU-only**: a
       follow-up's first word costs **8.4 s more** than a first question's (2.121 s → 10.486 s),
       and all of it is prompt — 74 tokens against 327, at ~31 tok/s. The KV cache did not
       save it and the log says why: `llama-server` came up with four slots selected by
-      least-recently-used, the grounded pass runs between the two turns, and the follow-up
+      least-recently-used rather than the one this repo had been claiming, so a follow-up
       lands on a slot that has never seen the conversation. When the same address was asked
       again and did land on a slot holding it, the prompt cost 1 token and 65 ms — so the
-      lever, if this ever needs to be cheaper, is routing a thread's turns to one slot.
-      Two design decisions the measurement settled rather than the other way round: carrying
-      the conversation into the **grounded** pass costs 17 tokens (750 → 767) because it
-      carries the earlier questions and never the model's unsourced prose, and retrieving on
-      the whole conversation is not a nicety — *what about for a child* alone returns
-      *Jed, the Poorhouse Boy* in 27 s cold, and inside the conversation returns snake-bite
-      passages in 0.036 s
+      lever, if this ever needs to be cheaper, is routing a thread's turns to one slot
       ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
       [`scripts/measure_follow_up_wait.py`](scripts/measure_follow_up_wait.py),
       `make follow-up-wait-measure`,
