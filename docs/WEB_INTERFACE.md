@@ -210,9 +210,9 @@ and the catalogue, and a heading and a paragraph about coming back — **seven h
 reader had done anything**. Each was defensible on its own and together they made a page to be
 understood rather than used.
 
-What is on it now, in order: one line saying the network is fine, the question, the box, the
-four taps. Then a small heading and two rows for the rest of the hub, and one line about coming
-back. On a 390 px screen the first four of those are the first screen, and nothing else is.
+What is on it now, in order: the hub's name and the shelves, the question, the box, four
+questions to tap, and one link that says *Read books*. On a 390 px screen that is one screen,
+and there is no second one.
 
 **The question is the page's `<h1>` and the box's `<label>`, and it is one element doing one
 job.** *What do you want to know?* replaces *Ask anything!*: it asks the reader something rather
@@ -239,22 +239,37 @@ screen, which is exactly where those four questions are, and the reader who most
 the one who would lose them. `/ask` still focuses its box, because a reader who has got there
 has already asked once and knows what it is for.
 
-**The library and the catalogue are rows, in the same shape as the four questions**: a rule, a
-line, an arrow. One gesture repeated rather than three components competing, and a reader who has
-learnt to tap a question has already learnt these. The panels they replace were the second and
-third large actions on a page that should have one.
+**One link, and it is deliberately not shaped like the four questions above it.** *Read books*
+is a bordered button set apart from them: those are things to ask, this is somewhere else to go,
+and a reader should see that difference without reading either. It carries no count, because a
+reader deciding whether to open the library is not deciding on a number.
 
-**The reassurance is gone, and that is a reversal with a cost.** *No internet on this network,
-and none needed* was the first thing on this page from the day it was built, because a reader
-arrives from a phone that has just told them the network is broken. It is removed at the owner's
-direction: it is a sentence explaining the hub to somebody who is here to use it, and this page
-is meant to be looked at rather than read. What carries it now is the footer's one line —
-*served entirely by this hub* — and the fact that the page plainly works while the phone says
-there is no internet. What would reverse this back is a reader in front of a real hub deciding
-the network warning is what stopped them.
+**Everything else was removed at the owner's direction on 17 August 2026**, and each is
+recorded here with what it was for, so that putting one back is a decision rather than a
+rediscovery:
 
-The Wi-Fi name went with it. `--network-name` is still taken and is still what the access-point
-work will advertise; no page prints it today.
+| Removed | What it was for |
+| --- | --- |
+| *No internet on this network, and none needed* | Answering the warning the phone has just shown. See below. |
+| The Wi-Fi name | Telling a reader which network they had joined. `--network-name` is still taken and is what the access-point work will advertise; no page prints it. |
+| *Catalogue*, in the shelves and as a panel | Searching the 79,134-work directory. **The page is still served at `/catalogue` and still works — nothing links to it.** |
+| Title and work counts | Saying how much was on the hub before a reader tapped through. |
+| *While you are on this network, type…* | The name to type to come back, for a reader who closed the tab. |
+| The footer, on every page | The hub's name, the interface version, and *served entirely by this hub*. |
+
+Two of those are worth naming as losses rather than tidying.
+
+**The network reassurance.** *No internet on this network, and none needed* was the first line on
+this page from the day it was built, because a reader arrives from a phone that has just told
+them the network is broken. Nothing says it now, so the only answer to the phone's warning is
+that the page plainly works. What would reverse this is a reader in front of a real hub saying
+the warning is what stopped them.
+
+**The promise about where the bytes come from.** *Served entirely by this hub. No part of this
+page is fetched from the internet* went with the footer. The promise itself has not weakened —
+[the check that enforces it](#nothing-here-reaches-for-the-internet) runs in CI and fails the
+build over a single external reference — but no page makes it to a reader any more. It is now a
+property of the software rather than a claim on the screen.
 
 ### What has been checked here, and what has not
 

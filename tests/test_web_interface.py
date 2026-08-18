@@ -29,36 +29,42 @@ def _body(response):
     return response.body.decode("utf-8")
 
 
-def test_welcome_page_names_the_hub_and_how_to_come_back(interface):
+def test_the_welcome_page_says_nothing_about_itself(interface):
     response = interface.respond("/", {}, host="enable-ai-hub.local", client="10.0.0.2")
     body = _body(response)
 
     assert response.status == 200
-    assert "Enable AI Hub" in body
-    assert "enable-ai-hub.local" in body
-    # The page no longer explains the network it is on. The footer's one line -- served
-    # entirely by this hub -- is the whole of what it says about itself.
-    assert "No internet on this network" not in body
-    assert "Served entirely by this hub" in body
+    # The hub's name, once in the <title> and once in the header a reader taps to come back.
+    assert body.count("Enable AI Hub") == 2
+
+    # Everything the page used to say about itself is gone, at the owner's direction: the
+    # network warning, how to come back, the interface version, and the footer that carried
+    # the promise about where the bytes come from. docs/WEB_INTERFACE.md records what each was
+    # for, so that putting one back is a decision rather than a rediscovery.
+    for gone in (
+        "No internet on this network",
+        "into any browser to come back",
+        "Served entirely by this hub",
+        "interface 0.1.0",
+        "<footer>",
+    ):
+        assert gone not in body
 
 
 def test_the_front_page_opens_with_the_question_box(interface):
     # The page is for asking. Anything that arrives above the box is something a reader has to
-    # get past before they can do the thing the hub is for, so the box comes before the
-    # library, the catalogue and every other word of the page's own prose.
+    # get past before they can do the thing the hub is for.
     body = _body(interface.respond("/", {}, client="10.0.0.2"))
 
-    # The page asks the reader something rather than describing itself, and the question is
-    # the page's heading and the box's label at once.
     assert "<h1><label for=\"q\">What do you want to know?</label></h1>" in body
-    # The nav sits above everything and is meant to; it is the page's own content that must
-    # not get in front of the box. One line of reassurance precedes it, because a reader
-    # arrives here from a phone that has just told them the network is broken.
     box = body.index('<form class="ask hero"')
-    assert box < body.index('<ul class="doors">')
-    assert box < body.index("come back")
+    # One link to the books, after the questions and shaped differently from them: those are
+    # things to ask, this is somewhere else to go.
+    assert box < body.index('<a class="readbooks" href="/library">Read books</a>')
     # Nothing of the page's own prose is above it. The nav is, and is meant to be.
     assert body.index('<main id="main">') < box
+    # The catalogue is offered nowhere on the page and nowhere in the nav.
+    assert "/catalogue" not in body
 
 
 def test_the_front_page_offers_questions_a_reader_can_tap(interface):
@@ -457,17 +463,12 @@ def test_a_directory_the_hub_cannot_read_is_skipped_rather_than_fatal(tmp_path):
         unreadable.chmod(0o755)
 
 
-def test_large_counts_on_the_front_page_are_grouped():
-    # A real hub holds 59,585 titles, not 59585. The catalogue line beside it has always
-    # grouped its own number, so an ungrouped one next to it read as a different kind of thing.
-    from enable_ai_web.pages import _summary_sentence, welcome_page
+def test_the_front_page_carries_no_counts_to_read(interface):
+    # It used to say "59,585 titles in 1 collection - English" under the library, and
+    # "79,134 works listed" under the catalogue. Both are gone: the page is for asking, and a
+    # reader deciding whether to tap "Read books" is not deciding on a number.
+    body = _body(interface.respond("/", {}, client="10.0.0.2"))
 
-    assert "59,585 titles" in _summary_sentence(
-        {"titles": 59585, "packs": 1, "languages": ["English"]}
-    )
-
-    body = welcome_page(
-        hub_config(),
-        {"titles": 59585, "packs": 1, "languages": ["English"], "catalogue_works": 79134},
-    )
-    assert "79,134 works listed &middot; 59,585 here to read" in body
+    assert ">Read books<" in body
+    assert "titles" not in body
+    assert "collection" not in body

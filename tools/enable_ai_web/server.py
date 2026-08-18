@@ -219,7 +219,7 @@ class HubInterface:
             from_portal = "portal" in query.get("from", [])
             return Response(
                 200,
-                welcome_page(self.hub, self.summary(), from_portal=from_portal),
+                welcome_page(self.hub, from_portal=from_portal),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 

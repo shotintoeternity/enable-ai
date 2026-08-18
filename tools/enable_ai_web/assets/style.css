@@ -351,17 +351,6 @@ p {
   }
 }
 
-footer {
-  border-top: 1px solid var(--edge);
-  padding: 1.5rem 0 2.5rem;
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-
-footer p {
-  margin: 0 0 0.4rem;
-}
-
 /* The author belongs to the work, so it is set in the reading face beside the title rather
    than filed with the provenance record below it. */
 .byline {
@@ -481,67 +470,25 @@ footer p {
    that has just said "no internet" does not need to be told the brand, they need to be asked
    something. */
 
-/* The two other doors. Same rule, same arrow, same thumb-sized row as .examples: a reader who
-   has learnt to tap a question has already learnt these. */
-.doors {
-  margin: 0 0 var(--step);
-  padding: 0;
-  list-style: none;
-}
-
-.doors li {
-  border-top: 1px solid var(--edge);
-}
-
-.doors li:last-child {
-  border-bottom: 1px solid var(--edge);
-}
-
-.doors a {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.6rem;
-  padding: 0.85rem 0;
+/* The one thing on this page that is not asking. It is deliberately not shaped like the four
+   questions above it: those are things to ask, this is somewhere else to go, and a reader
+   should be able to see that difference without reading either. */
+.readbooks {
+  display: inline-block;
+  margin-top: 2.5rem;
+  padding: 0.7rem 1.4rem;
   min-height: 3rem;
-  text-decoration: none;
-  color: var(--ink);
-}
-
-.doors .what {
-  flex: 1 1 auto;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
   font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
 }
 
-/* The count wraps to its own line under the label; the arrow stays up beside the label, where
-   it says the row goes somewhere. Ordering rather than nesting, so the markup stays one link
-   with two spans in it. */
-.doors .count {
-  order: 3;
-  flex: 1 1 100%;
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-
-.doors a::after {
-  content: "\2192";
-  order: 2;
-  flex: none;
-  color: var(--signal);
-}
-
-.doors a:hover,
-.doors a:focus {
+.readbooks:hover,
+.readbooks:focus {
+  border-color: var(--signal);
   background: var(--signal-tint);
-}
-
-/* How to get back here. The last thing on the page because it is the last thing a reader
-   needs, and set in the utility register: the two names are strings to be typed. */
-.comeback {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--ink-soft);
 }
 
 /* The question box. Same shape as the catalogue search, because they are the same gesture,

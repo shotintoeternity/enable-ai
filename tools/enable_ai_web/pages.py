@@ -202,14 +202,7 @@ def document(hub, title, body, description=None, refresh=None):
 </head>
 <body>
   <a class="skip" href="#main">Skip to the page</a>
-{body}
-  <footer>
-    <div class="wrap">
-      <p>{name} &middot; interface {version}</p>
-      <p>Served entirely by this hub. No part of this page is fetched from the internet.</p>
-    </div>
-  </footer>
-</body>
+{body}</body>
 </html>
 """.format(
         title=_text(head_title),
@@ -218,8 +211,6 @@ def document(hub, title, body, description=None, refresh=None):
         stylesheet=STYLESHEET,
         icon=ICON,
         body=body,
-        name=_text(hub["name"]),
-        version=_text(hub["version"]),
     )
 
 
@@ -230,7 +221,6 @@ def document(hub, title, body, description=None, refresh=None):
 SHELVES = (
     {"path": "/", "label": "Ask", "kind": None},
     {"path": "/library", "label": "Books", "kind": "books"},
-    {"path": "/catalogue", "label": "Catalogue", "kind": "catalogue"},
     {"path": "/music", "label": "Music", "kind": "music"},
     {"path": "/film", "label": "Film", "kind": "film"},
 )
@@ -304,8 +294,7 @@ def ask_form(question="", autofocus=False, hero=False, label=None):
         # somebody asking the reader something instead of a product naming a feature.
         return """      <form class="ask hero" method="get" action="/ask">
         <h1><label for="q">What do you want to know?</label></h1>
-        <p class="askhint" id="askhint">Type it the way you would say it out loud. The answer
-        is written here, on the hub in this room, and nothing you type leaves it.</p>
+        <p class="askhint" id="askhint">Type anything you want to know below.</p>
         <input id="q" type="search" name="q" value="{question}" autocomplete="off"
                aria-describedby="askhint"
                placeholder="how do I make drinking water safe"{autofocus}>
@@ -476,37 +465,22 @@ def _example_questions():
     )
 
 
-def _summary_sentence(summary):
-    titles = summary["titles"]
-    packs = summary["packs"]
-    if not titles:
-        return "Nothing has been copied onto this hub yet"
-    # Grouped, because a real hub says 59,585 here and an ungrouped 59585 is a number a reader
-    # has to count the digits of, next to a catalogue line that groups its own.
-    title_part = "1 title" if titles == 1 else "{0:,} titles".format(titles)
-    pack_part = "1 collection" if packs == 1 else "{0} collections".format(packs)
-    languages = summary["languages"]
-    if languages:
-        return "{0} in {1} &middot; {2}".format(
-            title_part, pack_part, _text(", ".join(languages))
-        )
-    return "{0} in {1}".format(title_part, pack_part)
-
-
-def welcome_page(hub, summary, from_portal=False):
+def welcome_page(hub, from_portal=False):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
     They get here from a phone that has just told them this network has no internet, which
     everywhere else in their life means something is broken. The page says otherwise before it
     says anything about itself.
 
-    Then it asks them something rather than describing itself. The page used to open with a
-    sentence about what the hub is, with the box below it and the library offered as the one
-    large action -- which reads as a website to be understood before it can be used. The
-    audience this is for includes people who have never had one to understand. So the first
-    screen is now the question box, the words telling them what to put in it, and four
-    questions they can tap instead of typing; the library and the catalogue are still here,
-    below, for the reader who would rather look than ask.
+    It asks them something rather than describing itself, and there is nothing else on it: the
+    question, the box, four questions they can tap, and one link to the books. The audience
+    includes people who have never had an interface to understand, and every sentence a page
+    spends explaining itself is one they have to get past before they can use it.
+
+    What used to be here and is not: a band saying the network has no internet, the hub's name
+    at 28 px, a panel for the catalogue, a paragraph on how to come back, and a footer. All
+    removed at the owner's direction. `docs/WEB_INTERFACE.md` records what each of them was
+    for, so that putting one back is a decision rather than a rediscovery.
     """
     portal_note = ""
     if from_portal:
@@ -521,19 +495,6 @@ def welcome_page(hub, summary, from_portal=False):
             hostname=_text(hub["hostname"])
         )
 
-    # The two other things this hub can do, in the same shape as the four questions above
-    # them: a rule, a line, an arrow. One repeated gesture on the page instead of three
-    # different ones, and the reader who has learnt to tap a question has learnt these.
-    doors = """        <li><a href="/library"><span class="what">Read the books</span>
-        <span class="count">{summary}</span></a></li>
-""".format(
-        summary=_summary_sentence(summary)
-    )
-    if summary.get("catalogue_works"):
-        doors += """        <li><a href="/catalogue"><span class="what">Search the catalogue</span>
-        <span class="count">{works:,} works listed &middot; {held:,} here to read</span></a></li>
-""".format(works=summary["catalogue_works"], held=summary["titles"])
-
     body = """  <div class="sitehead">
     <div class="wrap">
       <a class="site" href="/">{name}</a>
@@ -541,14 +502,7 @@ def welcome_page(hub, summary, from_portal=False):
   </div>
   <main id="main">
     <div class="wrap">
-{ask}{examples}{portal_note}
-      <h2 class="asknudge">The rest of the hub</h2>
-      <ul class="doors">
-{doors}      </ul>
-      <p class="comeback">While you are on this network, type
-      <span class="hostname">{hostname}</span> into any browser to come back, or
-      <span class="hostname">{address}</span> if that does not work. Nothing to install, no
-      account to make.</p>
+{ask}{examples}{portal_note}      <a class="readbooks" href="/library">Read books</a>
     </div>
   </main>
 """.format(
@@ -561,9 +515,6 @@ def welcome_page(hub, summary, from_portal=False):
         ask=ask_form(hero=True),
         examples=_example_questions(),
         portal_note=portal_note,
-        doors=doors,
-        hostname=_text(hub["hostname"]),
-        address=_text(hub["address"]),
     )
     return document(
         hub,
