@@ -267,6 +267,37 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       the whole archive on a disk that has to be sized for it, changes what gets built next.
       Done when the decision is recorded with its reasoning against the measured sizes, and the
       partition layout either matches it or is changed to.
+- [ ] WP3: Decide what a music shelf is, and build it Golden-Record-shaped. The nav offers
+      Music and the hub has none, which is honest today and should not stay true. **The Voyager
+      Golden Record is the right shape**: twenty-seven pieces chosen to stand for a whole
+      civilisation, each with a reason — the same method as the twelve-title Gutenberg starter
+      pack, and the opposite of shipping whatever is free and large. **What it cannot be is the
+      Golden Record's own audio.** Under the Music Modernization Act's schedule, US recordings
+      published through 1925 are public domain as of 2026, 1926 arrives in 2027 and 1927 in
+      2028, and anything fixed from 1957 to February 1972 is protected until **2067**. The
+      Golden Record's earliest recordings are from 1927 and its newest are from the 1950s and
+      60s, so **none of it is free to ship now**, and the two oldest arrive one year at a time
+      from 2028. The shelf has to be built from what is actually free: US recordings published
+      through 1925, Musopen's deliberately public-domain classical performances, field
+      recordings on Wikimedia Commons and the Internet Archive, and CC-licensed modern music
+      whose attribution the manifest format already carries per title. Sizing is not the
+      problem — Opus at 64 kbps is about 0.5 MB a minute, so a twenty-seven-piece record of the
+      world is ~40 MB against the 38.85 GB of books. Two things it needs that do not exist: a
+      pack format for audio rather than text, and an audio element on a page — the interface
+      has never served a sound, and the Piper row below needs the same player. Done when the
+      selection and its reasoning are recorded, a pack carries per-track provenance and licence,
+      a hub serves it, and one piece plays on a phone with no network.
+- [ ] WP3: Decide whether a film shelf is worth the disk it costs. Video is the most expensive
+      thing a hub could carry: an hour at 500 kbps is ~225 MB, so ten films is roughly what
+      59,585 books cost after compression, and `/library` is **512 MiB** until the sizing row
+      above is settled. The case for it is narrow and real — **film earns its place where
+      showing beats telling**: splinting a limb, delivering a baby, grafting a tree, wiring a
+      pump. The case against is everything else, where an hour of video displaces a hundred
+      books. Sources that are actually free exist (the Prelinger Archives' ephemeral and
+      instructional films, pre-1930 features, US government footage), so this is a product and
+      storage decision rather than a licensing one. Done when the decision is recorded against
+      measured sizes and the settled partition layout, and either a shelf exists or the nav
+      stops offering Film.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
