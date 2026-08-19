@@ -380,6 +380,19 @@ def pages(interface, question):
     """
     from enable_ai_web.pages import ask_page  # noqa: PLC0415
 
+    # A library with no index is not a small version of a library with one -- every page that
+    # would answer a question renders its "nothing here can be searched yet" branch instead.
+    # Counted, that comes back as pages mysteriously over budget, which is a true statement
+    # about the wrong thing. Say what is actually wrong.
+    if not interface.desk.searchable:
+        raise SystemExit(
+            "nothing under {0} carries an index, so none of the answering pages exist to be "
+            "counted. `index.sqlite3` is a build product and is not in the repository; "
+            "`make content-demo` builds one for the example pack.".format(
+                interface.library_root
+            )
+        )
+
     hub = interface.hub
     packs = interface.packs()
     first = packs[0] if packs else None
