@@ -858,20 +858,20 @@ def test_the_follow_up_box_only_appears_under_a_finished_answer():
     record = _record_with_hits("Rest and water.", status="ready")
     record["library_status"] = "working"
 
-    assert WORDS["en"]["follow_answer"] not in pages.ask_page(hub, record)
+    assert WORDS["en"]["follow_up"] not in pages.ask_page(hub, record)
 
     record["library_status"] = "ready"
     record["library_answer"] = "Rest and water [C1]."
     page = pages.ask_page(hub, record)
 
-    # Two boxes, and they never carry the same words: one continues the answer above it and
-    # one continues the books, and a reader who cannot tell them apart picks either.
-    assert WORDS["en"]["follow_answer"] in page
-    assert WORDS["en"]["follow_books"] in page
-    assert WORDS["en"]["follow_answer"] != WORDS["en"]["follow_books"]
+    # **One box**, continuing one conversation. There were two -- one under each answer --
+    # which made a fork out of every reply, and the books one offered something the hub does
+    # not do: a follow-up never searches the books.
+    assert page.count('class="ask followup"') == 1
+    assert WORDS["en"]["follow_up"] in page
     assert '<input type="hidden" name="after" value="k">' in page
     assert '<input type="hidden" name="on" value="model">' in page
-    assert '<input type="hidden" name="on" value="books">' in page
+    assert 'name="on" value="books"' not in page
     # And the hub says what it does with a conversation, where one is about to be started.
     assert WORDS["en"]["keeping"].format(MAX_REMEMBERED) in page
 

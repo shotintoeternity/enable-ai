@@ -747,6 +747,22 @@ STRINGS = {
     #
     # Two labels, and there have to be two: both boxes can be on one page at once, and two
     # boxes carrying the same words is an ambiguity a reader resolves by picking either.
+    #: The box under an answer, and now the only one on the page. A conversation has one
+    #: thread, so it has one place to continue it.
+    "follow_up": {
+        "en": "Ask a follow-up",
+        "es": "Haz otra pregunta",
+        "fr": "Poser une autre question",
+        "pt": "Faça outra pergunta",
+        "ar": "اسأل سؤالًا آخر",
+        "hi": "आगे कुछ और पूछें",
+        "bn": "আরও কিছু জিজ্ঞাসা করুন",
+        "zh": "继续追问",
+        "ru": "Спросить ещё",
+        "sw": "Uliza swali lingine",
+        "id": "Tanya lagi",
+        "ur": "مزید کچھ پوچھیں",
+    },
     "follow_answer": {
         "en": "Ask more about this answer",
         "es": "Pregunta más sobre esta respuesta",

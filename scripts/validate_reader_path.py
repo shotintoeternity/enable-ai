@@ -86,15 +86,21 @@ CEILINGS = {
     #                   English  worst  choices
     "front":               ( 65,  120,   15),
     "front-portal":        ( 90,  150,   15),
-    "ask-waiting":         ( 25,   60,    9),
-    "ask-part-written":    ( 30,   80,    9),
-    "ask-answered":        ( 80,  150,   17),
-    "ask-uncovered":       ( 70,  130,   14),
-    "ask-no-model":        ( 35,   45,   12),
-    "ask-threaded":        (115,  205,   19),
-    "ask-failed":          ( 35,   75,   12),
-    "ask-interrupted":     ( 50,  100,   12),
-    "ask-refused":         ( 50,   75,    9),
+    "ask-waiting":         ( 20,   50,    7),
+    "ask-part-written":    ( 25,   70,    7),
+    # **Lowered on 19 August 2026**, which is the first time these have gone down. The answer
+    # page carried three forms -- ask again, follow the answer, follow the books -- and now
+    # carries one, which continues the conversation. Four fewer things to choose between and
+    # fifteen fewer words, on the page a reader spends all their time on.
+    "ask-answered":        ( 65,  125,   13),
+    "ask-uncovered":       ( 60,  115,   12),
+    "ask-no-model":        ( 30,   40,   10),
+    "ask-threaded":        (100,  180,   15),
+    "ask-failed":          ( 30,   65,   10),
+    # The one that went up: a half-written answer now gets the follow-up box too, because it
+    # is still something a reader can ask about.
+    "ask-interrupted":     ( 70,  125,   12),
+    "ask-refused":         ( 45,   65,    7),
     "library":             ( 20,   30,   10),
     "reading":             ( 40,   65,    9),
     "not-found":           ( 40,   55,    7),

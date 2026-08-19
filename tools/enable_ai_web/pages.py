@@ -451,7 +451,7 @@ def followup_form(record, on, words=None):
       </form>
 """.format(
         on=_attr(on),
-        what=_text(words[FOLLOW_KEYS[on]]),
+        what=_text(words["follow_up"]),
         placeholder=_attr(words["follow_placeholder"]),
         ask=_text(words["ask"]),
         key=_attr(record["key"]),
@@ -814,7 +814,7 @@ def ask_page(hub, record, question="", searchable=True, words=None):
     body = _sitehead(hub, "/", words) + """  <main id="main">
     <div class="wrap">
 {thread}      <h1 class="question">{question}</h1>
-{forgotten}{form}      <div id="answer">
+{forgotten}      <div id="answer">
 {region}      </div>
 {search}    </div>
   </main>
@@ -826,19 +826,6 @@ def ask_page(hub, record, question="", searchable=True, words=None):
         thread=thread_block(record, words),
         question=_text(record["question"]),
         forgotten=forgotten_note(record, words),
-        # **Always empty, and always says it starts a new question.**
-        #
-        # It used to arrive pre-filled with the question just asked, on every answer page that
-        # was not part of a thread, and that is a control which does nothing when used the
-        # obvious way: the question is already the page's `h1` directly above, so a reader
-        # sees a box with words in it, presses Enter, and navigates to the identical address.
-        # The page reloads, nothing changes, and the reasonable conclusion is that the Enter
-        # key is broken. Reported as exactly that on 19 August 2026.
-        #
-        # Refining the wording of a question is what the follow-up boxes under each answer are
-        # for. This one starts again, so it is empty, which is also what a page already in a
-        # thread has always done -- the two are now the same page rather than two.
-        form=ask_form("", label=words["new_question"], words=words),
         region=answer_region(record, words),
         # The way out of the answer and into the library's own index. It is below the answer
         # rather than beside the box, because the reader it is for is the one who has read what
@@ -976,26 +963,27 @@ def answer_region(record, words=None):
             tail=tail,
         )
 
-    # Nothing on this page is still moving, so a box is safe to type into. Both boxes appear
-    # together or not at all: they are governed by the same `done` the poller stops on, and a
-    # form that appeared while the second answer was still landing would be wiped by the swap.
+    # **One box, at the end, continuing one conversation.**
+    #
+    # There were two: one under the hub's answer and one under the books' answer, each
+    # continuing "that" answer. It made a fork out of every reply, and it offered something
+    # this hub does not do -- `ask.py` decided on 17 August that a follow-up never searches
+    # the books, so the box labelled *ask more about what the books say* could not have done
+    # that even in principle. A conversation has one thread and now one place to continue it.
+    #
+    # It appears only when nothing is still moving. While either pass is writing, the region
+    # is replaced by the poller about once a second, and a box a reader had started typing
+    # into would be wiped mid-word.
     settled = not unfinished(record)
-    follow_model = (
-        followup_form(record, "model", words) if settled and status == "ready" else ""
-    )
-    follow_books = (
-        followup_form(record, "books", words)
-        if settled and record.get("library_status") == "ready"
-        else ""
-    )
-    # What the hub keeps is said once, under the last box before the citations. Under the
-    # first box it split the two answers apart; under the citations nobody would reach it.
-    if follow_books:
-        follow_books += _keeping_note(words)
-    elif follow_model:
-        follow_model += _keeping_note(words)
-    return caution + answer + follow_model + _library_block(
-        record, cited, sources, follow_books, words
+    conversation = ""
+    if settled and status in ("ready", "interrupted"):
+        conversation = followup_form(record, "model", words) + _keeping_note(words)
+
+    return (
+        caution
+        + answer
+        + _library_block(record, cited, sources, "", words)
+        + conversation
     )
 
 

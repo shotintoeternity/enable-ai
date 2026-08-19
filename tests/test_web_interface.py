@@ -305,7 +305,7 @@ def test_a_page_carrying_a_conversation_reaches_for_nothing_either():
     findings = external_origins.check_document("/ask", page, "text/html")
 
     assert findings == []
-    assert WORDS["en"]["follow_answer"] in page
+    assert WORDS["en"]["follow_up"] in page
 
 
 def test_the_external_origin_check_fails_on_a_pasted_font_tag(tmp_path):

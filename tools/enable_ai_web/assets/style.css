@@ -681,9 +681,19 @@ p {
 
 /* -- following an answer with another question --------------------------------------------- */
 
+/* The one box that continues the conversation. It sticks to the bottom of the screen, which
+   is where somebody who has just read an answer expects to reply -- and on this page the
+   answer, the books and three passages can be a long way to scroll back from.
+
+   Sticky rather than fixed: it takes part in the layout, so it cannot cover the last line of
+   the page, and a browser that does not support it simply leaves the box where it sits. */
 .ask.followup {
-  margin: var(--s4) 0 0;
-  padding-top: var(--s3);
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: var(--s5) 0 0;
+  padding: var(--s3) 0 var(--s3);
+  background: var(--paper);
   border-top: 1px solid var(--edge);
 }
 
@@ -692,6 +702,17 @@ p {
   font-size: 0.8125rem;
   color: var(--ink-soft);
   margin-bottom: var(--s2);
+}
+
+/* What the books said is support for the answer, not a second answer competing with it. It
+   keeps the lit rule, because that is the one thing on this page colour means -- a book backs
+   this -- but it is set at reading size and sits under the answer rather than beside it. */
+.library {
+  margin-top: var(--s4);
+}
+
+.keepnote {
+  margin-top: var(--s2);
 }
 
 .ask:not(.hero) label {

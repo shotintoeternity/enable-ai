@@ -256,9 +256,10 @@ def test_the_answer_page_speaks_the_language_it_was_asked_in(interface):
     page = _page(interface, "/ask", q="how do I make drinking water safe", lang="sw")
 
     assert '<html lang="sw" dir="ltr">' in page
-    # The box on an answer page always starts a new question, so this is the label it carries.
-    assert WORDS["sw"]["new_question"] in page
-    assert WORDS["en"]["new_question"] not in page
+    # No model is attached here, so there is no answer to follow up on and no box. What the
+    # page does carry is the way out into the books, and it carries it in Kiswahili.
+    assert WORDS["sw"]["look_in_books"] in page
+    assert WORDS["en"]["look_in_books"] not in page
 
 
 def test_the_fragment_the_script_swaps_in_is_in_the_reader_s_language(interface):

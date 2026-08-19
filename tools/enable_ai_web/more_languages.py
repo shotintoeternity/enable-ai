@@ -105,6 +105,7 @@ MORE_LANGUAGES = {
 #: `Words` has always done for a missing string.
 CORE = {
     "ja": {
+        "follow_up": '続けて質問する',
         "skip": "本文へ", "language": "言語",
         "nav_ask": "質問", "nav_books": "本", "nav_music": "音楽", "nav_film": "映画",
         "heading": "何を知りたいですか？", "hint": "知りたいことを下に書いてください。",
@@ -119,6 +120,7 @@ CORE = {
                       "蛇に噛まれたらどうしますか？", "パンはなぜ膨らむのですか？"),
     },
     "de": {
+        "follow_up": 'Nachfragen',
         "skip": "Zum Inhalt", "language": "Sprache",
         "nav_ask": "Fragen", "nav_books": "Bücher", "nav_music": "Musik", "nav_film": "Filme",
         "heading": "Was möchtest du wissen?", "hint": "Schreibe unten, was du wissen möchtest.",
@@ -134,6 +136,7 @@ CORE = {
                       "Was tut man bei einem Schlangenbiss?", "Warum geht Brot auf?"),
     },
     "ko": {
+        "follow_up": '이어서 질문하기',
         "skip": "본문으로", "language": "언어",
         "nav_ask": "질문", "nav_books": "책", "nav_music": "음악", "nav_film": "영화",
         "heading": "무엇을 알고 싶으신가요?", "hint": "알고 싶은 것을 아래에 쓰세요.",
@@ -148,6 +151,7 @@ CORE = {
                       "뱀에 물리면 어떻게 해야 하나요?", "빵은 왜 부풀어 오르나요?"),
     },
     "vi": {
+        "follow_up": 'Hỏi tiếp',
         "skip": "Đến nội dung", "language": "Ngôn ngữ",
         "nav_ask": "Hỏi", "nav_books": "Sách", "nav_music": "Nhạc", "nav_film": "Phim",
         "heading": "Bạn muốn biết điều gì?", "hint": "Viết bên dưới điều bạn muốn biết.",
@@ -162,6 +166,7 @@ CORE = {
                       "Bị rắn cắn thì phải làm gì?", "Vì sao bánh mì nở?"),
     },
     "tr": {
+        "follow_up": 'Devam sorusu sor',
         "skip": "İçeriğe geç", "language": "Dil",
         "nav_ask": "Sor", "nav_books": "Kitaplar", "nav_music": "Müzik", "nav_film": "Filmler",
         "heading": "Ne öğrenmek istiyorsun?", "hint": "Öğrenmek istediğini aşağıya yaz.",
@@ -177,6 +182,7 @@ CORE = {
                       "Yılan sokmasında ne yapılmalı?", "Ekmek neden kabarır?"),
     },
     "it": {
+        "follow_up": "Fai un'altra domanda",
         "skip": "Vai al contenuto", "language": "Lingua",
         "nav_ask": "Chiedi", "nav_books": "Libri", "nav_music": "Musica", "nav_film": "Film",
         "heading": "Cosa vuoi sapere?", "hint": "Scrivi qui sotto quello che vuoi sapere.",
@@ -192,6 +198,7 @@ CORE = {
                       "Cosa fare per un morso di serpente?", "Perché il pane lievita?"),
     },
     "fa": {
+        "follow_up": 'پرسش دیگری بپرسید',
         "skip": "رفتن به محتوا", "language": "زبان",
         "nav_ask": "پرسیدن", "nav_books": "کتاب‌ها", "nav_music": "موسیقی", "nav_film": "فیلم‌ها",
         "heading": "چه می‌خواهید بدانید؟", "hint": "آنچه می‌خواهید بدانید پایین بنویسید.",
@@ -207,6 +214,7 @@ CORE = {
                       "برای گزش مار چه باید کرد؟", "چرا نان ور می‌آید؟"),
     },
     "pl": {
+        "follow_up": 'Zadaj kolejne pytanie',
         "skip": "Przejdź do treści", "language": "Język",
         "nav_ask": "Zapytaj", "nav_books": "Książki", "nav_music": "Muzyka", "nav_film": "Filmy",
         "heading": "Co chcesz wiedzieć?", "hint": "Napisz poniżej, co chcesz wiedzieć.",
@@ -222,6 +230,7 @@ CORE = {
                       "Co robić przy ukąszeniu węża?", "Dlaczego chleb rośnie?"),
     },
     "uk": {
+        "follow_up": 'Запитати ще',
         "skip": "Перейти до вмісту", "language": "Мова",
         "nav_ask": "Запитати", "nav_books": "Книги", "nav_music": "Музика", "nav_film": "Фільми",
         "heading": "Що ви хочете дізнатися?", "hint": "Напишіть нижче, що хочете дізнатися.",
@@ -237,6 +246,7 @@ CORE = {
                       "Що робити при укусі змії?", "Чому підходить хліб?"),
     },
     "ta": {
+        "follow_up": 'மேலும் கேளுங்கள்',
         "skip": "உள்ளடக்கத்திற்குச் செல்", "language": "மொழி",
         "nav_ask": "கேள்", "nav_books": "புத்தகங்கள்", "nav_music": "இசை", "nav_film": "திரைப்படம்",
         "heading": "நீங்கள் என்ன தெரிந்துகொள்ள விரும்புகிறீர்கள்?",
@@ -253,6 +263,7 @@ CORE = {
                       "பாம்பு கடித்தால் என்ன செய்ய வேண்டும்?", "ரொட்டி ஏன் பொங்குகிறது?"),
     },
     "te": {
+        "follow_up": 'మరో ప్రశ్న అడగండి',
         "skip": "విషయానికి వెళ్లండి", "language": "భాష",
         "nav_ask": "అడగండి", "nav_books": "పుస్తకాలు", "nav_music": "సంగీతం", "nav_film": "సినిమాలు",
         "heading": "మీరు ఏమి తెలుసుకోవాలనుకుంటున్నారు?",
@@ -269,6 +280,7 @@ CORE = {
                       "పాము కరిస్తే ఏమి చేయాలి?", "రొట్టె ఎందుకు పొంగుతుంది?"),
     },
     "mr": {
+        "follow_up": 'आणखी विचारा',
         "skip": "मजकुराकडे जा", "language": "भाषा",
         "nav_ask": "विचारा", "nav_books": "पुस्तके", "nav_music": "संगीत", "nav_film": "चित्रपट",
         "heading": "तुम्हाला काय जाणून घ्यायचे आहे?", "hint": "तुम्हाला काय जाणून घ्यायचे ते खाली लिहा.",
@@ -283,6 +295,7 @@ CORE = {
                       "साप चावल्यास काय करावे?", "भाकरी का फुगते?"),
     },
     "pa": {
+        "follow_up": 'ਹੋਰ ਪੁੱਛੋ',
         "skip": "ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ", "language": "ਭਾਸ਼ਾ",
         "nav_ask": "ਪੁੱਛੋ", "nav_books": "ਕਿਤਾਬਾਂ", "nav_music": "ਸੰਗੀਤ", "nav_film": "ਫ਼ਿਲਮਾਂ",
         "heading": "ਤੁਸੀਂ ਕੀ ਜਾਣਨਾ ਚਾਹੁੰਦੇ ਹੋ?", "hint": "ਜੋ ਜਾਣਨਾ ਚਾਹੁੰਦੇ ਹੋ ਹੇਠਾਂ ਲਿਖੋ।",
@@ -297,6 +310,7 @@ CORE = {
                       "ਸੱਪ ਦੇ ਡੰਗਣ 'ਤੇ ਕੀ ਕਰੀਏ?", "ਰੋਟੀ ਕਿਉਂ ਫੁੱਲਦੀ ਹੈ?"),
     },
     "gu": {
+        "follow_up": 'વધુ પૂછો',
         "skip": "સામગ્રી પર જાઓ", "language": "ભાષા",
         "nav_ask": "પૂછો", "nav_books": "પુસ્તકો", "nav_music": "સંગીત", "nav_film": "ફિલ્મો",
         "heading": "તમે શું જાણવા માંગો છો?", "hint": "તમે જે જાણવા માંગો છો તે નીચે લખો.",
@@ -311,6 +325,7 @@ CORE = {
                       "સાપ કરડે તો શું કરવું?", "રોટલી કેમ ફૂલે છે?"),
     },
     "kn": {
+        "follow_up": 'ಇನ್ನಷ್ಟು ಕೇಳಿ',
         "skip": "ವಿಷಯಕ್ಕೆ ಹೋಗಿ", "language": "ಭಾಷೆ",
         "nav_ask": "ಕೇಳಿ", "nav_books": "ಪುಸ್ತಕಗಳು", "nav_music": "ಸಂಗೀತ", "nav_film": "ಚಲನಚಿತ್ರ",
         "heading": "ನೀವು ಏನು ತಿಳಿಯಲು ಬಯಸುತ್ತೀರಿ?", "hint": "ತಿಳಿಯಬೇಕಾದುದನ್ನು ಕೆಳಗೆ ಬರೆಯಿರಿ.",
@@ -326,6 +341,7 @@ CORE = {
                       "ಹಾವು ಕಚ್ಚಿದರೆ ಏನು ಮಾಡಬೇಕು?", "ರೊಟ್ಟಿ ಏಕೆ ಉಬ್ಬುತ್ತದೆ?"),
     },
     "ml": {
+        "follow_up": 'കൂടുതൽ ചോദിക്കൂ',
         "skip": "ഉള്ളടക്കത്തിലേക്ക്", "language": "ഭാഷ",
         "nav_ask": "ചോദിക്കൂ", "nav_books": "പുസ്തകങ്ങൾ", "nav_music": "സംഗീതം", "nav_film": "സിനിമ",
         "heading": "നിങ്ങൾക്ക് എന്ത് അറിയണം?", "hint": "അറിയേണ്ടത് താഴെ എഴുതുക.",
@@ -341,6 +357,7 @@ CORE = {
                       "പാമ്പ് കടിച്ചാൽ എന്ത് ചെയ്യണം?", "അപ്പം എന്തുകൊണ്ട് പൊങ്ങുന്നു?"),
     },
     "ne": {
+        "follow_up": 'थप सोध्नुहोस्',
         "skip": "सामग्रीमा जानुहोस्", "language": "भाषा",
         "nav_ask": "सोध्नुहोस्", "nav_books": "पुस्तकहरू", "nav_music": "संगीत", "nav_film": "चलचित्र",
         "heading": "तपाईं के जान्न चाहनुहुन्छ?", "hint": "जान्न चाहेको कुरा तल लेख्नुहोस्।",
@@ -355,6 +372,7 @@ CORE = {
                       "सर्पले टोकेमा के गर्ने?", "रोटी किन फुल्छ?"),
     },
     "si": {
+        "follow_up": 'තවත් අසන්න',
         "skip": "අන්තර්ගතයට යන්න", "language": "භාෂාව",
         "nav_ask": "අසන්න", "nav_books": "පොත්", "nav_music": "සංගීතය", "nav_film": "චිත්‍රපට",
         "heading": "ඔබට දැනගන්න ඕන මොකක්ද?", "hint": "දැනගන්න ඕන දේ පහළින් ලියන්න.",
@@ -370,6 +388,7 @@ CORE = {
                       "සර්පයෙක් දෂ්ට කළොත් කුමක් කළ යුතුද?", "පාන් පිම්බෙන්නේ ඇයි?"),
     },
     "my": {
+        "follow_up": 'ဆက်မေးရန်',
         "skip": "အကြောင်းအရာသို့", "language": "ဘာသာစကား",
         "nav_ask": "မေးရန်", "nav_books": "စာအုပ်များ", "nav_music": "ဂီတ", "nav_film": "ရုပ်ရှင်",
         "heading": "ဘာသိချင်ပါသလဲ?", "hint": "သိလိုသည်ကို အောက်တွင် ရေးပါ။",
@@ -385,6 +404,7 @@ CORE = {
                       "မြွေကိုက်ခံရလျှင် ဘာလုပ်ရမလဲ?", "ပေါင်မုန့် ဘာကြောင့် ဖောင်းသလဲ?"),
     },
     "th": {
+        "follow_up": 'ถามต่อ',
         "skip": "ไปที่เนื้อหา", "language": "ภาษา",
         "nav_ask": "ถาม", "nav_books": "หนังสือ", "nav_music": "ดนตรี", "nav_film": "ภาพยนตร์",
         "heading": "คุณอยากรู้อะไร?", "hint": "เขียนสิ่งที่คุณอยากรู้ด้านล่าง",
@@ -399,6 +419,7 @@ CORE = {
                       "ถูกงูกัดต้องทำอย่างไร?", "ทำไมขนมปังจึงฟู?"),
     },
     "km": {
+        "follow_up": 'សួរបន្ថែម',
         "skip": "ទៅកាន់ខ្លឹមសារ", "language": "ភាសា",
         "nav_ask": "សួរ", "nav_books": "សៀវភៅ", "nav_music": "តន្ត្រី", "nav_film": "ភាពយន្ត",
         "heading": "តើអ្នកចង់ដឹងអ្វី?", "hint": "សរសេរខាងក្រោមនូវអ្វីដែលអ្នកចង់ដឹង។",
@@ -414,6 +435,7 @@ CORE = {
                       "តើត្រូវធ្វើអ្វីពេលពស់ចឹក?", "ហេតុអ្វីនំបុ័ងឡើងប៉ោង?"),
     },
     "ms": {
+        "follow_up": 'Tanya lagi',
         "skip": "Ke kandungan", "language": "Bahasa",
         "nav_ask": "Tanya", "nav_books": "Buku", "nav_music": "Muzik", "nav_film": "Filem",
         "heading": "Apa yang anda ingin tahu?", "hint": "Tulis di bawah apa yang anda ingin tahu.",
@@ -429,6 +451,7 @@ CORE = {
                       "Apa yang perlu dilakukan jika dipatuk ular?", "Mengapa roti naik?"),
     },
     "tl": {
+        "follow_up": 'Magtanong pa',
         "skip": "Pumunta sa nilalaman", "language": "Wika",
         "nav_ask": "Magtanong", "nav_books": "Mga aklat", "nav_music": "Musika", "nav_film": "Pelikula",
         "heading": "Ano ang gusto mong malaman?", "hint": "Isulat sa ibaba kung ano ang gusto mong malaman.",
@@ -444,6 +467,7 @@ CORE = {
                       "Ano ang gagawin sa kagat ng ahas?", "Bakit umaalsa ang tinapay?"),
     },
     "jv": {
+        "follow_up": 'Takon manèh',
         "skip": "Menyang isi", "language": "Basa",
         "nav_ask": "Takon", "nav_books": "Buku", "nav_music": "Musik", "nav_film": "Film",
         "heading": "Apa sing arep sampeyan ngerteni?", "hint": "Tulisen ing ngisor apa sing arep dingerteni.",
@@ -459,6 +483,7 @@ CORE = {
                       "Apa sing kudu ditindakaké yèn dicokot ula?", "Kenapa roti mundhak?"),
     },
     "ha": {
+        "follow_up": 'Ci gaba da tambaya',
         "skip": "Tafi ga abun ciki", "language": "Harshe",
         "nav_ask": "Tambaya", "nav_books": "Littattafai", "nav_music": "Waƙa", "nav_film": "Fina-finai",
         "heading": "Me kake son sani?", "hint": "Rubuta a ƙasa abin da kake son sani.",
@@ -474,6 +499,7 @@ CORE = {
                       "Me za a yi idan maciji ya sari mutum?", "Me ya sa burodi ke tashi?"),
     },
     "yo": {
+        "follow_up": 'Béèrè síwájú',
         "skip": "Lọ sí àkóónú", "language": "Èdè",
         "nav_ask": "Béèrè", "nav_books": "Àwọn ìwé", "nav_music": "Orin", "nav_film": "Fíìmù",
         "heading": "Kí ni o fẹ́ mọ̀?", "hint": "Kọ ohun tí o fẹ́ mọ̀ sí ìsàlẹ̀.",
@@ -489,6 +515,7 @@ CORE = {
                       "Kí ni a gbọ́dọ̀ ṣe fún ẹní tí ejò bù jẹ?", "Kí ló dé tí búrẹ́dì fi ń wú?"),
     },
     "ig": {
+        "follow_up": 'Jụọ ọzọ',
         "skip": "Gaa na ọdịnaya", "language": "Asụsụ",
         "nav_ask": "Jụọ", "nav_books": "Akwụkwọ", "nav_music": "Egwu", "nav_film": "Ihe nkiri",
         "heading": "Gịnị ka ị chọrọ ịmata?", "hint": "Dee n'okpuru ihe ị chọrọ ịmata.",
@@ -504,6 +531,7 @@ CORE = {
                       "Gịnị ka a ga-eme mgbe agwọ tara mmadụ?", "Gịnị mere achịcha ji ebili?"),
     },
     "am": {
+        "follow_up": 'ተጨማሪ ጠይቅ',
         "skip": "ወደ ይዘቱ ሂድ", "language": "ቋንቋ",
         "nav_ask": "ጠይቅ", "nav_books": "መጻሕፍት", "nav_music": "ሙዚቃ", "nav_film": "ፊልሞች",
         "heading": "ምን ማወቅ ይፈልጋሉ?", "hint": "ማወቅ የሚፈልጉትን ከታች ይጻፉ።",
@@ -519,6 +547,7 @@ CORE = {
                       "እባብ ቢነድፍ ምን ይደረግ?", "ዳቦ ለምን ይነሳል?"),
     },
     "so": {
+        "follow_up": 'Wax dheeraad ah weydii',
         "skip": "U gudub waxa ku jira", "language": "Luqadda",
         "nav_ask": "Weydii", "nav_books": "Buugaag", "nav_music": "Muusik", "nav_film": "Filimo",
         "heading": "Maxaad rabtaa inaad ogaato?", "hint": "Hoos ku qor waxa aad rabto inaad ogaato.",
@@ -534,6 +563,7 @@ CORE = {
                       "Maxaa la sameeyaa marka mas qaniino?", "Maxay rootiga u kacaa?"),
     },
     "zu": {
+        "follow_up": 'Buza okunye',
         "skip": "Yiya kokuqukethwe", "language": "Ulimi",
         "nav_ask": "Buza", "nav_books": "Izincwadi", "nav_music": "Umculo", "nav_film": "Amafilimu",
         "heading": "Yini ofuna ukuyazi?", "hint": "Bhala ngezansi lokho ofuna ukukwazi.",
@@ -549,6 +579,7 @@ CORE = {
                       "Kwenziwani uma umuntu elunywe inyoka?", "Kungani isinkwa sikhukhumala?"),
     },
     "xh": {
+        "follow_up": 'Buza okunye',
         "skip": "Yiya kumxholo", "language": "Ulwimi",
         "nav_ask": "Buza", "nav_books": "Iincwadi", "nav_music": "Umculo", "nav_film": "Iifilimu",
         "heading": "Yintoni ofuna ukuyazi?", "hint": "Bhala apha ngezantsi into ofuna ukuyazi.",
@@ -564,6 +595,7 @@ CORE = {
                       "Kwenziwa ntoni xa umntu etywinwe yinyoka?", "Kutheni isonka sikhukhumala?"),
     },
     "sn": {
+        "follow_up": 'Bvunzazve',
         "skip": "Enda kune zviri mukati", "language": "Mutauro",
         "nav_ask": "Bvunza", "nav_books": "Mabhuku", "nav_music": "Mimhanzi", "nav_film": "Mafirimu",
         "heading": "Chii chaunoda kuziva?", "hint": "Nyora pazasi zvaunoda kuziva.",
@@ -579,6 +611,7 @@ CORE = {
                       "Chii chinofanira kuitwa kana munhu arumwa nenyoka?", "Sei chingwa chichizvimba?"),
     },
     "ny": {
+        "follow_up": 'Funsani zambiri',
         "skip": "Pitani ku zomwe zili", "language": "Chinenero",
         "nav_ask": "Funsani", "nav_books": "Mabuku", "nav_music": "Nyimbo", "nav_film": "Makanema",
         "heading": "Mukufuna kudziwa chiyani?", "hint": "Lembani pansipa zomwe mukufuna kudziwa.",
@@ -594,6 +627,7 @@ CORE = {
                       "Kodi tichite chiyani munthu akalumidwa ndi njoka?", "Kodi buledi amatupa bwanji?"),
     },
     "rw": {
+        "follow_up": 'Baza ikindi',
         "skip": "Jya ku bikubiyemo", "language": "Ururimi",
         "nav_ask": "Baza", "nav_books": "Ibitabo", "nav_music": "Umuziki", "nav_film": "Filime",
         "heading": "Ni iki ushaka kumenya?", "hint": "Andika hasi icyo ushaka kumenya.",
@@ -609,6 +643,7 @@ CORE = {
                       "Ni iki gikorwa iyo inzoka irumye umuntu?", "Kuki umugati wabyimba?"),
     },
     "om": {
+        "follow_up": 'Ittaanse gaafadhu',
         "skip": "Gara qabiyyeetti", "language": "Afaan",
         "nav_ask": "Gaafadhu", "nav_books": "Kitaabota", "nav_music": "Muuziqaa", "nav_film": "Fiilmii",
         "heading": "Maal beekuu barbaadda?", "hint": "Waan beekuu barbaaddu gadi barreessi.",
@@ -624,6 +659,7 @@ CORE = {
                       "Yeroo bofti nama idde maal gochuu qabna?", "Buddeenni maaliif bokoka?"),
     },
     "mg": {
+        "follow_up": 'Manontania bebe kokoa',
         "skip": "Mankany amin'ny votoaty", "language": "Fiteny",
         "nav_ask": "Manontania", "nav_books": "Boky", "nav_music": "Mozika", "nav_film": "Sarimihetsika",
         "heading": "Inona no tianao ho fantatra?", "hint": "Soraty eto ambany izay tianao ho fantatra.",
@@ -639,6 +675,7 @@ CORE = {
                       "Inona no atao rehefa kekerin'ny bibilava?", "Nahoana ny mofo no mibontsina?"),
     },
     "ht": {
+        "follow_up": 'Poze yon lòt kesyon',
         "skip": "Ale nan kontni an", "language": "Lang",
         "nav_ask": "Mande", "nav_books": "Liv", "nav_music": "Mizik", "nav_film": "Fim",
         "heading": "Kisa ou vle konnen?", "hint": "Ekri anba a sa ou vle konnen.",
@@ -654,6 +691,7 @@ CORE = {
                       "Kisa pou fè lè yon koulèv mòde yon moun?", "Poukisa pen an monte?"),
     },
     "he": {
+        "follow_up": 'שאל שאלה נוספת',
         "skip": "דלג לתוכן", "language": "שפה",
         "nav_ask": "שאל", "nav_books": "ספרים", "nav_music": "מוזיקה", "nav_film": "סרטים",
         "heading": "מה תרצה לדעת?", "hint": "כתוב למטה מה שתרצה לדעת.",
@@ -668,6 +706,7 @@ CORE = {
                       "מה עושים בהכשת נחש?", "למה הלחם תופח?"),
     },
     "el": {
+        "follow_up": 'Ρωτήστε κι άλλο',
         "skip": "Μετάβαση στο περιεχόμενο", "language": "Γλώσσα",
         "nav_ask": "Ρωτήστε", "nav_books": "Βιβλία", "nav_music": "Μουσική", "nav_film": "Ταινίες",
         "heading": "Τι θέλετε να μάθετε;", "hint": "Γράψτε παρακάτω τι θέλετε να μάθετε.",
@@ -683,6 +722,7 @@ CORE = {
                       "Τι κάνουμε σε δάγκωμα φιδιού;", "Γιατί φουσκώνει το ψωμί;"),
     },
     "ro": {
+        "follow_up": 'Mai întreabă ceva',
         "skip": "Sari la conținut", "language": "Limba",
         "nav_ask": "Întreabă", "nav_books": "Cărți", "nav_music": "Muzică", "nav_film": "Filme",
         "heading": "Ce vrei să afli?", "hint": "Scrie mai jos ce vrei să afli.",
@@ -698,6 +738,7 @@ CORE = {
                       "Ce se face la mușcătura de șarpe?", "De ce crește pâinea?"),
     },
     "nl": {
+        "follow_up": 'Stel een vervolgvraag',
         "skip": "Naar de inhoud", "language": "Taal",
         "nav_ask": "Vragen", "nav_books": "Boeken", "nav_music": "Muziek", "nav_film": "Films",
         "heading": "Wat wil je weten?", "hint": "Schrijf hieronder wat je wilt weten.",
@@ -713,6 +754,7 @@ CORE = {
                       "Wat doe je bij een slangenbeet?", "Waarom rijst brood?"),
     },
     "az": {
+        "follow_up": 'Daha bir sual verin',
         "skip": "Məzmuna keç", "language": "Dil",
         "nav_ask": "Soruş", "nav_books": "Kitablar", "nav_music": "Musiqi", "nav_film": "Filmlər",
         "heading": "Nə bilmək istəyirsiniz?", "hint": "Bilmək istədiyinizi aşağıda yazın.",
@@ -728,6 +770,7 @@ CORE = {
                       "İlan sancanda nə etmək lazımdır?", "Çörək niyə qabarır?"),
     },
     "uz": {
+        "follow_up": "Yana so'rang",
         "skip": "Mazmunga o'tish", "language": "Til",
         "nav_ask": "So'rang", "nav_books": "Kitoblar", "nav_music": "Musiqa", "nav_film": "Filmlar",
         "heading": "Nimani bilmoqchisiz?", "hint": "Bilmoqchi bo'lgan narsangizni pastga yozing.",
@@ -743,6 +786,7 @@ CORE = {
                       "Ilon chaqqanda nima qilish kerak?", "Non nega ko'tariladi?"),
     },
     "kk": {
+        "follow_up": 'Тағы сұраңыз',
         "skip": "Мазмұнға өту", "language": "Тіл",
         "nav_ask": "Сұрау", "nav_books": "Кітаптар", "nav_music": "Музыка", "nav_film": "Фильмдер",
         "heading": "Не білгіңіз келеді?", "hint": "Білгіңіз келетінді төменге жазыңыз.",
@@ -758,6 +802,7 @@ CORE = {
                       "Жылан шаққанда не істеу керек?", "Нан неге көтеріледі?"),
     },
     "ps": {
+        "follow_up": 'نور پوښتنه وکړئ',
         "skip": "منځپانګې ته ورشئ", "language": "ژبه",
         "nav_ask": "پوښتنه", "nav_books": "کتابونه", "nav_music": "موسیقي", "nav_film": "فلمونه",
         "heading": "څه غواړئ پوه شئ؟", "hint": "هغه څه چې غواړئ پوه شئ لاندې ولیکئ.",
@@ -772,6 +817,7 @@ CORE = {
                       "کله چې مار وچیچي څه وکړو؟", "ډوډۍ ولې پړسېږي؟"),
     },
     "ku": {
+        "follow_up": 'Pirsek din bike',
         "skip": "Biçe naverokê", "language": "Ziman",
         "nav_ask": "Bipirse", "nav_books": "Pirtûk", "nav_music": "Muzîk", "nav_film": "Fîlm",
         "heading": "Tu dixwazî çi bizanibî?", "hint": "Tiştê ku dixwazî bizanibî li jêr binivîse.",
