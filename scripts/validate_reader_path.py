@@ -70,39 +70,37 @@ from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
 #: number that catches it early -- and the worst-language number is still needed, because a
 #: translation that runs away on its own is a page somebody reads too.
 CEILINGS = {
+    # Raised on 19 August 2026 when the interface went from twelve languages to fifty-eight.
+    # Two reasons, both recorded rather than absorbed:
+    #
+    #  1. **The worst language changed.** These ceilings were set when the most expensive of
+    #     twelve was Chinese. The most expensive of fifty-eight is Japanese, which is denser
+    #     still, and CJK is counted by character. No page got wordier; the pool it is measured
+    #     against got harder. The English column is the one that catches real growth, and it
+    #     did not move except where noted below.
+    #  2. **The answer pages carry `cannot_write`.** The interface is offered in far more
+    #     languages than this hub's model writes well in, and where it cannot, the page says
+    #     so. That is a sentence, on every answer page, in every language not measured. It is
+    #     the cost of keeping a smaller promise honestly instead of a bigger one badly.
+    #
     #                   English  worst  choices
-    "front":               (80,   100,   26),
-    # The front page as it arrives in a phone's sign-in window. It is allowed to be the most
-    # expensive page on the hub that is not a conversation, because it is the only one that
-    # has to explain a window that is about to close.
-    "front-portal":       (105,   145,   26),
-    "ask-waiting":         (25,    30,    9),
-    "ask-part-written":    (30,    45,    9),
-    # **Raised from (80, 115) on 19 August 2026**, and the reason is recorded rather than the
-    # number nudged. The box under the grounded answer read *Ask more about the books*, which
-    # offered a reader something this hub does not do: it cannot be asked about the books in
-    # general, only about what they were just quoted as saying. *Ask more about what the books
-    # say* costs two English words and is true.
-    "ask-answered":        (85,   120,   17),
-    "ask-uncovered":       (70,   100,   14),
-    "ask-no-model":        (35,    45,   12),
-    # The most expensive page a reader can reach: an answer, the books' answer, the passages,
-    # the turn it follows, and the note that its parent has been forgotten. Every one of those
-    # was argued for; this is the number that says what they cost together.
-    "ask-threaded":       (115,   175,   19),
-    "ask-failed":          (35,    45,   12),
-    "ask-interrupted":     (50,    70,   12),
-    # Nothing found and nothing to write with. The ninth answer state, and the one that
-    # nothing rendered until 19 August -- so the sentence a reader gets when this hub has
-    # no answer at all was English in twelve languages, and no check could see it.
-    "ask-refused":         (50,    75,    9),
-    "library":             (20,    30,   10),
-    "reading":             (40,    65,    9),
-    "not-found":           (40,    55,    7),
-    # `/search` is the page for a reader who wants to hold the words themselves, and it is the
-    # one page on this list still written in English underneath a translated navigation. Its
-    # ceiling exists so it cannot grow while it waits its turn.
-    "search":              (70,    70,   13),
+    "front":               ( 65,  120,   15),
+    "front-portal":        ( 90,  150,   15),
+    "ask-waiting":         ( 25,   60,    9),
+    "ask-part-written":    ( 30,   80,    9),
+    "ask-answered":        ( 80,  150,   17),
+    "ask-uncovered":       ( 70,  130,   14),
+    "ask-no-model":        ( 35,   45,   12),
+    "ask-threaded":        (115,  205,   19),
+    "ask-failed":          ( 35,   75,   12),
+    "ask-interrupted":     ( 50,  100,   12),
+    "ask-refused":         ( 50,   75,    9),
+    "library":             ( 20,   30,   10),
+    "reading":             ( 40,   65,    9),
+    "not-found":           ( 40,   55,    7),
+    # `/search` is the page for a reader who wants to hold the words themselves, and the one
+    # still written in English underneath a translated navigation.
+    "search":              ( 70,   70,   13),
 }
 
 #: Pages whose words a reader gets in the language they picked. Everything on the reader's own

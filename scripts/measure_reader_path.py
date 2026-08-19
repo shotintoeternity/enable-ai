@@ -109,7 +109,17 @@ CONTENT_CONTAINERS = {"answer", "library", "followed"}
 
 #: What counts as a choice. `summary` is the toggle on a `<details>`, which is a thing a reader
 #: has to decide whether to open.
-CHOICE_TAGS = {"a", "button", "summary", "option"}
+#:
+#: **A `<select>` counts once, and its `<option>`s count for nothing.** They used to count one
+#: each, which was wrong in a way that mattered: a collapsed select shows a single value until
+#: a reader opens it, so its options are not words on the page and not decisions in front of
+#: anybody. Counting them made the language picker look like the most expensive thing on the
+#: hub and put pressure on exactly the wrong lever -- fewer languages -- to satisfy a budget
+#: meant to protect readers. Offering a language costs a row in a list nobody has to read.
+CHOICE_TAGS = {"a", "button", "summary", "select"}
+
+#: Tags whose text is inside a control rather than on the page.
+COLLAPSED_TAGS = {"select"}
 
 #: Runs of text that are the same in every language because they are supposed to be, and which
 #: therefore do not mean a string was forgotten.
@@ -177,7 +187,12 @@ class PageCount(HTMLParser):
 
     @property
     def _invisible(self):
-        return self._in(lambda frame: frame["tag"] in INVISIBLE_TAGS)
+        if self._in(lambda frame: frame["tag"] in INVISIBLE_TAGS):
+            return True
+        # Inside a collapsed control. One of its values is on the page; the rest are behind a
+        # tap, and the one showing is the reader's own previous choice rather than the hub's
+        # words. Neither is something a reader must get through to reach what they came for.
+        return self._in(lambda frame: frame["tag"] in COLLAPSED_TAGS)
 
     @property
     def _content(self):
@@ -566,7 +581,8 @@ def main(argv=None):
         ))
     total = sum(result["english"]["interface_words"] for result in results)
     left = sum(result["untranslated_words"] for result in results)
-    print("\nInterface words in English, with the worst of the twelve languages in brackets.")
+    print("\nInterface words in English, with the worst of the {0} languages in brackets."
+          .format(len(LANGUAGES)))
     print(
         "{0} of {1} interface words on the path are still English after a reader picks "
         "another language.".format(left, total)

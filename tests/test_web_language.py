@@ -22,7 +22,14 @@ import pytest
 
 from enable_ai_web.pages import EXAMPLE_QUESTIONS, welcome_page
 from enable_ai_web.server import HubInterface, hub_config
-from enable_ai_web.words import DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
+from enable_ai_web.more_languages import CORE
+from enable_ai_web.words import (
+    DEFAULT_LANGUAGE,
+    FULL_LANGUAGES,
+    LANGUAGES,
+    WORDS,
+    Words,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKS = ROOT / "examples/content-packs"
@@ -148,13 +155,41 @@ def test_the_dropdown_is_only_on_the_front_page(interface):
         assert '<form class="pick"' not in _page(interface, path)
 
 
-def test_every_language_has_every_string(interface):
+def test_every_fully_translated_language_has_every_string(interface):
     """A missing string falls back to English rather than to a blank, but a table that is
     missing one is a translation somebody forgot rather than one somebody decided against."""
     expected = set(WORDS[DEFAULT_LANGUAGE])
-    for language in LANGUAGES:
+    for language in FULL_LANGUAGES:
         assert set(WORDS[language["code"]]) == expected, language["code"]
         assert len(WORDS[language["code"]]["questions"]) == len(EXAMPLE_QUESTIONS)
+
+
+def test_every_other_language_carries_the_whole_core(interface):
+    """The core is the words a reader touches. A language that carries it is usable; what it
+    does not carry falls back to English, which is what the fallback was built for.
+
+    The check that matters is that no core language is missing part of the core -- a half-done
+    row is somebody's oversight, and it is the licence field labels behind a fold that are
+    meant to be English, not the button under the question box."""
+    core_keys = set()
+    for table in CORE.values():
+        core_keys |= set(table)
+    # Every core key has to exist in English too, or it falls back to nothing.
+    assert core_keys <= set(WORDS[DEFAULT_LANGUAGE])
+
+    for code, table in CORE.items():
+        assert set(table) == core_keys, code
+        assert len(table["questions"]) == len(EXAMPLE_QUESTIONS), code
+
+
+def test_the_interface_is_offered_in_far_more_languages_than_the_model_writes(interface):
+    """The point of the two tiers. Reading the interface and having the model write prose are
+    different promises, and the first is the one that decides whether somebody can use the hub
+    at all."""
+    writes_well = [l for l in LANGUAGES if l["answers"] == "measured"]
+
+    assert len(LANGUAGES) > 40
+    assert len(writes_well) < len(LANGUAGES) / 4
 
 
 def test_a_missing_string_falls_back_to_english_rather_than_to_nothing(monkeypatch):
@@ -250,7 +285,7 @@ def test_a_reader_is_never_asked_to_know_what_a_model_is(interface):
 def test_the_two_follow_up_boxes_never_carry_the_same_words():
     """Both can be on one page at once, and two boxes reading the same is an ambiguity a reader
     resolves by picking either -- which is the one thing a follow-up must not be."""
-    for language in LANGUAGES:
+    for language in FULL_LANGUAGES:
         words = WORDS[language["code"]]
         assert words["follow_answer"] != words["follow_books"], language["code"]
         assert words["followed_answer"] != words["followed_books"], language["code"]
@@ -264,7 +299,7 @@ def test_a_follow_up_names_the_answer_it_continues_and_not_the_thing_behind_it()
     assert WORDS["en"]["follow_books"] == "Ask more about what the books say"
     assert WORDS["en"]["followed_books"] == "Following what the books said"
     # And neither box names a book, a model, or anything else a reader is not looking at.
-    for language in LANGUAGES:
+    for language in FULL_LANGUAGES:
         for key in ("follow_answer", "follow_books"):
             assert WORDS[language["code"]][key], (language["code"], key)
 
@@ -272,7 +307,7 @@ def test_a_follow_up_names_the_answer_it_continues_and_not_the_thing_behind_it()
 def test_what_the_hub_keeps_says_both_the_count_and_the_power_cycle():
     """A hub forgets a thread when it is switched off *and* after the last few questions from
     anybody. A sentence with only the second half is a comfort that is not true."""
-    for language in LANGUAGES:
+    for language in FULL_LANGUAGES:
         assert "{0}" in WORDS[language["code"]]["keeping"], language["code"]
 
 

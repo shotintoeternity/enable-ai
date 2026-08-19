@@ -16,7 +16,7 @@ import re
 from html import escape
 from urllib.parse import quote
 
-from .words import DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
+from .words import ANSWERS_WELL, DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
 
 from .ask import MAX_REMEMBERED
 from .library import language_names, readable_artifact
@@ -868,6 +868,15 @@ def answer_region(record, words=None):
     """
     words = words or Words(DEFAULT_LANGUAGE)
     status = record["status"]
+    # The interface is offered in far more languages than this hub's model writes well in, and
+    # those are different promises. Where the smaller one is all the hub can keep, it says so
+    # over the answer rather than letting a reader assume the prose is as trustworthy as the
+    # page around it. `measurements/wp5-answer-language/` is where the judgement comes from.
+    caution = (
+        '      <p class="caution">{0}</p>\n'.format(_text(words["cannot_write"]))
+        if words.answers != ANSWERS_WELL and status not in ("no_model", "no_source")
+        else ""
+    )
     sources = _citation_list(record["hits"], words=words) if record["hits"] else ""
     # The ids this page can actually take a reader to. Anything else the model writes in
     # square brackets stays plain text.
@@ -958,7 +967,9 @@ def answer_region(record, words=None):
         follow_books += _keeping_note(words)
     elif follow_model:
         follow_model += _keeping_note(words)
-    return answer + follow_model + _library_block(record, cited, sources, follow_books, words)
+    return caution + answer + follow_model + _library_block(
+        record, cited, sources, follow_books, words
+    )
 
 
 def _library_block(record, cited, sources, followup="", words=None):

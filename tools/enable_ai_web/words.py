@@ -40,6 +40,8 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
+from .more_languages import CORE, MORE_LANGUAGES
+
 #: The language a hub speaks when nobody has said otherwise.
 DEFAULT_LANGUAGE = "en"
 
@@ -53,19 +55,50 @@ DEFAULT_LANGUAGE = "en"
 #: `dir` is the writing direction of the whole page, not a decoration. Arabic and Urdu are
 #: written right to left, and a page laid out left to right with right-to-left words in it is
 #: harder to read than one in the wrong language.
-LANGUAGES = (
-    {"code": "en", "endonym": "English", "dir": "ltr"},
-    {"code": "es", "endonym": "Español", "dir": "ltr"},
-    {"code": "fr", "endonym": "Français", "dir": "ltr"},
-    {"code": "pt", "endonym": "Português", "dir": "ltr"},
-    {"code": "ar", "endonym": "العربية", "dir": "rtl"},
-    {"code": "hi", "endonym": "हिन्दी", "dir": "ltr"},
-    {"code": "bn", "endonym": "বাংলা", "dir": "ltr"},
-    {"code": "zh", "endonym": "中文", "dir": "ltr"},
-    {"code": "ru", "endonym": "Русский", "dir": "ltr"},
-    {"code": "sw", "endonym": "Kiswahili", "dir": "ltr"},
-    {"code": "id", "endonym": "Bahasa Indonesia", "dir": "ltr"},
-    {"code": "ur", "endonym": "اردو", "dir": "rtl"},
+#: Whether this hub's model has been measured to write usable prose in a language.
+#:
+#: **This is a different promise from the interface, and conflating them was a mistake.** A
+#: reader who cannot read the navigation cannot use the hub at all; a reader whose model writes
+#: clumsy prose can still search, browse, open a book and read it. Withholding the interface
+#: because the model is weak punishes somebody for a limitation in a subsystem they were not
+#: asking to use.
+#:
+#: `measurements/wp5-answer-language/` is where these came from: one question per language,
+#: asked through the real interface against the whole archive.
+ANSWERS_WELL = "measured"     #: Read and found usable.
+ANSWERS_BADLY = "poor"        #: Read and found degenerate, or fluent and wrong.
+ANSWERS_UNTESTED = "untested"  #: Nobody has asked it anything in this language.
+
+#: The twelve the whole interface is translated into, with their measured answer capability.
+FULL_LANGUAGES = (
+    {"code": "en", "endonym": "English", "dir": "ltr", "answers": ANSWERS_WELL},
+    {"code": "es", "endonym": "Español", "dir": "ltr", "answers": ANSWERS_WELL},
+    {"code": "fr", "endonym": "Français", "dir": "ltr", "answers": ANSWERS_UNTESTED},
+    {"code": "pt", "endonym": "Português", "dir": "ltr", "answers": ANSWERS_UNTESTED},
+    {"code": "ar", "endonym": "العربية", "dir": "rtl", "answers": ANSWERS_WELL},
+    {"code": "hi", "endonym": "हिन्दी", "dir": "ltr", "answers": ANSWERS_BADLY},
+    {"code": "bn", "endonym": "বাংলা", "dir": "ltr", "answers": ANSWERS_BADLY},
+    {"code": "zh", "endonym": "中文", "dir": "ltr", "answers": ANSWERS_UNTESTED},
+    {"code": "ru", "endonym": "Русский", "dir": "ltr", "answers": ANSWERS_UNTESTED},
+    {"code": "sw", "endonym": "Kiswahili", "dir": "ltr", "answers": ANSWERS_BADLY},
+    {"code": "id", "endonym": "Bahasa Indonesia", "dir": "ltr", "answers": ANSWERS_UNTESTED},
+    {"code": "ur", "endonym": "اردو", "dir": "rtl", "answers": ANSWERS_BADLY},
+)
+
+#: Everything the interface is offered in: the twelve above, plus every language carrying the
+#: core in `more_languages`. Ordered so the fully translated ones come first and the rest
+#: follow, because a reader scanning a list of scripts for their own is helped by neither
+#: alphabetical order nor by having the most complete ones buried.
+LANGUAGES = FULL_LANGUAGES + tuple(
+    {
+        "code": code,
+        "endonym": endonym,
+        "dir": direction,
+        # Nobody has measured any of these, and the page says so rather than implying
+        # otherwise. Untested is not the same as bad.
+        "answers": ANSWERS_UNTESTED,
+    }
+    for code, (endonym, direction) in MORE_LANGUAGES.items()
 )
 
 LANGUAGE_BY_CODE = {language["code"]: language for language in LANGUAGES}
@@ -622,6 +655,23 @@ STRINGS = {
         "id": "Tidak ada dalam buku di sini yang cukup dekat untuk dikutip, dan perangkat ini tidak dapat menulis jawaban sendiri.",
         "ur": "یہاں کی کتابوں میں کچھ بھی اتنا قریب نہیں کہ نقل کیا جائے، اور یہ آلہ اپنی طرف سے جواب نہیں لکھ سکتا۔",
     },
+    #: Shown over an answer in a language this hub's model has not been measured to write
+    #: well. The interface is offered in far more languages than the model writes well in, and
+    #: that gap is stated rather than hidden: the smaller promise, kept.
+    "cannot_write": {
+        "en": "This hub has not been checked for writing in this language. It can still find books for you.",
+        "es": "No se ha comprobado que este equipo escriba en este idioma. Aún puede encontrarte libros.",
+        "fr": "Cet appareil n'a pas été vérifié pour écrire dans cette langue. Il peut toujours vous trouver des livres.",
+        "pt": "Não foi verificado se este equipamento escreve nesta língua. Ainda pode encontrar livros para si.",
+        "ar": "لم يُتحقق من قدرة هذا الجهاز على الكتابة بهذه اللغة. لا يزال بإمكانه إيجاد كتب لك.",
+        "hi": "इस डिवाइस की इस भाषा में लिखने की जाँच नहीं हुई है। यह अब भी आपके लिए किताबें ढूँढ सकता है।",
+        "bn": "এই ভাষায় লেখার জন্য এই যন্ত্র যাচাই করা হয়নি। এটি এখনও আপনার জন্য বই খুঁজে দিতে পারে।",
+        "zh": "这台设备用这种语言写作的能力还没有验证过。它仍然可以为你找书。",
+        "ru": "Способность этого устройства писать на этом языке не проверялась. Книги оно всё равно найдёт.",
+        "sw": "Kifaa hiki hakijakaguliwa kwa kuandika kwa lugha hii. Bado kinaweza kukutafutia vitabu.",
+        "id": "Perangkat ini belum diperiksa untuk menulis dalam bahasa ini. Ia tetap dapat mencarikan buku.",
+        "ur": "اس آلے کی اس زبان میں لکھنے کی جانچ نہیں ہوئی۔ یہ اب بھی آپ کے لیے کتابیں ڈھونڈ سکتا ہے۔",
+    },
     "where_from": {
         "en": "Where this came from",
         "es": "De dónde salió esto",
@@ -1125,8 +1175,15 @@ def _by_language(strings):
     return table
 
 
-#: The same strings, one dictionary per language. Built from `STRINGS`, never edited directly.
+#: The same strings, one dictionary per language. Built from both tables, never edited directly.
+#:
+#: `STRINGS` is key-major and complete for twelve languages. `CORE` is language-major and holds
+#: the words a reader touches for many more. A language in the second gets its own words for
+#: everything it carries and English for the rest, which is what `Words.__getitem__` has always
+#: done for a missing string.
 WORDS = _by_language(STRINGS)
+for _code, _core in CORE.items():
+    WORDS.setdefault(_code, {}).update(_core)
 
 
 def language(code):
@@ -1154,6 +1211,15 @@ class Words:
         # the whole page.
         fallback = WORDS[DEFAULT_LANGUAGE][name]
         return self._words.get(name, fallback)
+
+    @property
+    def answers(self):
+        """Whether this hub's model has been measured to write usable prose in this language.
+
+        The interface is offered in far more languages than the model writes well in, and the
+        page says which it is looking at rather than implying the two are the same.
+        """
+        return self.language.get("answers", ANSWERS_UNTESTED)
 
     @property
     def is_default(self):
