@@ -228,7 +228,8 @@ def document(hub, title, body, description=None, refresh=None, words=None):
 </head>
 <body>
   <a class="skip" href="#main">{skip}</a>
-{body}</body>
+{body}  <script src="{language_script}" defer></script>
+</body>
 </html>
 """.format(
         language=_attr(words.code),
@@ -237,6 +238,7 @@ def document(hub, title, body, description=None, refresh=None, words=None):
         title=_text(head_title),
         described=described,
         refreshed=refreshed,
+        language_script=LANGUAGE_SCRIPT,
         stylesheet=STYLESHEET,
         icon=ICON,
         body=body,
@@ -659,7 +661,7 @@ def welcome_page(hub, from_portal=False, words=None, here=None):
         ask=ask_form(hero=True, words=words),
         examples=_example_questions(words),
         portal_note=portal_note,
-    ) + '  <script src="{0}" defer></script>\n'.format(LANGUAGE_SCRIPT)
+    )
     return document(
         hub,
         hub["name"],
