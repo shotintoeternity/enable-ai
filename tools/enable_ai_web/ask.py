@@ -39,6 +39,8 @@ from enable_ai_content.answer import (
 from enable_ai_content.index import index_tokens, tokens
 from enable_ai_content.store import ContentIndex, ContentIndexError
 
+from .words import DEFAULT_LANGUAGE
+
 #: What an index is called inside a pack directory, per docs/RETRIEVAL.md.
 INDEX_FILENAME = "index.sqlite3"
 
@@ -131,14 +133,29 @@ def open_indexes(packs):
     return indexes
 
 
-def question_key(question, after=None, on=None):
+def question_key(question, after=None, on=None, language=None):
     """What a question is filed under, derived from nothing but its own address.
 
     The turn it answers is part of the key, so the same words asked twice in two different
     conversations are two records rather than one, and the same words asked again in the same
     conversation -- which is what a reload is -- are the record that already exists.
+
+    **The language is part of it too**, and it has to be. A record holds a written answer and
+    is handed to everybody who asks those words; without the language in the key, whoever asked
+    first decides what language every later reader is answered in, and a reader who picked
+    Kiswahili gets somebody else's Spanish. That is the same trap the refusal sentence fell
+    into -- anything a record carries is shared by readers who chose differently.
     """
-    parts = [question.strip().lower(), after or "", on or ""]
+    # English normalises to empty, so an English request and a bare `desk.ask()` share one
+    # record and the keys of every English question are what they were before languages
+    # existed. Only a reader who chose something else gets a record of their own.
+    chosen = (language or "").strip().lower()
+    parts = [
+        question.strip().lower(),
+        after or "",
+        on or "",
+        "" if chosen in ("", DEFAULT_LANGUAGE) else chosen,
+    ]
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
@@ -263,7 +280,7 @@ class AnswerDesk:
         )
         return trim_thread(thread), False
 
-    def ask(self, question, after=None, on=None):
+    def ask(self, question, after=None, on=None, language=None):
         """Start answering, and return what is known right now. Never blocks on the model."""
         question = (question or "").strip()
         if not question:
@@ -271,7 +288,7 @@ class AnswerDesk:
         on = on if on in FOLLOWABLE else None
         after = (after or "").strip() if on else None
 
-        key = question_key(question, after=after, on=on)
+        key = question_key(question, after=after, on=on, language=language)
         with self._lock:
             record = self._records.get(key)
             if record is not None:
@@ -308,6 +325,9 @@ class AnswerDesk:
             "wall_seconds": None,
             "model": self.model,
             "mode": self.mode,
+            # What the model is asked to answer in. Carried on the record because the passes
+            # run on a worker thread long after the request that chose it has gone.
+            "language": language,
             # The second pass, over the passages. "skipped" when there is nothing to read.
             "library_status": "working" if (hits and self.endpoint) else "skipped",
             "library_answer": None,
@@ -384,7 +404,10 @@ class AnswerDesk:
         it is done -- so there is nothing to be gained by reading it a token at a time.
         """
         retrieval = {"query": record["retrieval_query"], "hits": record["hits"]}
-        body = request_body(record["question"], retrieval, self.model, mode=self.mode)
+        body = request_body(
+            record["question"], retrieval, self.model, mode=self.mode,
+            language=record.get("language"),
+        )
         started = time.monotonic()
         try:
             payload, _ = call_endpoint(self.endpoint, body, timeout=ANSWER_TIMEOUT_SECONDS)
@@ -418,6 +441,7 @@ class AnswerDesk:
             # The only prompt on this hub that carries a conversation. It is also the one whose
             # first word a reader is watching for, which is why the thread is trimmed.
             history=record["thread"],
+            language=record.get("language"),
         )
         started = time.monotonic()
         pieces = []

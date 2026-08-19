@@ -309,7 +309,11 @@ class HubInterface:
         browser asks for this URL every few seconds until the answer lands.
         """
         question, after, on = self._asked(query)
-        record = self.desk.ask(question, after=after, on=on) if question else None
+        record = (
+            self.desk.ask(question, after=after, on=on, language=words.code)
+            if question
+            else None
+        )
         return Response(
             200,
             ask_page(
@@ -335,7 +339,11 @@ class HubInterface:
         it is false while either pass is still writing.
         """
         question, after, on = self._asked(query)
-        record = self.desk.ask(question, after=after, on=on) if question else None
+        record = (
+            self.desk.ask(question, after=after, on=on, language=words.code)
+            if question
+            else None
+        )
         if record is None:
             return Response(404, b"", content_type="application/json")
         payload = {

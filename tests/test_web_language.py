@@ -279,3 +279,56 @@ def test_every_page_a_reader_walks_through_is_inside_its_budget(interface):
     """The guard, run as a test as well as a make target, because a check nobody runs is a
     check that fails silently the week after it is written."""
     assert reader_path.check(interface) == []
+
+
+# -- the answer's language, not just the interface's --------------------------------------
+
+def test_the_model_is_told_which_language_to_answer_in():
+    """Picking a language used to change the hub's words and nothing else, so a reader who
+    asked in Kiswahili got a Kiswahili page around an English answer."""
+    from enable_ai_content.answer import direct_request_body, request_body
+
+    retrieval = {"hits": []}
+    for code, name in (("sw", "Swahili"), ("ar", "Arabic"), ("bn", "Bengali")):
+        direct = direct_request_body("q", "m", language=code)["messages"][0]["content"]
+        grounded = request_body("q", retrieval, "m", language=code)["messages"][0]["content"]
+        assert name in direct, code
+        assert name in grounded, code
+
+
+def test_english_adds_no_instruction_because_it_is_what_the_prompts_were_measured_in():
+    from enable_ai_content.answer import direct_request_body
+
+    plain = direct_request_body("q", "m")["messages"][0]["content"]
+    english = direct_request_body("q", "m", language="en")["messages"][0]["content"]
+
+    assert plain == english
+    assert "Write your entire answer in" not in english
+
+
+def test_two_readers_in_two_languages_do_not_share_one_answer():
+    """A record holds a written answer and is handed to everyone who asks those words. Without
+    the language in the key, whoever asked first decides what language everyone else gets."""
+    from enable_ai_web.ask import question_key
+
+    assert question_key("how do I boil water", language="sw") != question_key(
+        "how do I boil water", language="ar"
+    )
+    # English normalises to no language at all, so its keys are what they always were and a
+    # bare desk.ask() shares a record with an English request rather than splitting from it.
+    assert question_key("how do I boil water") == question_key(
+        "how do I boil water", language="en"
+    )
+
+
+def test_the_library_refusal_survives_an_answer_that_is_not_in_english():
+    """The trap this replaces: `uncovered` was detected by matching an English phrase the
+    prompt asked for, so a model answering in Arabic translated its refusal too and *we have
+    nothing on this* was shown to a reader as an answer the books support."""
+    from enable_ai_content.answer import INSUFFICIENT_SENTINEL, says_insufficient
+
+    assert says_insufficient(INSUFFICIENT_SENTINEL)
+    assert says_insufficient("INSUFFICIENT_SOURCES\n\nلا توجد معلومات كافية")
+    # The sentence the prompt used to ask for still counts, for a model that ignores the token.
+    assert says_insufficient("The local library does not contain enough information.")
+    assert not says_insufficient("Boil the water for one minute.")

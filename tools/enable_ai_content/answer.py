@@ -27,7 +27,8 @@ def _context_block(retrieval):
     return "\n\n".join(lines)
 
 
-def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=False):
+def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=False,
+                 language=None):
     if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")
 
@@ -40,8 +41,8 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=
                 "content": (
                     "Answer using only the local sources provided by the hub. Cite every "
                     "factual claim with bracketed citation ids such as [C1]. If the sources "
-                    "do not answer the question, say that the local library does not contain "
-                    "enough information."
+                    "do not answer the question, reply with exactly {0} and nothing "
+                    "else.{1}".format(INSUFFICIENT_SENTINEL, _in_language(language))
                 ),
             },
             {
@@ -68,12 +69,50 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=
 #: could not be translated while it was here, and it said *model* to somebody who has no
 #: reason to know there is one. It is now `from_model`, in twelve languages.
 #:
-#: How a grounded pass reports that the library does not cover the question. The system prompt
-#: above asks for this wording, so this is the phrase to look for rather than a guess.
+#: How a grounded pass reports that the library does not cover the question.
+#:
+#: **A token, not a sentence, and that is the whole point.** This used to be detected by
+#: matching the English phrase the prompt asked for -- which worked exactly as long as every
+#: answer was in English. Told to answer in Arabic, a model translates its refusal too, and
+#: `we have nothing on this` comes back to the reader presented as an answer the books support.
+#: A model asked for an exact token reproduces it whatever language the rest of the answer is
+#: in, so the detector stops depending on the answer's language.
+INSUFFICIENT_SENTINEL = "INSUFFICIENT_SOURCES"
+
+#: The English phrase the prompt asked for before the sentinel existed. Still matched, because
+#: a model that ignores the token and writes the sentence is reporting the same thing, and
+#: because an index or a transcript built before this change still reads correctly.
 INSUFFICIENT_PHRASE = "does not contain enough information"
 
 
-def direct_request_body(query, model, mode="quick", max_tokens=None, stream=False, history=()):
+#: Every language the interface offers, named for a prompt rather than for a reader. The page
+#: never prints these -- it names a language in its own script, because somebody who cannot
+#: read the interface cannot read `Arabic` written in English either -- but a model is not that
+#: reader, and asking it in English for an answer in Bengali is what actually works.
+LANGUAGE_NAMES = {
+    "en": "English", "es": "Spanish", "fr": "French", "pt": "Portuguese", "ar": "Arabic",
+    "hi": "Hindi", "bn": "Bengali", "zh": "Chinese", "ru": "Russian", "sw": "Swahili",
+    "id": "Indonesian", "ur": "Urdu",
+}
+
+
+def _in_language(language):
+    """The sentence that tells a model which language to answer in, or nothing at all.
+
+    English gets nothing rather than an instruction. It is the default the prompts were written
+    and measured in, and an unnecessary clause is prompt tokens a reader waits for.
+    """
+    name = LANGUAGE_NAMES.get((language or "").strip().lower())
+    if not name or name == "English":
+        return ""
+    return (
+        " Write your entire answer in {0}, whatever language the question or the sources are "
+        "in.".format(name)
+    )
+
+
+def direct_request_body(query, model, mode="quick", max_tokens=None, stream=False, history=(),
+                        language=None):
     """A question asked of the model alone, with no passages in front of it.
 
     This exists because of a measurement rather than a preference. Putting three retrieved
@@ -107,7 +146,7 @@ def direct_request_body(query, model, mode="quick", max_tokens=None, stream=Fals
                     "You are the assistant on an offline hub. Answer the question clearly and "
                     "practically, in a few short paragraphs. You have no sources in front of "
                     "you, so do not invent citations or quote books. If the question needs "
-                    "professional help, say so."
+                    "professional help, say so.{0}".format(_in_language(language))
                 ),
             },
             *turns,
@@ -131,7 +170,8 @@ def says_insufficient(text):
     `Backwoods Surgery & Medicine` at 23.82, so a threshold on the retrieval score would keep
     the wrong one of that pair. See docs/RETRIEVAL.md.
     """
-    return INSUFFICIENT_PHRASE in (text or "").lower()
+    body = (text or "")
+    return INSUFFICIENT_SENTINEL in body or INSUFFICIENT_PHRASE in body.lower()
 
 
 def call_endpoint(base_url, body, timeout=600):
