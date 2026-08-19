@@ -9,6 +9,7 @@ import pytest
 from enable_ai_web.library import document_blocks, load_packs, pack_summary, parse_line_span
 from enable_ai_web.pages import EXAMPLE_QUESTIONS
 from enable_ai_web.server import PROBE_RESPONSES, HubInterface, hub_config
+from enable_ai_web.words import WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / "examples/content-packs"
@@ -259,7 +260,7 @@ def test_an_empty_library_says_so_rather_than_failing(tmp_path):
 
     body = _body(interface.respond("/library", {}, client="10.0.0.19"))
 
-    assert "No content has been copied onto this hub yet" in body
+    assert WORDS["en"]["empty_hub"] in body
 
 
 def test_nothing_the_hub_serves_reaches_for_the_internet():
@@ -304,7 +305,7 @@ def test_a_page_carrying_a_conversation_reaches_for_nothing_either():
     findings = external_origins.check_document("/ask", page, "text/html")
 
     assert findings == []
-    assert "Ask a follow-up" in page
+    assert WORDS["en"]["follow_answer"] in page
 
 
 def test_the_external_origin_check_fails_on_a_pasted_font_tag(tmp_path):

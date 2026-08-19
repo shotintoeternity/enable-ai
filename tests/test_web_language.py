@@ -1,0 +1,281 @@
+"""The language a reader picks, and how far it carries.
+
+The dropdown translates **the interface**: the question the front page asks, the button under
+the box, the four questions a reader can tap, and the shelves in the navigation. It does not
+change what language a model answers in -- that is a change to a prompt and a measurement of
+whether the model obeys it, and it is its own row in `TASKS.md`.
+
+What is worth testing is not the translations themselves, which are a table, but the plumbing
+around them: that a choice survives every way a reader can move through the interface, that a
+page in Arabic is laid out right to left, and that a `lang` nobody recognises is answered with
+English rather than with an error.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from enable_ai_web.pages import EXAMPLE_QUESTIONS, welcome_page
+from enable_ai_web.server import HubInterface, hub_config
+from enable_ai_web.words import DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKS = ROOT / "examples/content-packs"
+
+
+@pytest.fixture
+def interface():
+    return HubInterface(hub_config(), PACKS)
+
+
+def _page(interface, path, **query):
+    response = interface.respond(path, {key: [value] for key, value in query.items()})
+    return response.body.decode("utf-8")
+
+
+def test_the_front_page_is_english_until_somebody_says_otherwise(interface):
+    page = _page(interface, "/")
+
+    assert '<html lang="en" dir="ltr">' in page
+    assert "What do you want to know?" in page
+    # An English hub's addresses are exactly what they were before any of this existed.
+    assert "?lang=" not in page
+    assert "&amp;lang=" not in page
+
+
+def test_the_dropdown_offers_every_language_in_its_own_script(interface):
+    page = _page(interface, "/")
+
+    for language in LANGUAGES:
+        assert language["endonym"] in page
+    # Never the English name of a language: a reader who cannot read the interface cannot read
+    # "Arabic" either.
+    assert "Arabic" not in page
+    assert "Swahili" not in page
+
+
+def test_picking_a_language_changes_the_words_the_page_asks_with(interface):
+    page = _page(interface, "/", lang="sw")
+
+    assert '<html lang="sw" dir="ltr">' in page
+    assert "Unataka kujua nini?" in page
+    assert "What do you want to know?" not in page
+
+
+def test_the_shelves_are_translated_too(interface):
+    page = _page(interface, "/", lang="es")
+
+    for word in ("Preguntar", "Libros", "Música", "Cine"):
+        assert ">{0}</a>".format(word) in page
+
+
+def test_a_right_to_left_language_lays_the_page_out_right_to_left(interface):
+    page = _page(interface, "/", lang="ar")
+
+    assert '<html lang="ar" dir="rtl">' in page
+    assert "ماذا تريد أن تعرف؟" in page
+
+
+def test_a_language_nobody_recognises_is_answered_in_english(interface):
+    """`lang` is whatever arrived over the network. The only sane answer to a bad one is the
+    page a reader would have got without it."""
+    for bad in ("xx", "", "../../etc/passwd", "<script>", "EN-GB-oed"):
+        page = _page(interface, "/", lang=bad)
+        assert '<html lang="en" dir="ltr">' in page
+        assert "What do you want to know?" in page
+
+
+def test_the_choice_is_carried_by_every_link_on_the_page(interface):
+    page = _page(interface, "/", lang="fr")
+
+    for href in ("/library?lang=fr", "/music?lang=fr", "/film?lang=fr", "/?lang=fr"):
+        assert 'href="{0}"'.format(href) in page
+
+
+def test_the_choice_survives_asking_a_question(interface):
+    """A GET form replaces the whole query string, so the language has to be a field in it."""
+    page = _page(interface, "/", lang="hi")
+
+    assert '<input type="hidden" name="lang" value="hi">' in page
+
+
+def test_the_choice_survives_a_page_that_is_not_translated_yet(interface):
+    """`/search` is the one page a reader can reach whose own words are still English. The
+    navigation, the document's language and the direction are every page's, and they have to
+    follow the reader onto it anyway."""
+    page = _page(interface, "/library", lang="ur")
+
+    assert '<html lang="ur" dir="rtl">' in page
+    assert ">کتابیں</a>" in page
+    assert 'value="ur"' in page  # the search box on that page keeps it too
+
+
+def test_the_tappable_questions_are_translated_and_keep_the_language(interface):
+    page = _page(interface, "/", lang="pt")
+
+    assert "Por que o pão cresce?" in page
+    assert "Why does bread rise?" not in page
+    assert "&amp;lang=pt" in page
+
+
+def test_the_answer_page_keeps_the_language_it_was_asked_in(interface):
+    page = _page(interface, "/ask", q="fever headache rash", lang="ru")
+
+    assert '<html lang="ru" dir="ltr">' in page
+    assert ">Книги</a>" in page
+
+
+def test_the_dropdown_needs_no_javascript(interface):
+    """A select that only works when a script submits it would be the one control on this hub
+    a reader without scripting could not use."""
+    page = _page(interface, "/", lang="id")
+
+    picker = page[page.index('<form class="pick"') : page.index("</form>")]
+    assert 'method="get"' in picker
+    assert '<button type="submit">' in picker
+
+
+def test_the_dropdown_is_only_on_the_front_page(interface):
+    """It is a form, and a form on a page whose address carries a question would either throw
+    the question away or have to copy every parameter the page arrived with."""
+    assert '<form class="pick"' in _page(interface, "/")
+    for path in ("/library", "/catalogue", "/music"):
+        assert '<form class="pick"' not in _page(interface, path)
+
+
+def test_every_language_has_every_string(interface):
+    """A missing string falls back to English rather than to a blank, but a table that is
+    missing one is a translation somebody forgot rather than one somebody decided against."""
+    expected = set(WORDS[DEFAULT_LANGUAGE])
+    for language in LANGUAGES:
+        assert set(WORDS[language["code"]]) == expected, language["code"]
+        assert len(WORDS[language["code"]]["questions"]) == len(EXAMPLE_QUESTIONS)
+
+
+def test_a_missing_string_falls_back_to_english_rather_than_to_nothing(monkeypatch):
+    """A reader can work around a word they cannot read. They cannot work around a button with
+    nothing written on it."""
+    monkeypatch.setitem(WORDS, "sw", {"heading": "Unataka kujua nini?"})
+
+    page = welcome_page(hub_config(), words=Words("sw"))
+
+    assert "Unataka kujua nini?" in page
+    assert "Read books" in page
+
+
+def test_the_language_is_never_read_from_anywhere_but_the_url(interface):
+    """No cookie and no session: the same rule a conversation is held to here."""
+    response = interface.respond("/", {"lang": ["ar"]}, client="10.0.0.5")
+
+    assert "Set-Cookie" not in response.headers
+
+
+def test_every_language_of_the_front_page_is_a_path_the_hub_says_it_serves(interface):
+    """The external-origin check walks this list, so a language missing from it is a page
+    nobody ever checks."""
+    served = interface.served_paths()
+    for language in LANGUAGES:
+        if language["code"] == DEFAULT_LANGUAGE:
+            continue
+        assert "/?lang={0}".format(language["code"]) in served
+
+
+# -- Every page a reader walks through, not only the front one ---------------------------
+#
+# The rows below are the ones that were false until 19 August 2026: a reader who picked
+# Kiswahili got a Kiswahili front page, tapped a Kiswahili question, and landed on an English
+# answer. The mechanism was never the problem -- the strings were in the markup instead of in
+# the table -- so what is worth testing is that they are all out of the markup and that nothing
+# puts one back.
+
+SPEC = importlib.util.spec_from_file_location(
+    "validate_reader_path", ROOT / "scripts/validate_reader_path.py"
+)
+reader_path = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = reader_path
+SPEC.loader.exec_module(reader_path)
+
+
+def test_no_page_on_the_reader_s_path_is_still_written_in_english(interface):
+    """The check that says this work is finished, and it is a diff rather than a list.
+
+    Two renders of one page, English and Kiswahili: Kiswahili is written in the Latin alphabet
+    and shares no vocabulary with English, so a sentence that comes out identical in both is a
+    string still sitting in the markup. A hand-written list of what to translate is how a
+    string gets missed; this cannot miss one.
+    """
+    for name, _note, render in reader_path.pages(interface, reader_path.QUESTION):
+        if name not in reader_path.MUST_BE_TRANSLATED:
+            continue
+        left = reader_path.read(render("en"))
+        right = reader_path.read(render("sw"))
+        assert reader_path.untranslated(left, right) == [], name
+
+
+def test_the_answer_page_speaks_the_language_it_was_asked_in(interface):
+    page = _page(interface, "/ask", q="how do I make drinking water safe", lang="sw")
+
+    assert '<html lang="sw" dir="ltr">' in page
+    assert WORDS["sw"]["ask_label"] in page
+    assert WORDS["en"]["ask_label"] not in page
+
+
+def test_the_fragment_the_script_swaps_in_is_in_the_reader_s_language(interface):
+    """`ask.js` replaces the answer region once a second. A fragment that came back in English
+    would put the page back into English one second after it loaded."""
+    response = interface.respond(
+        "/ask.json", {"q": ["how do I make drinking water safe"], "lang": ["sw"]}
+    )
+    payload = json.loads(response.body.decode("utf-8"))
+
+    assert WORDS["sw"]["found_passages"] in payload["html"]
+    assert WORDS["en"]["found_passages"] not in payload["html"]
+
+
+def test_a_reader_is_never_asked_to_know_what_a_model_is(interface):
+    """The word names a piece of machinery. What a reader has to understand is not that a
+    machine wrote a paragraph -- it is which of the two answers a book on this hub backs up."""
+    for name in ("from_model", "uncovered", "uncovered_rest", "no_model", "no_model_rest",
+                 "no_source", "refusal_why", "failed", "failed_rest", "interrupted",
+                 "follow_answer", "follow_books", "followed_answer", "followed_books"):
+        assert "model" not in WORDS["en"][name].lower(), name
+
+
+def test_the_two_follow_up_boxes_never_carry_the_same_words():
+    """Both can be on one page at once, and two boxes reading the same is an ambiguity a reader
+    resolves by picking either -- which is the one thing a follow-up must not be."""
+    for language in LANGUAGES:
+        words = WORDS[language["code"]]
+        assert words["follow_answer"] != words["follow_books"], language["code"]
+        assert words["followed_answer"] != words["followed_books"], language["code"]
+
+
+def test_a_follow_up_names_the_answer_it_continues_and_not_the_thing_behind_it():
+    """A follow-up continues an *answer*. The books box read *Ask more about the books*, which
+    offers a reader something this hub does not do: it cannot be asked about the books in
+    general, only about what they were just quoted as saying. The English pair is checked
+    literally because it is the one every translation was written from."""
+    assert WORDS["en"]["follow_books"] == "Ask more about what the books say"
+    assert WORDS["en"]["followed_books"] == "Following what the books said"
+    # And neither box names a book, a model, or anything else a reader is not looking at.
+    for language in LANGUAGES:
+        for key in ("follow_answer", "follow_books"):
+            assert WORDS[language["code"]][key], (language["code"], key)
+
+
+def test_what_the_hub_keeps_says_both_the_count_and_the_power_cycle():
+    """A hub forgets a thread when it is switched off *and* after the last few questions from
+    anybody. A sentence with only the second half is a comfort that is not true."""
+    for language in LANGUAGES:
+        assert "{0}" in WORDS[language["code"]]["keeping"], language["code"]
+
+
+def test_every_page_a_reader_walks_through_is_inside_its_budget(interface):
+    """The guard, run as a test as well as a make target, because a check nobody runs is a
+    check that fails silently the week after it is written."""
+    assert reader_path.check(interface) == []

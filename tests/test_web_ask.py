@@ -17,10 +17,11 @@ import pytest
 
 from enable_ai_content.index import build_index
 from enable_ai_web import ask as ask_module
-from enable_ai_web.ask import AnswerDesk, open_indexes
+from enable_ai_web.ask import MAX_REMEMBERED, AnswerDesk, open_indexes
 from enable_ai_web import pages
 from enable_ai_web.pages import ask_page
 from enable_ai_web.server import HubInterface, hub_config
+from enable_ai_web.words import WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
@@ -277,7 +278,7 @@ def test_a_pack_without_an_index_is_not_searchable_but_is_still_a_library(tmp_pa
     interface = HubInterface(hub_config(), root)
     try:
         assert interface.desk.searchable is False
-        assert "Nothing on this hub is searchable yet" in interface.respond(
+        assert WORDS["en"]["not_searchable"] in interface.respond(
             "/ask", {"q": ["anything"]}
         ).body.decode()
         assert interface.respond("/library", {}).status == 200
@@ -432,12 +433,37 @@ def _record_with_hits(answer, status="ready"):
     }
 
 
-def test_a_citation_in_the_answer_links_to_the_passage_it_claims():
+def test_a_citation_in_the_grounded_answer_links_to_the_passage_it_claims():
     # The marker is where a reader doubts the answer, so it is where the source has to be
     # one tap away rather than a scroll and a hunt.
-    page = pages.ask_page(hub_config(), _record_with_hits("Treated by rest [C1]."))
+    record = _record_with_hits(None)
+    record["library_status"] = "ready"
+    record["library_answer"] = "Treated by rest [C1]."
+
+    page = pages.ask_page(hub_config(), record)
 
     assert '<a class="cite" href="#C1">[C1]</a>' in page
+    assert '<li id="C1">' in page
+
+
+def test_a_citation_in_the_unsourced_answer_is_never_a_link():
+    """The label over this answer says no book here says it, and that has to be true of the
+    markup and not only of the sentence.
+
+    This is the direct pass. It is asked with no passages in front of it, so there is nothing
+    it could legitimately cite; `direct_request_body` tells the model not to invent citations,
+    which is an instruction rather than a guarantee. A model that writes `[C1]` anyway would
+    otherwise get a working link to a passage directly under the label denying it. Plain text
+    reads as the model's mistake; a live link would read as the hub's claim.
+    """
+    record = _record_with_hits("Treated by rest [C1].")
+    record["library_status"] = "skipped"
+
+    page = pages.ask_page(hub_config(), record)
+
+    assert '<a class="cite" href="#C1">' not in page
+    assert "[C1]" in page
+    # The passages themselves are never hidden -- only the claim to have quoted them.
     assert '<li id="C1">' in page
 
 
@@ -450,9 +476,10 @@ def test_a_citation_the_hub_never_retrieved_is_not_made_a_link():
     assert "[C9]" in page
 
 
-def test_citations_are_linked_while_the_answer_is_still_being_written():
+def test_citations_are_linked_while_the_grounded_answer_is_still_being_written():
     record = _record_with_hits(None, status="working")
-    record["partial"] = "Treated by rest [C1] and"
+    record["library_status"] = "ready"
+    record["library_answer"] = "Treated by rest [C1] and"
 
     page = pages.ask_page(hub_config(), record)
 
@@ -525,10 +552,10 @@ def test_a_library_that_does_not_cover_the_question_says_so_and_keeps_the_model_
         assert settled["answer"] == "Keep the limb still."
 
         page = ask_page(hub_config(), settled)
-        assert "Nothing on this hub covers this closely enough to quote" in page
+        assert WORDS["en"]["uncovered"] in page
         assert "Keep the limb still." in page
         # The passages are still shown, as the closest thing the hub has.
-        assert "Closest passages in the library" in page
+        assert WORDS["en"]["closest"] in page
     finally:
         desk.close()
 
@@ -583,6 +610,51 @@ def test_a_quoted_passage_loses_its_markdown_but_keeps_its_words():
     assert "Choking is produced by something lodged in the throat, but a smart slap helps." in cleaned
     # Paragraph breaks are the author's and are kept.
     assert "\n\n" in cleaned
+
+
+def test_a_passage_does_not_repeat_the_section_name_printed_above_it():
+    """The citation prints the section it came from in the line above the quote, and a passage
+    that starts at the top of that section starts with its heading -- so a reader was shown
+    *Clean Water* and then *Clean Water* again, on every citation on every answer page."""
+    raw = "## Clean Water\n\nA household should store water\nin a covered container."
+
+    assert pages.passage_text(raw, "Clean Water") == (
+        "A household should store water in a covered container."
+    )
+    # Case and surrounding space are not the difference between the same words and different
+    # ones.
+    assert pages.passage_text(raw, "  clean water ") .startswith("A household")
+
+
+def test_a_heading_that_says_something_the_label_does_not_is_kept():
+    """This is a deduplication, not an edit. Anything the line above does not already say is
+    the passage telling the reader something, and it stays."""
+    raw = "## Clean Water\n\nBody."
+
+    # A different section, no section at all, or a heading further down: all kept.
+    assert "Clean Water" in pages.passage_text(raw, "Chapter I")
+    assert "Clean Water" in pages.passage_text(raw, None)
+    assert "Clean Water" in pages.passage_text("Intro.\n\n## Clean Water\n\nBody.", "Clean Water")
+    # A plain paragraph that happens to read like the section name was never a heading.
+    assert pages.passage_text("Clean Water\n\nBody.", "Clean Water").startswith("Clean Water")
+
+
+def test_a_passage_that_is_only_its_heading_is_not_emptied():
+    """A citation with an empty quote under it reads as a hub that has broken. Saying the
+    section name twice is the better of the two."""
+    assert pages.passage_text("## Clean Water", "Clean Water") == "Clean Water"
+
+
+def test_the_section_name_appears_once_on_a_rendered_answer_page():
+    record = _record_with_hits(None)
+    record["hits"][0]["text"] = "## Chapter I\n\nKeep the limb still."
+    record["library_status"] = "ready"
+    record["library_answer"] = "Keep it still [C1]."
+
+    page = pages.ask_page(hub_config(), record)
+
+    assert page.count("Chapter I") == 1
+    assert "Keep the limb still." in page
 
 
 # -- follow-up questions ---------------------------------------------------------------
@@ -664,8 +736,8 @@ def test_a_follow_up_does_not_go_near_the_books(packs, monkeypatch):
         # The page says where the answer came from with the label it puts on every unsourced
         # answer, and says nothing else about it: there is no books section to explain away.
         page = ask_page(hub_config(), second)
-        assert "From the model" in page
-        assert "From the books on this hub" not in page
+        assert WORDS["en"]["from_model"] in page
+        assert WORDS["en"]["from_books"] not in page
     finally:
         desk.close()
 
@@ -786,19 +858,22 @@ def test_the_follow_up_box_only_appears_under_a_finished_answer():
     record = _record_with_hits("Rest and water.", status="ready")
     record["library_status"] = "working"
 
-    assert "Ask a follow-up" not in pages.ask_page(hub, record)
+    assert WORDS["en"]["follow_answer"] not in pages.ask_page(hub, record)
 
     record["library_status"] = "ready"
     record["library_answer"] = "Rest and water [C1]."
     page = pages.ask_page(hub, record)
 
-    assert page.count("Ask a follow-up") == 2
-    assert "the model&#x27;s answer" in page and "the books&#x27; answer" in page
+    # Two boxes, and they never carry the same words: one continues the answer above it and
+    # one continues the books, and a reader who cannot tell them apart picks either.
+    assert WORDS["en"]["follow_answer"] in page
+    assert WORDS["en"]["follow_books"] in page
+    assert WORDS["en"]["follow_answer"] != WORDS["en"]["follow_books"]
     assert '<input type="hidden" name="after" value="k">' in page
     assert '<input type="hidden" name="on" value="model">' in page
     assert '<input type="hidden" name="on" value="books">' in page
     # And the hub says what it does with a conversation, where one is about to be started.
-    assert "Kept in memory only" in page
+    assert WORDS["en"]["keeping"].format(MAX_REMEMBERED) in page
 
 
 def test_the_page_says_which_of_the_two_answers_a_follow_up_continues():
@@ -816,8 +891,8 @@ def test_the_page_says_which_of_the_two_answers_a_follow_up_continues():
 
     page = pages.ask_page(hub_config(), record)
 
-    assert "Earlier in this conversation" in page
-    assert "Following the books&#x27; answer" in page
+    assert WORDS["en"]["earlier"] in page
+    assert WORDS["en"]["followed_books"] in page
     assert "Keep the limb still." in page
     # The earlier turn is a page of its own, and going back to it is one tap.
     assert 'href="/ask?q=how+do+you+treat+a+snake+bite"' in page

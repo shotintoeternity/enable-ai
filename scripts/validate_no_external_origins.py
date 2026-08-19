@@ -19,6 +19,7 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
@@ -182,7 +183,13 @@ def check_interface(library_root, assets=None):
     findings = []
     checked = []
     for path in interface.served_paths():
-        response = interface.respond(path, {}, host=hub["hostname"], client="checker")
+        # A served path may carry a query -- the front page in each language is one address per
+        # language -- so it is split the way the request handler splits it, rather than being
+        # passed through whole and landing on the 404 page.
+        split = urlsplit(path)
+        response = interface.respond(
+            split.path, parse_qs(split.query), host=hub["hostname"], client="checker"
+        )
         media_type = response.content_type
         text = response.body.decode("utf-8", "replace")
         checked.append(path)

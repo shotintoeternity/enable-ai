@@ -469,9 +469,18 @@ class ContentIndex:
     def search(self, query, limit=3):
         return self.search_with_plan(query, limit=limit)[0]
 
-    def retrieval_response(self, query, limit=3):
+    def retrieval_response(self, query, limit=3, with_plan=False):
+        """The passages for a query, in the shape `docs/RETRIEVAL.md` records.
+
+        `with_plan` adds the plan the search actually took -- which words were required, which
+        were set aside as too common, and which rung answered. It is off by default because the
+        response shape is a documented contract, and on for the search page, where the reader
+        is the one who has to see that `how` and `do` were dropped before they can tell a bad
+        match from a dropped word.
+        """
+        found, plan = self.search_with_plan(query, limit=limit)
         hits = []
-        for rank, (score, row) in enumerate(self.search(query, limit), start=1):
+        for rank, (score, row) in enumerate(found, start=1):
             open_ref = "{0}#L{1}-L{2}".format(
                 row["artifact_path"], row["line_start"], row["line_end"]
             )
@@ -503,12 +512,15 @@ class ContentIndex:
             )
 
         pack = self.pack
-        return {
+        response = {
             "schema": RETRIEVAL_RESPONSE_SCHEMA,
             "query": query,
             "pack": {"id": pack["id"], "version": pack["version"]},
             "hits": hits,
         }
+        if with_plan:
+            response["plan"] = plan
+        return response
 
 
 def open_index(index, pack_root=None):

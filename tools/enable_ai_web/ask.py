@@ -36,6 +36,7 @@ from enable_ai_content.answer import (
     says_insufficient,
     stream_endpoint,
 )
+from enable_ai_content.index import index_tokens, tokens
 from enable_ai_content.store import ContentIndex, ContentIndexError
 
 #: What an index is called inside a pack directory, per docs/RETRIEVAL.md.
@@ -50,6 +51,17 @@ MAX_REMEMBERED = 64
 #: not hold a thread forever. The 61 s measured on four CPU cores is the number this has to
 #: clear with room to spare.
 ANSWER_TIMEOUT_SECONDS = 300
+
+#: How many passages a reader searching for themselves is shown.
+#:
+#: `AnswerDesk.limit` is 3 because that is what fits in the prompt of a 4B model without
+#: pushing the wait past the 25 seconds the two-answer design exists to keep off the critical
+#: path. A reader is not a prompt: they are scanning for the one passage that is about their
+#: problem, and a page that offers three of 49 million chunks reads as a broken search rather
+#: than a selective one. Ten is what a phone screen can scroll without paging, and retrieval
+#: costs the same either way -- the LIMIT is inside the FTS5 query, so the work is in walking
+#: the posting list, not in the rows returned.
+SEARCH_RESULTS = 10
 
 #: Which of the two answers on the page a follow-up can continue. There are two answers to a
 #: question here -- the model's and the library's -- and a follow-up to one is not a follow-up
@@ -178,6 +190,46 @@ class AnswerDesk:
             hit["rank"] = rank
             hit["citation"]["id"] = "C{0}".format(rank)
         return hits
+
+    def look_up(self, words, limit=SEARCH_RESULTS):
+        """The same retrieval, run for a reader instead of for a model.
+
+        Three differences from `find`, and each of them is the row's reasoning rather than a
+        preference. It returns **ten** passages and not three, because three is what fits in a
+        4B model's prompt and a page that shows three results reads as broken. It returns the
+        **plan** each index took, because the planner sets aside the ordinary words of a
+        sentence and a reader who cannot see that cannot tell a bad match from a dropped word.
+        And it never goes near `self.endpoint`: there is no model in this path at all, which is
+        what makes it answer in milliseconds rather than in half a minute.
+
+        Returns the merged hits and an account of what was searched for, which the page shows.
+        """
+        typed = tokens(words)
+        searchable = index_tokens(words)
+        account = {
+            "typed": typed,
+            # Words the tokeniser never puts to the index at all: `how`, `do`, `a`, and any
+            # single letter. This drop happens before the planner sees the question, so it is
+            # invisible in every plan, and it is the one a reader is most likely to be
+            # surprised by -- they typed a sentence and only two words of it were searched.
+            "everyday": [term for term in typed if term not in searchable],
+            "packs": [],
+        }
+        hits = []
+        for index in self.indexes:
+            response = index.retrieval_response(words, limit=limit, with_plan=True)
+            pack = response["pack"]
+            account["packs"].append({"pack": pack, "plan": response["plan"]})
+            for hit in response["hits"]:
+                hit["pack"] = pack
+                hits.append(hit)
+
+        hits.sort(key=lambda hit: hit["score"], reverse=True)
+        hits = hits[:limit]
+        for rank, hit in enumerate(hits, start=1):
+            hit["rank"] = rank
+            hit["citation"]["id"] = "C{0}".format(rank)
+        return hits, account
 
     # -- asking ----------------------------------------------------------------
 

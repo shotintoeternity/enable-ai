@@ -28,6 +28,7 @@ from .library import (
     readable_artifact,
 )
 from .ask import AnswerDesk, open_indexes
+from .words import DEFAULT_LANGUAGE, LANGUAGES, Words
 from .pages import (
     EMPTY_SHELVES,
     answer_region,
@@ -36,6 +37,7 @@ from .pages import (
     empty_shelf_page,
     library_page,
     not_found_page,
+    search_page,
     title_page,
     unfinished,
     welcome_page,
@@ -165,6 +167,17 @@ class HubInterface:
             return True
         return host.split(":")[0].lower() in {n.split(":")[0] for n in self.own_hostnames()}
 
+    @staticmethod
+    def reading_language(query):
+        """The language this request is in, from the query string and nowhere else.
+
+        `Words` falls back to English for anything it does not recognise, so a typo, a stale
+        bookmark or a hostile value is answered with the page a reader would have got without
+        it rather than with an error. The choice is never read from a cookie or a header: it
+        lives in the URL, which is the same rule a conversation is held to here.
+        """
+        return Words((query.get("lang") or [""])[0])
+
     def packs(self):
         try:
             return load_packs(self.library_root)
@@ -213,41 +226,54 @@ class HubInterface:
             # pretending to be the site it asked for.
             return self._redirect(self.portal_url)
 
+        # One reading of the language per request, handed to every page below. The pages that
+        # have not been translated yet still get it, because the nav and the `lang` attribute
+        # on the document are theirs as much as the front page's.
+        words = self.reading_language(query)
+
         if path == "/":
             if client is not None:
                 self._settled.add(client)
             from_portal = "portal" in query.get("from", [])
             return Response(
                 200,
-                welcome_page(self.hub, from_portal=from_portal),
+                welcome_page(self.hub, from_portal=from_portal, words=words),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
         if path == "/ask":
-            return self._ask(query)
+            return self._ask(query, words)
 
         if path == "/ask.json":
-            return self._ask_fragment(query)
+            return self._ask_fragment(query, words)
 
         if path.lstrip("/") in EMPTY_SHELVES:
             return Response(
                 200,
-                empty_shelf_page(self.hub, path.lstrip("/")),
+                empty_shelf_page(self.hub, path.lstrip("/"), words=words),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
+        if path == "/search":
+            return self._search(query, words)
+
         if path == "/catalogue":
-            return self._catalogue_page(query)
+            return self._catalogue_page(query, words)
 
         if path == "/library":
             return Response(
                 200,
-                library_page(self.hub, self.packs()),
+                library_page(
+                    self.hub,
+                    self.packs(),
+                    searchable=self.desk.searchable,
+                    words=words,
+                ),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
         if path.startswith("/library/"):
-            return self._title(path, query)
+            return self._title(path, query, words)
 
         asset = self._asset(path)
         if asset is not None:
@@ -255,7 +281,7 @@ class HubInterface:
 
         return Response(
             404,
-            not_found_page(self.hub),
+            not_found_page(self.hub, words=words),
             headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
         )
 
@@ -275,7 +301,7 @@ class HubInterface:
             (query.get("on") or [""])[0].strip(),
         )
 
-    def _ask(self, query):
+    def _ask(self, query, words):
         """One question. Returns as soon as the passages are found, never waits for the model.
 
         Asking the same question again returns the same record rather than starting a second
@@ -287,7 +313,11 @@ class HubInterface:
         return Response(
             200,
             ask_page(
-                self.hub, record, question=question, searchable=self.desk.searchable
+                self.hub,
+                record,
+                question=question,
+                searchable=self.desk.searchable,
+                words=words,
             ),
             headers={
                 "Content-Security-Policy": CONTENT_SECURITY_POLICY,
@@ -297,7 +327,7 @@ class HubInterface:
             },
         )
 
-    def _ask_fragment(self, query):
+    def _ask_fragment(self, query, words):
         """The answer region as HTML, for `ask.js`.
 
         The fragment is rendered by the same function that renders it into the page, so the
@@ -312,13 +342,37 @@ class HubInterface:
             "status": record["status"],
             "library_status": record.get("library_status"),
             "done": not unfinished(record),
-            "html": answer_region(record),
+            "html": answer_region(record, words),
         }
         return Response(
             200,
             json.dumps(payload) + "\n",
             content_type="application/json; charset=utf-8",
             headers={"Cache-Control": "no-store"},
+        )
+
+    def _search(self, query, words):
+        """The library's own index, with no model in the path.
+
+        Nothing here is remembered and nothing is generated, so unlike `_ask` there is no
+        record to file and no second pass to wait for: the passages are found and rendered in
+        the same request. That is the point of the page.
+        """
+        terms = (query.get("q") or [""])[0].strip()
+        hits, account = ([], {})
+        if terms and self.desk.searchable:
+            hits, account = self.desk.look_up(terms)
+        return Response(
+            200,
+            search_page(
+                self.hub,
+                terms,
+                hits,
+                account,
+                searchable=self.desk.searchable,
+                words=words,
+            ),
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
         )
 
     def _probe(self, path, client):
@@ -344,12 +398,12 @@ class HubInterface:
             )
         return self._redirect(self.portal_url)
 
-    def _catalogue_page(self, query):
+    def _catalogue_page(self, query, words):
         catalogue = self.catalogue()
         if catalogue is None:
             return Response(
                 404,
-                not_found_page(self.hub),
+                not_found_page(self.hub, words=words),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
@@ -377,16 +431,17 @@ class HubInterface:
                 total,
                 rows,
                 held_ids(self.packs()),
+                words=words,
             ),
             headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
         )
 
-    def _title(self, path, query):
+    def _title(self, path, query, words):
         parts = [unquote(part) for part in path.split("/") if part]
         if len(parts) != 3:
             return Response(
                 404,
-                not_found_page(self.hub),
+                not_found_page(self.hub, words=words),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
@@ -396,7 +451,7 @@ class HubInterface:
         if title is None:
             return Response(
                 404,
-                not_found_page(self.hub),
+                not_found_page(self.hub, words=words),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
@@ -411,7 +466,7 @@ class HubInterface:
         cited = parse_line_span((query.get("lines") or [None])[0])
         return Response(
             200,
-            title_page(self.hub, pack, title, blocks, cited=cited),
+            title_page(self.hub, pack, title, blocks, cited=cited, words=words),
             headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
         )
 
@@ -437,6 +492,7 @@ class HubInterface:
         paths = [
             "/",
             "/ask",
+            "/search",
             "/library",
             "/catalogue",
             "/style.css",
@@ -445,6 +501,21 @@ class HubInterface:
             "/nowhere",
         ]
         paths.extend("/{0}".format(kind) for kind in sorted(EMPTY_SHELVES))
+        # Every page a reader walks through, once per language. Each is a different set of
+        # words and, for Arabic and Urdu, a different `dir`; a check that walked only the
+        # English ones would be checking a twelfth of what the hub actually serves. `/ask` and
+        # `/library` joined the front page here on 19 August 2026, when their words stopped
+        # being English written into the markup.
+        paths.extend(
+            "{0}lang={1}".format("/?" if path == "/" else path + "?", language["code"])
+            for path in ("/", "/ask", "/library")
+            for language in LANGUAGES
+            if language["code"] != DEFAULT_LANGUAGE
+        )
+        # The front page as it arrives in a phone's sign-in window. It carries one thing the
+        # plain front page does not -- the hub's own hostname, printed for a reader to type --
+        # and it is the first page anybody sees, so it is checked like the rest.
+        paths.append("/?from=portal")
         for pack in self.packs():
             for title in pack.get("titles") or []:
                 paths.append(

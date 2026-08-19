@@ -1,0 +1,1026 @@
+{
+  "measurement": "wp5-reader-path",
+  "taken_at": "2026-08-19T11:24:39-0400",
+  "machine": {
+    "platform": "macOS-26.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.14.6"
+  },
+  "library": {
+    "root": "/Users/kevincarter/oi/enable-ai/examples/content-packs",
+    "fixture": true,
+    "packs": [
+      "demo-public-domain"
+    ],
+    "titles": 2
+  },
+  "question": "how do I make drinking water safe",
+  "languages": [
+    "en",
+    "es",
+    "fr",
+    "pt",
+    "ar",
+    "hi",
+    "bn",
+    "zh",
+    "ru",
+    "sw",
+    "id",
+    "ur"
+  ],
+  "pages": [
+    {
+      "page": "front",
+      "note": "The first page a reader sees, and for most of them the only one",
+      "english": {
+        "interface_words": 77,
+        "content_words": 0,
+        "choices": 26
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 99
+        },
+        "choices": {
+          "language": "en",
+          "count": 26
+        }
+      },
+      "untranslated": [],
+      "untranslated_words": 0,
+      "languages": {
+        "en": {
+          "interface_words": 77,
+          "content_words": 0,
+          "choices": 26
+        },
+        "es": {
+          "interface_words": 74,
+          "content_words": 0,
+          "choices": 26
+        },
+        "fr": {
+          "interface_words": 76,
+          "content_words": 0,
+          "choices": 26
+        },
+        "pt": {
+          "interface_words": 77,
+          "content_words": 0,
+          "choices": 26
+        },
+        "ar": {
+          "interface_words": 62,
+          "content_words": 0,
+          "choices": 26
+        },
+        "hi": {
+          "interface_words": 74,
+          "content_words": 0,
+          "choices": 26
+        },
+        "bn": {
+          "interface_words": 68,
+          "content_words": 0,
+          "choices": 26
+        },
+        "zh": {
+          "interface_words": 99,
+          "content_words": 0,
+          "choices": 26
+        },
+        "ru": {
+          "interface_words": 65,
+          "content_words": 0,
+          "choices": 26
+        },
+        "sw": {
+          "interface_words": 62,
+          "content_words": 0,
+          "choices": 26
+        },
+        "id": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 26
+        },
+        "ur": {
+          "interface_words": 75,
+          "content_words": 0,
+          "choices": 26
+        }
+      }
+    },
+    {
+      "page": "ask-waiting",
+      "note": "The page a reader lands on, before any word is written",
+      "english": {
+        "interface_words": 32,
+        "content_words": 16,
+        "choices": 9
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 36
+        },
+        "choices": {
+          "language": "en",
+          "count": 9
+        }
+      },
+      "untranslated": [
+        "Ask",
+        "Ask the library a question",
+        "Search the books for these words yourself",
+        "\u2014 the passages, with no answer written over them."
+      ],
+      "untranslated_words": 21,
+      "languages": {
+        "en": {
+          "interface_words": 32,
+          "content_words": 16,
+          "choices": 9
+        },
+        "es": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "fr": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "pt": {
+          "interface_words": 32,
+          "content_words": 16,
+          "choices": 9
+        },
+        "ar": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "hi": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "bn": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "zh": {
+          "interface_words": 36,
+          "content_words": 16,
+          "choices": 9
+        },
+        "ru": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "sw": {
+          "interface_words": 30,
+          "content_words": 16,
+          "choices": 9
+        },
+        "id": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        },
+        "ur": {
+          "interface_words": 31,
+          "content_words": 16,
+          "choices": 9
+        }
+      }
+    },
+    {
+      "page": "ask-part-written",
+      "note": "Half an answer, while the model is still typing",
+      "english": {
+        "interface_words": 37,
+        "content_words": 39,
+        "choices": 9
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 41
+        },
+        "choices": {
+          "language": "en",
+          "count": 9
+        }
+      },
+      "untranslated": [
+        "Ask",
+        "Ask the library a question",
+        "From the model",
+        "Search the books for these words yourself",
+        "Still writing\u2026",
+        "\u2014 the passages, with no answer written over them."
+      ],
+      "untranslated_words": 26,
+      "languages": {
+        "en": {
+          "interface_words": 37,
+          "content_words": 39,
+          "choices": 9
+        },
+        "es": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "fr": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "pt": {
+          "interface_words": 37,
+          "content_words": 39,
+          "choices": 9
+        },
+        "ar": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "hi": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "bn": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "zh": {
+          "interface_words": 41,
+          "content_words": 39,
+          "choices": 9
+        },
+        "ru": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "sw": {
+          "interface_words": 35,
+          "content_words": 39,
+          "choices": 9
+        },
+        "id": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        },
+        "ur": {
+          "interface_words": 36,
+          "content_words": 39,
+          "choices": 9
+        }
+      }
+    },
+    {
+      "page": "ask-answered",
+      "note": "Both answers, the passages, and both follow-up boxes",
+      "english": {
+        "interface_words": 86,
+        "content_words": 297,
+        "choices": 17
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 90
+        },
+        "choices": {
+          "language": "en",
+          "count": 17
+        }
+      },
+      "untranslated": [
+        "Ask",
+        "Ask a follow-up about the books' answer",
+        "Ask a follow-up about the model's answer",
+        "Ask the library a question",
+        "From the books on this hub",
+        "From the model",
+        "Kept in memory only: gone when the hub restarts, or after 64 more questions.",
+        "Search the books for these words yourself",
+        "Where this came from",
+        "Written on this hub in 63 seconds.",
+        "\u2014 the passages, with no answer written over them."
+      ],
+      "untranslated_words": 69,
+      "languages": {
+        "en": {
+          "interface_words": 86,
+          "content_words": 297,
+          "choices": 17
+        },
+        "es": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "fr": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "pt": {
+          "interface_words": 86,
+          "content_words": 297,
+          "choices": 17
+        },
+        "ar": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "hi": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "bn": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "zh": {
+          "interface_words": 90,
+          "content_words": 297,
+          "choices": 17
+        },
+        "ru": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "sw": {
+          "interface_words": 84,
+          "content_words": 297,
+          "choices": 17
+        },
+        "id": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        },
+        "ur": {
+          "interface_words": 85,
+          "content_words": 297,
+          "choices": 17
+        }
+      }
+    },
+    {
+      "page": "ask-uncovered",
+      "note": "The model answered and no book on this hub backs it up",
+      "english": {
+        "interface_words": 72,
+        "content_words": 299,
+        "choices": 14
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 76
+        },
+        "choices": {
+          "language": "en",
+          "count": 14
+        }
+      },
+      "untranslated": [
+        "Ask",
+        "Ask a follow-up about the model's answer",
+        "Ask the library a question",
+        "Closest passages in the library",
+        "From the model",
+        "Kept in memory only: gone when the hub restarts, or after 64 more questions.",
+        "Search the books for these words yourself",
+        "Written on this hub in 63 seconds.",
+        "\u2014 the passages, with no answer written over them."
+      ],
+      "untranslated_words": 57,
+      "languages": {
+        "en": {
+          "interface_words": 72,
+          "content_words": 299,
+          "choices": 14
+        },
+        "es": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "fr": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "pt": {
+          "interface_words": 72,
+          "content_words": 299,
+          "choices": 14
+        },
+        "ar": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "hi": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "bn": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "zh": {
+          "interface_words": 76,
+          "content_words": 299,
+          "choices": 14
+        },
+        "ru": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "sw": {
+          "interface_words": 70,
+          "content_words": 299,
+          "choices": 14
+        },
+        "id": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        },
+        "ur": {
+          "interface_words": 71,
+          "content_words": 299,
+          "choices": 14
+        }
+      }
+    },
+    {
+      "page": "ask-no-model",
+      "note": "A hub with no model copied onto it yet",
+      "english": {
+        "interface_words": 39,
+        "content_words": 252,
+        "choices": 12
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 43
+        },
+        "choices": {
+          "language": "en",
+          "count": 12
+        }
+      },
+      "untranslated": [
+        "Ask",
+        "Ask the library a question",
+        "Passages your question found",
+        "Search the books for these words yourself",
+        "\u2014 the passages, with no answer written over them."
+      ],
+      "untranslated_words": 25,
+      "languages": {
+        "en": {
+          "interface_words": 39,
+          "content_words": 252,
+          "choices": 12
+        },
+        "es": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "fr": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "pt": {
+          "interface_words": 39,
+          "content_words": 252,
+          "choices": 12
+        },
+        "ar": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "hi": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "bn": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "zh": {
+          "interface_words": 43,
+          "content_words": 252,
+          "choices": 12
+        },
+        "ru": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "sw": {
+          "interface_words": 37,
+          "content_words": 252,
+          "choices": 12
+        },
+        "id": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        },
+        "ur": {
+          "interface_words": 38,
+          "content_words": 252,
+          "choices": 12
+        }
+      }
+    },
+    {
+      "page": "library",
+      "note": "Every collection and title on the hub",
+      "english": {
+        "interface_words": 24,
+        "content_words": 29,
+        "choices": 10
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 28
+        },
+        "choices": {
+          "language": "en",
+          "count": 10
+        }
+      },
+      "untranslated": [
+        "Demo Public Domain Pack",
+        "Library",
+        "Search",
+        "Search the words in the books themselves"
+      ],
+      "untranslated_words": 13,
+      "languages": {
+        "en": {
+          "interface_words": 24,
+          "content_words": 29,
+          "choices": 10
+        },
+        "es": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "fr": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "pt": {
+          "interface_words": 24,
+          "content_words": 29,
+          "choices": 10
+        },
+        "ar": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "hi": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "bn": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "zh": {
+          "interface_words": 28,
+          "content_words": 29,
+          "choices": 10
+        },
+        "ru": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "sw": {
+          "interface_words": 22,
+          "content_words": 29,
+          "choices": 10
+        },
+        "id": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        },
+        "ur": {
+          "interface_words": 23,
+          "content_words": 29,
+          "choices": 10
+        }
+      }
+    },
+    {
+      "page": "reading",
+      "note": "One book, opened at the passage an answer cited",
+      "english": {
+        "interface_words": 39,
+        "content_words": 163,
+        "choices": 7
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 43
+        },
+        "choices": {
+          "language": "en",
+          "count": 7
+        }
+      },
+      "untranslated": [
+        "Address",
+        "Collection",
+        "Copied onto a hub",
+        "Edition",
+        "Example Public Domain Reader",
+        "Last checked",
+        "Licence",
+        "Licence text",
+        "Notes",
+        "Recorded as",
+        "Source",
+        "Terms",
+        "Terms in short",
+        "Where this came from"
+      ],
+      "untranslated_words": 28,
+      "languages": {
+        "en": {
+          "interface_words": 39,
+          "content_words": 163,
+          "choices": 7
+        },
+        "es": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "fr": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "pt": {
+          "interface_words": 39,
+          "content_words": 163,
+          "choices": 7
+        },
+        "ar": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "hi": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "bn": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "zh": {
+          "interface_words": 43,
+          "content_words": 163,
+          "choices": 7
+        },
+        "ru": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "sw": {
+          "interface_words": 37,
+          "content_words": 163,
+          "choices": 7
+        },
+        "id": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        },
+        "ur": {
+          "interface_words": 38,
+          "content_words": 163,
+          "choices": 7
+        }
+      }
+    },
+    {
+      "page": "not-found",
+      "note": "An address the hub does not serve",
+      "english": {
+        "interface_words": 44,
+        "content_words": 0,
+        "choices": 7
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 48
+        },
+        "choices": {
+          "language": "en",
+          "count": 7
+        }
+      },
+      "untranslated": [
+        "Go to Enable AI Hub",
+        "Nothing at that address",
+        "The library and how to reach it",
+        "This hub does not have a page there. Everything it does have starts from the front page."
+      ],
+      "untranslated_words": 33,
+      "languages": {
+        "en": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 7
+        },
+        "es": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "fr": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "pt": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 7
+        },
+        "ar": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "hi": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "bn": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "zh": {
+          "interface_words": 48,
+          "content_words": 0,
+          "choices": 7
+        },
+        "ru": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "sw": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 7
+        },
+        "id": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "ur": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        }
+      }
+    },
+    {
+      "page": "search",
+      "note": "The books' own index, with the reader holding the words",
+      "english": {
+        "interface_words": 66,
+        "content_words": 413,
+        "choices": 13
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 70
+        },
+        "choices": {
+          "language": "en",
+          "count": 13
+        }
+      },
+      "untranslated": [
+        "5 passages",
+        "No passage has all of the words, so this also shows passages with any one of them.",
+        "Not searched for:",
+        "Search",
+        "Search the books",
+        "Search the words in the books themselves",
+        "Searched for",
+        "\u2014 ordinary words that appear in almost every book, and so cannot tell one from another."
+      ],
+      "untranslated_words": 50,
+      "languages": {
+        "en": {
+          "interface_words": 66,
+          "content_words": 413,
+          "choices": 13
+        },
+        "es": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "fr": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "pt": {
+          "interface_words": 66,
+          "content_words": 413,
+          "choices": 13
+        },
+        "ar": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "hi": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "bn": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "zh": {
+          "interface_words": 70,
+          "content_words": 413,
+          "choices": 13
+        },
+        "ru": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "sw": {
+          "interface_words": 64,
+          "content_words": 413,
+          "choices": 13
+        },
+        "id": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        },
+        "ur": {
+          "interface_words": 65,
+          "content_words": 413,
+          "choices": 13
+        }
+      }
+    },
+    {
+      "page": "catalogue",
+      "note": "Every work the catalogue knows of",
+      "english": {
+        "interface_words": 44,
+        "content_words": 0,
+        "choices": 7
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 48
+        },
+        "choices": {
+          "language": "en",
+          "count": 7
+        }
+      },
+      "untranslated": [
+        "Go to Enable AI Hub",
+        "Nothing at that address",
+        "The library and how to reach it",
+        "This hub does not have a page there. Everything it does have starts from the front page."
+      ],
+      "untranslated_words": 33,
+      "languages": {
+        "en": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 7
+        },
+        "es": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "fr": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "pt": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 7
+        },
+        "ar": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "hi": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "bn": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "zh": {
+          "interface_words": 48,
+          "content_words": 0,
+          "choices": 7
+        },
+        "ru": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "sw": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 7
+        },
+        "id": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        },
+        "ur": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 7
+        }
+      }
+    }
+  ]
+}

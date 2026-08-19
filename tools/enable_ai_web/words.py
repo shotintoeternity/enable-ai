@@ -1,0 +1,1173 @@
+"""The interface's own words, in the languages a hub offers them in.
+
+Every string a reader sees used to be English written into the markup that laid it out. That
+is fine until the reader is not reading English, which for the places these hubs go is the
+normal case rather than the exception -- so the words live here, **one row per sentence with
+its twelve renderings under it**, and the pages ask for them by name.
+
+The table is key-major rather than language-major because of the job it now has rather than the
+job a program wants: none of these translations has been read by a speaker, getting them read
+is a row in `TASKS.md`, and a person checking whether one sentence came out right in Urdu
+should not have to find it in twelve dictionaries two hundred lines apart. `WORDS` is derived
+from it at import for the pages, which read one language at a time.
+
+**This translates the interface, not the answer.** Picking a language changes the hub's own
+words: the question the front page asks, the button under the box, the labels over the two
+answers, the shelves in the navigation, and the licence a book records. What language a model
+writes its answer in is a different problem with a different cost -- it is a change to a prompt
+and a measurement of whether the model obeys it -- and it is its own row in `TASKS.md`. A
+reader who picks Kiswahili here gets a Kiswahili interface and whatever the model does, and the
+page does not pretend otherwise.
+
+**No page says "model" to a reader.** The word names a piece of machinery, and what a reader
+has to understand is not that a machine wrote a paragraph -- it is that one of the two answers
+can be checked against a book on this hub and the other cannot. So the hub says which of those
+it is, in the plainest sentence that is true.
+
+**A choice is carried in the URL and nowhere else.** No cookie, no session, nothing kept on the
+reader's side -- the same rule the rest of this interface is built on. `?lang=sw` is the whole
+of it, so a language survives a bookmark, the back button and the scriptless reload, and a hub
+that is restarted has nothing to forget.
+
+**These translations have not been reviewed by native speakers.** They are written to be plain
+rather than clever, because the reader they are for may be reading their second language and is
+holding a phone in a room with one bulb. Every one of them should be read by somebody who
+speaks it before this is called finished, and that is a row in `TASKS.md` rather than a note
+here hoping somebody remembers.
+"""
+
+from __future__ import annotations
+
+from urllib.parse import quote
+
+#: The language a hub speaks when nobody has said otherwise.
+DEFAULT_LANGUAGE = "en"
+
+#: What a reader picks from, in the order they see it.
+#:
+#: **Each language is named in its own script and never in English.** A reader who cannot read
+#: the interface cannot read a list of language names written in the interface's language
+#: either; `Kiswahili` and `العربية` are recognisable to the person looking for them without
+#: reading a word of anything else, and `Swahili` and `Arabic` are not.
+#:
+#: `dir` is the writing direction of the whole page, not a decoration. Arabic and Urdu are
+#: written right to left, and a page laid out left to right with right-to-left words in it is
+#: harder to read than one in the wrong language.
+LANGUAGES = (
+    {"code": "en", "endonym": "English", "dir": "ltr"},
+    {"code": "es", "endonym": "Español", "dir": "ltr"},
+    {"code": "fr", "endonym": "Français", "dir": "ltr"},
+    {"code": "pt", "endonym": "Português", "dir": "ltr"},
+    {"code": "ar", "endonym": "العربية", "dir": "rtl"},
+    {"code": "hi", "endonym": "हिन्दी", "dir": "ltr"},
+    {"code": "bn", "endonym": "বাংলা", "dir": "ltr"},
+    {"code": "zh", "endonym": "中文", "dir": "ltr"},
+    {"code": "ru", "endonym": "Русский", "dir": "ltr"},
+    {"code": "sw", "endonym": "Kiswahili", "dir": "ltr"},
+    {"code": "id", "endonym": "Bahasa Indonesia", "dir": "ltr"},
+    {"code": "ur", "endonym": "اردو", "dir": "rtl"},
+)
+
+LANGUAGE_BY_CODE = {language["code"]: language for language in LANGUAGES}
+
+#: The strings, by language. English is the fallback for any one that is missing, so a
+#: half-finished translation shows English words rather than blank space: a reader can work
+#: around a word they cannot read and cannot work around a button with nothing on it.
+#:
+#: `questions` are the four a reader can tap on the front page. They are translated too,
+#: because four English sentences under a Kiswahili heading is a page that looks broken -- and
+#: because they are the one place a reader learns what the box is for. Tapping one sends a
+#: non-English question to the model, which is the seam between this and the answer-language
+#: row: the interface keeps its promise and the model's behaviour there is not yet measured.
+#: The strings, **one row per sentence rather than one block per language**.
+#:
+#: This table used to be language-major: twelve dictionaries, each holding every string. That
+#: shape is the one a program wants and the wrong one for the job the table now has. None of
+#: these translations has been read by a speaker, getting them read is a row in `TASKS.md`, and
+#: a person checking whether *No book here says this* came out right in Urdu should not have to
+#: find `from_model` in twelve places two hundred lines apart. Here they are on one screen,
+#: under the English they were written from.
+#:
+#: English is the fallback for anything missing, so a half-finished row shows English words
+#: rather than blank space: a reader can work around a word they cannot read and cannot work
+#: around a button with nothing on it.
+STRINGS = {
+    # -- The page every reader starts on ----------------------------------------------------
+    "skip": {
+        "en": "Skip to the page",
+        "es": "Ir al contenido",
+        "fr": "Aller au contenu",
+        "pt": "Ir para o conteúdo",
+        "ar": "انتقل إلى المحتوى",
+        "hi": "सामग्री पर जाएँ",
+        "bn": "মূল অংশে যান",
+        "zh": "跳到正文",
+        "ru": "Перейти к содержимому",
+        "sw": "Rukia yaliyomo",
+        "id": "Lompat ke konten",
+        "ur": "مواد پر جائیں",
+    },
+    "language": {
+        "en": "Language",
+        "es": "Idioma",
+        "fr": "Langue",
+        "pt": "Idioma",
+        "ar": "اللغة",
+        "hi": "भाषा",
+        "bn": "ভাষা",
+        "zh": "语言",
+        "ru": "Язык",
+        "sw": "Lugha",
+        "id": "Bahasa",
+        "ur": "زبان",
+    },
+    "change": {
+        "en": "Change",
+        "es": "Cambiar",
+        "fr": "Changer",
+        "pt": "Mudar",
+        "ar": "تغيير",
+        "hi": "बदलें",
+        "bn": "বদলান",
+        "zh": "更改",
+        "ru": "Сменить",
+        "sw": "Badilisha",
+        "id": "Ganti",
+        "ur": "بدلیں",
+    },
+    "nav_ask": {
+        "en": "Ask",
+        "es": "Preguntar",
+        "fr": "Demander",
+        "pt": "Perguntar",
+        "ar": "اسأل",
+        "hi": "पूछें",
+        "bn": "জিজ্ঞাসা",
+        "zh": "提问",
+        "ru": "Спросить",
+        "sw": "Uliza",
+        "id": "Tanya",
+        "ur": "پوچھیں",
+    },
+    "nav_books": {
+        "en": "Books",
+        "es": "Libros",
+        "fr": "Livres",
+        "pt": "Livros",
+        "ar": "الكتب",
+        "hi": "किताबें",
+        "bn": "বই",
+        "zh": "书籍",
+        "ru": "Книги",
+        "sw": "Vitabu",
+        "id": "Buku",
+        "ur": "کتابیں",
+    },
+    "nav_music": {
+        "en": "Music",
+        "es": "Música",
+        "fr": "Musique",
+        "pt": "Música",
+        "ar": "الموسيقى",
+        "hi": "संगीत",
+        "bn": "সংগীত",
+        "zh": "音乐",
+        "ru": "Музыка",
+        "sw": "Muziki",
+        "id": "Musik",
+        "ur": "موسیقی",
+    },
+    "nav_film": {
+        "en": "Film",
+        "es": "Cine",
+        "fr": "Films",
+        "pt": "Filmes",
+        "ar": "الأفلام",
+        "hi": "फ़िल्में",
+        "bn": "চলচ্চিত্র",
+        "zh": "电影",
+        "ru": "Фильмы",
+        "sw": "Filamu",
+        "id": "Film",
+        "ur": "فلمیں",
+    },
+    "heading": {
+        "en": "What do you want to know?",
+        "es": "¿Qué quieres saber?",
+        "fr": "Que voulez-vous savoir ?",
+        "pt": "O que você quer saber?",
+        "ar": "ماذا تريد أن تعرف؟",
+        "hi": "आप क्या जानना चाहते हैं?",
+        "bn": "আপনি কী জানতে চান?",
+        "zh": "你想知道什么？",
+        "ru": "Что вы хотите узнать?",
+        "sw": "Unataka kujua nini?",
+        "id": "Apa yang ingin Anda ketahui?",
+        "ur": "آپ کیا جاننا چاہتے ہیں؟",
+    },
+    "hint": {
+        "en": "Type anything you want to know below.",
+        "es": "Escribe abajo lo que quieras saber.",
+        "fr": "Écrivez ci-dessous ce que vous voulez savoir.",
+        "pt": "Escreva abaixo o que você quer saber.",
+        "ar": "اكتب أدناه ما تريد معرفته.",
+        "hi": "नीचे लिखिए कि आप क्या जानना चाहते हैं।",
+        "bn": "নিচে লিখুন আপনি কী জানতে চান।",
+        "zh": "在下面输入你想知道的事。",
+        "ru": "Напишите ниже, что вы хотите узнать.",
+        "sw": "Andika hapa chini unachotaka kujua.",
+        "id": "Tulis di bawah apa yang ingin Anda ketahui.",
+        "ur": "نیچے لکھیے کہ آپ کیا جاننا چاہتے ہیں۔",
+    },
+    "placeholder": {
+        "en": "how do I make drinking water safe",
+        "es": "cómo hago que el agua sea segura para beber",
+        "fr": "comment rendre l'eau potable",
+        "pt": "como tornar a água segura para beber",
+        "ar": "كيف أجعل الماء صالحًا للشرب",
+        "hi": "पीने का पानी सुरक्षित कैसे बनाएँ",
+        "bn": "পানীয় জল নিরাপদ করব কীভাবে",
+        "zh": "怎样让饮用水变得安全",
+        "ru": "как сделать питьевую воду безопасной",
+        "sw": "nitafanyaje maji ya kunywa yawe salama",
+        "id": "bagaimana membuat air minum aman",
+        "ur": "پینے کا پانی محفوظ کیسے بنائیں",
+    },
+    "ask": {
+        "en": "Ask",
+        "es": "Preguntar",
+        "fr": "Demander",
+        "pt": "Perguntar",
+        "ar": "اسأل",
+        "hi": "पूछें",
+        "bn": "জিজ্ঞাসা করুন",
+        "zh": "提问",
+        "ru": "Спросить",
+        "sw": "Uliza",
+        "id": "Tanya",
+        "ur": "پوچھیں",
+    },
+    "examples": {
+        "en": "Or tap one of these",
+        "es": "O toca una de estas",
+        "fr": "Ou touchez l'une de celles-ci",
+        "pt": "Ou toque em uma destas",
+        "ar": "أو اختر أحد هذه الأسئلة",
+        "hi": "या इनमें से कोई एक चुनें",
+        "bn": "অথবা এর একটিতে চাপ দিন",
+        "zh": "或者点一个",
+        "ru": "Или нажмите на один из них",
+        "sw": "Au gusa mojawapo ya haya",
+        "id": "Atau ketuk salah satu ini",
+        "ur": "یا ان میں سے کوئی ایک چنیں",
+    },
+    "read_books": {
+        "en": "Read books",
+        "es": "Leer libros",
+        "fr": "Lire des livres",
+        "pt": "Ler livros",
+        "ar": "اقرأ الكتب",
+        "hi": "किताबें पढ़ें",
+        "bn": "বই পড়ুন",
+        "zh": "阅读书籍",
+        "ru": "Читать книги",
+        "sw": "Soma vitabu",
+        "id": "Baca buku",
+        "ur": "کتابیں پڑھیں",
+    },
+    #: The sign-in window a phone opens when it joins a network with no internet. This is the
+    #: first sentence a reader ever sees from this hub, and it closes as soon as they leave it,
+    #: so it has one job: get the hub's address in front of them before the window vanishes.
+    "portal_note": {
+        "en": "This page opened in your phone's sign-in window, which closes as soon as you leave it. To keep the books open, type this into your usual browser:",
+        "es": "Esta página se abrió en la ventana de inicio de sesión de tu teléfono, que se cierra en cuanto sales de ella. Para no perder los libros, escribe esto en tu navegador de siempre:",
+        "fr": "Cette page s'est ouverte dans la fenêtre de connexion de votre téléphone, qui se ferme dès que vous la quittez. Pour garder les livres ouverts, tapez ceci dans votre navigateur habituel :",
+        "pt": "Esta página abriu na janela de início de sessão do seu telefone, que se fecha assim que você sai dela. Para manter os livros abertos, escreva isto no seu navegador de sempre:",
+        "ar": "\u0641\u064f\u062a\u062d\u062a \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629 \u0641\u064a \u0646\u0627\u0641\u0630\u0629 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0641\u064a \u0647\u0627\u062a\u0641\u0643\u060c \u0648\u0647\u064a \u062a\u064f\u063a\u0644\u0642 \u0628\u0645\u062c\u0631\u062f \u0623\u0646 \u062a\u062e\u0631\u062c \u0645\u0646\u0647\u0627. \u0644\u062a\u0628\u0642\u0649 \u0627\u0644\u0643\u062a\u0628 \u0645\u0641\u062a\u0648\u062d\u0629\u060c \u0627\u0643\u062a\u0628 \u0647\u0630\u0627 \u0641\u064a \u0645\u062a\u0635\u0641\u062d\u0643 \u0627\u0644\u0645\u0639\u062a\u0627\u062f:",
+        "hi": "\u092f\u0939 \u092a\u0928\u094d\u0928\u093e \u0906\u092a\u0915\u0947 \u092b\u093c\u094b\u0928 \u0915\u0940 \u0938\u093e\u0907\u0928-\u0907\u0928 \u0916\u093f\u0921\u093c\u0915\u0940 \u092e\u0947\u0902 \u0916\u0941\u0932\u093e \u0939\u0948, \u091c\u094b \u0906\u092a\u0915\u0947 \u092c\u093e\u0939\u0930 \u0928\u093f\u0915\u0932\u0924\u0947 \u0939\u0940 \u092c\u0902\u0926 \u0939\u094b \u091c\u093e\u0924\u0940 \u0939\u0948\u0964 \u0915\u093f\u0924\u093e\u092c\u0947\u0902 \u0916\u0941\u0932\u0940 \u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0905\u092a\u0928\u0947 \u0906\u092e \u092c\u094d\u0930\u093e\u0909\u091c\u093c\u0930 \u092e\u0947\u0902 \u092f\u0939 \u0932\u093f\u0916\u0947\u0902:",
+        "bn": "\u098f\u0987 \u09aa\u09be\u09a4\u09be\u099f\u09bf \u0986\u09aa\u09a8\u09be\u09b0 \u09ab\u09cb\u09a8\u09c7\u09b0 \u09b8\u09be\u0987\u09a8-\u0987\u09a8 \u099c\u09be\u09a8\u09be\u09b2\u09be\u09af\u09bc \u0996\u09c1\u09b2\u09c7\u099b\u09c7, \u09af\u09be \u0986\u09aa\u09a8\u09bf \u09ac\u09c7\u09b0\u09b9\u09b2\u09c7\u0987 \u09ac\u09a8\u09cd\u09a7 \u09b9\u09af\u09bc\u09c7 \u09af\u09be\u09ac\u09c7\u0964 \u09ac\u0987\u0997\u09c1\u09b2\u09bf \u0996\u09cb\u09b2\u09be \u09b0\u09be\u0996\u09a4\u09c7 \u0986\u09aa\u09a8\u09be\u09b0 \u09b8\u09be\u09a7\u09be\u09b0\u09a3 \u09ac\u09cd\u09b0\u09be\u0989\u099c\u09be\u09b0\u09c7 \u098f\u099f\u09bf \u09b2\u09bf\u0996\u09c1\u09a8:",
+        "zh": "\u8fd9\u4e2a\u9875\u9762\u662f\u5728\u4f60\u624b\u673a\u7684\u767b\u5f55\u7a97\u53e3\u91cc\u6253\u5f00\u7684\uff0c\u4e00\u79bb\u5f00\u5b83\u5c31\u4f1a\u5173\u3002\u60f3\u7ee7\u7eed\u770b\u4e66\uff0c\u8bf7\u5728\u4f60\u5e73\u5e38\u7528\u7684\u6d4f\u89c8\u5668\u91cc\u8f93\u5165\uff1a",
+        "ru": "\u042d\u0442\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043e\u0442\u043a\u0440\u044b\u043b\u0430\u0441\u044c \u0432 \u043e\u043a\u043d\u0435 \u0432\u0445\u043e\u0434\u0430 \u0432\u0430\u0448\u0435\u0433\u043e \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430, \u043a\u043e\u0442\u043e\u0440\u043e\u0435 \u0437\u0430\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f, \u043a\u0430\u043a \u0442\u043e\u043b\u044c\u043a\u043e \u0432\u044b \u0438\u0437 \u043d\u0435\u0433\u043e \u0432\u044b\u0439\u0434\u0435\u0442\u0435. \u0427\u0442\u043e\u0431\u044b \u043a\u043d\u0438\u0433\u0438 \u043e\u0441\u0442\u0430\u043b\u0438\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044b, \u043d\u0430\u0431\u0435\u0440\u0438\u0442\u0435 \u044d\u0442\u043e \u0432 \u043e\u0431\u044b\u0447\u043d\u043e\u043c \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435:",
+        "sw": "Ukurasa huu ulifunguka katika dirisha la kuingia la simu yako, ambalo hufungwa mara tu unapotoka. Ili vitabu vibaki wazi, andika hii katika kivinjari chako cha kawaida:",
+        "id": "Halaman ini terbuka di jendela masuk ponsel Anda, yang tertutup begitu Anda meninggalkannya. Agar buku tetap terbuka, ketik ini di peramban biasa Anda:",
+        "ur": "\u06cc\u06c1 \u0635\u0641\u062d\u06c1 \u0622\u067e \u06a9\u06d2 \u0641\u0648\u0646 \u06a9\u06d2 \u0633\u0627\u0626\u0646 \u0627\u0646 \u0648\u0646\u0688\u0648 \u0645\u06cc\u06ba \u06a9\u06be\u0644\u0627 \u06c1\u06d2\u060c \u062c\u0648 \u0622\u067e \u06a9\u06d2 \u0646\u06a9\u0644\u062a\u06d2 \u06c1\u06cc \u0628\u0646\u062f \u06c1\u0648 \u062c\u0627\u062a\u0627 \u06c1\u06d2\u06d4 \u06a9\u062a\u0627\u0628\u06cc\u06ba \u06a9\u06be\u0644\u06cc \u0631\u06a9\u06be\u0646\u06d2 \u06a9\u06d2 \u0644\u06cc\u06d2 \u0627\u067e\u0646\u06d2 \u0639\u0627\u0645 \u0628\u0631\u0627\u0624\u0632\u0631 \u0645\u06cc\u06ba \u06cc\u06c1 \u0644\u06a9\u06be\u06cc\u06ba:",
+    },
+    #: The four a reader can tap. Translated with the page, because four English sentences
+    #: under a heading in another language is a page that looks half-broken -- and because they
+    #: are the one place a reader finds out what the box is for.
+    "questions": {
+        "en": (
+            "How do I stop a deep cut from bleeding?",
+            "How is soap made from ash and fat?",
+            "What should be done for a snake bite?",
+            "Why does bread rise?",
+        ),
+        "es": (
+            "¿Cómo detengo la hemorragia de una herida profunda?",
+            "¿Cómo se hace jabón con ceniza y grasa?",
+            "¿Qué se debe hacer ante la mordedura de una serpiente?",
+            "¿Por qué sube el pan?",
+        ),
+        "fr": (
+            "Comment arrêter le saignement d'une plaie profonde ?",
+            "Comment fabrique-t-on du savon avec de la cendre et de la graisse ?",
+            "Que faire en cas de morsure de serpent ?",
+            "Pourquoi le pain lève-t-il ?",
+        ),
+        "pt": (
+            "Como parar o sangramento de um corte profundo?",
+            "Como se faz sabão com cinza e gordura?",
+            "O que fazer em caso de picada de cobra?",
+            "Por que o pão cresce?",
+        ),
+        "ar": (
+            "كيف أوقف نزيف جرح عميق؟",
+            "كيف يُصنع الصابون من الرماد والدهن؟",
+            "ماذا أفعل عند لدغة الأفعى؟",
+            "لماذا ينتفخ الخبز؟",
+        ),
+        "hi": (
+            "गहरे घाव से खून बहना कैसे रोकें?",
+            "राख और चर्बी से साबुन कैसे बनता है?",
+            "साँप के काटने पर क्या करना चाहिए?",
+            "रोटी क्यों फूलती है?",
+        ),
+        "bn": (
+            "গভীর কাটা থেকে রক্তপাত কীভাবে বন্ধ করব?",
+            "ছাই আর চর্বি দিয়ে সাবান কীভাবে তৈরি হয়?",
+            "সাপে কামড়ালে কী করতে হবে?",
+            "রুটি কেন ফোলে?",
+        ),
+        "zh": (
+            "深伤口出血怎么止住？",
+            "怎样用草木灰和油脂做肥皂？",
+            "被蛇咬了该怎么办？",
+            "面包为什么会发起来？",
+        ),
+        "ru": (
+            "Как остановить кровотечение из глубокой раны?",
+            "Как из золы и жира делают мыло?",
+            "Что делать при укусе змеи?",
+            "Почему поднимается хлеб?",
+        ),
+        "sw": (
+            "Ninawezaje kuzuia damu kutoka kwenye jeraha refu?",
+            "Sabuni hutengenezwaje kwa majivu na mafuta?",
+            "Nifanye nini mtu akiumwa na nyoka?",
+            "Kwa nini mkate huvimba?",
+        ),
+        "id": (
+            "Bagaimana menghentikan pendarahan dari luka dalam?",
+            "Bagaimana sabun dibuat dari abu dan lemak?",
+            "Apa yang harus dilakukan saat digigit ular?",
+            "Mengapa roti mengembang?",
+        ),
+        "ur": (
+            "گہرے زخم سے خون بہنا کیسے روکیں؟",
+            "راکھ اور چربی سے صابن کیسے بنتا ہے؟",
+            "سانپ کے کاٹنے پر کیا کرنا چاہیے؟",
+            "روٹی کیوں پھولتی ہے؟",
+        ),
+    },
+
+    # -- Asking, and the two answers --------------------------------------------------------
+    #
+    # **Nothing below says "model" to a reader.** The word names a piece of machinery, and the
+    # thing a reader has to understand here is not that a machine wrote a paragraph -- it is
+    # that one of the two answers can be checked against a book on this hub and the other
+    # cannot. So the hub says which of those it is, in the plainest sentence that is true.
+    "ask_label": {
+        "en": "Ask the books a question",
+        "es": "Haz una pregunta a los libros",
+        "fr": "Posez une question aux livres",
+        "pt": "Faça uma pergunta aos livros",
+        "ar": "اطرح سؤالًا على الكتب",
+        "hi": "किताबों से एक सवाल पूछें",
+        "bn": "বইগুলিকে একটি প্রশ্ন করুন",
+        "zh": "向这些书提问",
+        "ru": "Задайте вопрос книгам",
+        "sw": "Uliza vitabu swali",
+        "id": "Ajukan pertanyaan kepada buku",
+        "ur": "کتابوں سے ایک سوال پوچھیں",
+    },
+    "new_question": {
+        "en": "Start a new question",
+        "es": "Empezar una pregunta nueva",
+        "fr": "Poser une nouvelle question",
+        "pt": "Começar uma pergunta nova",
+        "ar": "ابدأ سؤالًا جديدًا",
+        "hi": "नया सवाल शुरू करें",
+        "bn": "নতুন প্রশ্ন শুরু করুন",
+        "zh": "开始一个新问题",
+        "ru": "Задать новый вопрос",
+        "sw": "Anza swali jipya",
+        "id": "Mulai pertanyaan baru",
+        "ur": "نیا سوال شروع کریں",
+    },
+    "writing": {
+        "en": "Writing…",
+        "es": "Escribiendo…",
+        "fr": "Écriture en cours…",
+        "pt": "Escrevendo…",
+        "ar": "يكتب…",
+        "hi": "लिखा जा रहा है…",
+        "bn": "লেখা হচ্ছে…",
+        "zh": "正在写…",
+        "ru": "Пишется…",
+        "sw": "Inaandika…",
+        "id": "Sedang menulis…",
+        "ur": "لکھا جا رہا ہے…",
+    },
+    "still_writing": {
+        "en": "Still writing…",
+        "es": "Sigue escribiendo…",
+        "fr": "Écriture toujours en cours…",
+        "pt": "Ainda escrevendo…",
+        "ar": "ما زال يكتب…",
+        "hi": "अभी भी लिखा जा रहा है…",
+        "bn": "এখনও লেখা হচ্ছে…",
+        "zh": "还在写…",
+        "ru": "Всё ещё пишется…",
+        "sw": "Bado inaandika…",
+        "id": "Masih menulis…",
+        "ur": "ابھی بھی لکھا جا رہا ہے…",
+    },
+    #: The seconds are the hub's, and they are said because a reader who waited a minute
+    #: deserves to know it was working rather than stuck.
+    "took": {
+        "en": "Written on this hub in {0} seconds.",
+        "es": "Escrito en este equipo en {0} segundos.",
+        "fr": "Écrit sur cet appareil en {0} secondes.",
+        "pt": "Escrito neste equipamento em {0} segundos.",
+        "ar": "كُتب على هذا الجهاز في {0} ثانية.",
+        "hi": "इस डिवाइस पर {0} सेकंड में लिखा गया।",
+        "bn": "এই যন্ত্রে {0} সেকেন্ডে লেখা হয়েছে।",
+        "zh": "在这台设备上用了 {0} 秒写成。",
+        "ru": "Написано на этом устройстве за {0} с.",
+        "sw": "Imeandikwa kwenye kifaa hiki kwa sekunde {0}.",
+        "id": "Ditulis di perangkat ini dalam {0} detik.",
+        "ur": "اس آلے پر {0} سیکنڈ میں لکھا گیا۔",
+    },
+    "interrupted": {
+        "en": "This stopped before it was finished. Asking again will try once more.",
+        "es": "Esto se detuvo antes de terminar. Preguntar de nuevo lo intentará otra vez.",
+        "fr": "Cela s'est arrêté avant la fin. Redemander fera un nouvel essai.",
+        "pt": "Isto parou antes de terminar. Perguntar de novo tentará mais uma vez.",
+        "ar": "توقف هذا قبل أن يكتمل. اسأل مرة أخرى ليحاول من جديد.",
+        "hi": "यह पूरा होने से पहले रुक गया। दोबारा पूछने पर फिर कोशिश होगी।",
+        "bn": "এটি শেষ হওয়ার আগেই থেমে গেছে। আবার জিজ্ঞাসা করলে আরেকবার চেষ্টা হবে।",
+        "zh": "还没写完就停了。再问一次会重试。",
+        "ru": "Это остановилось, не закончив. Спросите ещё раз, чтобы попробовать снова.",
+        "sw": "Hii ilisimama kabla ya kumalizika. Uliza tena ili ijaribu mara nyingine.",
+        "id": "Ini berhenti sebelum selesai. Bertanya lagi akan mencoba sekali lagi.",
+        "ur": "یہ مکمل ہونے سے پہلے رک گیا۔ دوبارہ پوچھنے پر پھر کوشش ہوگی۔",
+    },
+    #: The label over an answer no book on this hub backs up. It replaces *From the model*,
+    #: which named the machinery; this names what a reader can and cannot check.
+    "from_model": {
+        "en": "No book here says this",
+        "es": "Ningún libro de aquí dice esto",
+        "fr": "Aucun livre d'ici ne dit cela",
+        "pt": "Nenhum livro daqui diz isto",
+        "ar": "لا يقول هذا أي كتاب هنا",
+        "hi": "यहाँ की कोई किताब यह नहीं कहती",
+        "bn": "এখানকার কোনও বই এটি বলে না",
+        "zh": "这里的书都没有这么说",
+        "ru": "Ни одна здешняя книга этого не говорит",
+        "sw": "Hakuna kitabu hapa kinachosema hivi",
+        "id": "Tidak ada buku di sini yang mengatakan ini",
+        "ur": "یہاں کی کوئی کتاب یہ نہیں کہتی",
+    },
+    "from_books": {
+        "en": "From the books on this hub",
+        "es": "De los libros de este equipo",
+        "fr": "D'après les livres de cet appareil",
+        "pt": "Dos livros deste equipamento",
+        "ar": "من كتب هذا الجهاز",
+        "hi": "इस डिवाइस की किताबों से",
+        "bn": "এই যন্ত্রের বই থেকে",
+        "zh": "来自这台设备上的书",
+        "ru": "Из книг на этом устройстве",
+        "sw": "Kutoka vitabu vya kifaa hiki",
+        "id": "Dari buku-buku di perangkat ini",
+        "ur": "اس آلے کی کتابوں سے",
+    },
+    "checking_books": {
+        "en": "Looking for this in the books on this hub…",
+        "es": "Buscando esto en los libros de este equipo…",
+        "fr": "Recherche dans les livres de cet appareil…",
+        "pt": "Procurando isto nos livros deste equipamento…",
+        "ar": "يبحث عن هذا في كتب هذا الجهاز…",
+        "hi": "इसे इस डिवाइस की किताबों में खोजा जा रहा है…",
+        "bn": "এই যন্ত্রের বইয়ে এটি খোঁজা হচ্ছে…",
+        "zh": "正在这台设备的书里查找…",
+        "ru": "Ищется в книгах на этом устройстве…",
+        "sw": "Inatafuta hii katika vitabu vya kifaa hiki…",
+        "id": "Mencari ini di buku-buku pada perangkat ini…",
+        "ur": "یہ اس آلے کی کتابوں میں تلاش کیا جا رہا ہے…",
+    },
+    "uncovered": {
+        "en": "No book on this hub says this.",
+        "es": "Ningún libro de este equipo dice esto.",
+        "fr": "Aucun livre de cet appareil ne dit cela.",
+        "pt": "Nenhum livro deste equipamento diz isto.",
+        "ar": "لا يقول هذا أي كتاب على هذا الجهاز.",
+        "hi": "इस डिवाइस की कोई किताब यह नहीं कहती।",
+        "bn": "এই যন্ত্রের কোনও বই এটি বলে না।",
+        "zh": "这台设备上的书都没有这么说。",
+        "ru": "Ни одна книга на этом устройстве этого не говорит.",
+        "sw": "Hakuna kitabu kwenye kifaa hiki kinachosema hivi.",
+        "id": "Tidak ada buku di perangkat ini yang mengatakan ini.",
+        "ur": "اس آلے کی کوئی کتاب یہ نہیں کہتی۔",
+    },
+    "uncovered_rest": {
+        "en": "The answer above was written by this hub itself, and nothing here backs it up.",
+        "es": "La respuesta de arriba la escribió este equipo, y nada de aquí la respalda.",
+        "fr": "La réponse ci-dessus a été écrite par cet appareil, et rien ici ne la confirme.",
+        "pt": "A resposta acima foi escrita por este equipamento, e nada aqui a confirma.",
+        "ar": "الإجابة أعلاه كتبها هذا الجهاز، ولا شيء هنا يؤكدها.",
+        "hi": "ऊपर का उत्तर इस डिवाइस ने खुद लिखा है, और यहाँ कुछ भी उसकी पुष्टि नहीं करता।",
+        "bn": "উপরের উত্তরটি এই যন্ত্র নিজেই লিখেছে, এবং এখানে কিছুই তা সমর্থন করে না।",
+        "zh": "上面的回答是这台设备自己写的，这里没有任何东西能证实它。",
+        "ru": "Ответ выше написан самим устройством, и ничто здесь его не подтверждает.",
+        "sw": "Jibu la juu liliandikwa na kifaa hiki chenyewe, na hakuna kitu hapa kinachokithibitisha.",
+        "id": "Jawaban di atas ditulis oleh perangkat ini sendiri, dan tidak ada di sini yang mendukungnya.",
+        "ur": "اوپر کا جواب اس آلے نے خود لکھا ہے، اور یہاں کچھ بھی اس کی تصدیق نہیں کرتا۔",
+    },
+    "no_model": {
+        "en": "This hub cannot write answers yet.",
+        "es": "Este equipo todavía no puede escribir respuestas.",
+        "fr": "Cet appareil ne peut pas encore rédiger de réponses.",
+        "pt": "Este equipamento ainda não consegue escrever respostas.",
+        "ar": "لا يستطيع هذا الجهاز كتابة إجابات بعد.",
+        "hi": "यह डिवाइस अभी उत्तर नहीं लिख सकता।",
+        "bn": "এই যন্ত্র এখনও উত্তর লিখতে পারে না।",
+        "zh": "这台设备还不能写回答。",
+        "ru": "Это устройство пока не умеет писать ответы.",
+        "sw": "Kifaa hiki bado hakiwezi kuandika majibu.",
+        "id": "Perangkat ini belum dapat menulis jawaban.",
+        "ur": "یہ آلہ ابھی جواب نہیں لکھ سکتا۔",
+    },
+    "no_model_rest": {
+        "en": "It can still show you what the books say. This is what your question found.",
+        "es": "Aún puede mostrarte lo que dicen los libros. Esto es lo que encontró tu pregunta.",
+        "fr": "Il peut toujours vous montrer ce que disent les livres. Voici ce que votre question a trouvé.",
+        "pt": "Ainda pode mostrar o que os livros dizem. Isto é o que a sua pergunta encontrou.",
+        "ar": "لا يزال بإمكانه أن يريك ما تقوله الكتب. هذا ما وجده سؤالك.",
+        "hi": "वह अब भी दिखा सकता है कि किताबें क्या कहती हैं। आपके सवाल को यह मिला।",
+        "bn": "এটি এখনও দেখাতে পারে বইগুলি কী বলে। আপনার প্রশ্ন এটি খুঁজে পেয়েছে।",
+        "zh": "它仍然可以给你看书上是怎么说的。这是你的问题找到的内容。",
+        "ru": "Оно всё ещё может показать, что говорят книги. Вот что нашёл ваш вопрос.",
+        "sw": "Bado kinaweza kukuonyesha vitabu vinasema nini. Hiki ndicho swali lako lilipata.",
+        "id": "Perangkat ini masih dapat menunjukkan apa kata buku. Inilah yang ditemukan pertanyaan Anda.",
+        "ur": "یہ اب بھی دکھا سکتا ہے کہ کتابیں کیا کہتی ہیں۔ آپ کے سوال کو یہ ملا۔",
+    },
+    "failed": {
+        "en": "The answer could not be written.",
+        "es": "No se pudo escribir la respuesta.",
+        "fr": "La réponse n'a pas pu être rédigée.",
+        "pt": "Não foi possível escrever a resposta.",
+        "ar": "تعذّرت كتابة الإجابة.",
+        "hi": "उत्तर नहीं लिखा जा सका।",
+        "bn": "উত্তরটি লেখা যায়নি।",
+        "zh": "没能写出回答。",
+        "ru": "Ответ не удалось написать.",
+        "sw": "Jibu halikuweza kuandikwa.",
+        "id": "Jawaban tidak dapat ditulis.",
+        "ur": "جواب نہیں لکھا جا سکا۔",
+    },
+    "failed_rest": {
+        "en": "Whatever the books had is below and is unaffected. Asking again will try once more.",
+        "es": "Lo que había en los libros está abajo y no se ve afectado. Preguntar de nuevo lo intentará otra vez.",
+        "fr": "Ce que les livres avaient est ci-dessous et reste intact. Redemander fera un nouvel essai.",
+        "pt": "O que os livros tinham está abaixo e não foi afetado. Perguntar de novo tentará mais uma vez.",
+        "ar": "ما وجدته الكتب موجود أدناه ولم يتأثر. اسأل مرة أخرى ليحاول من جديد.",
+        "hi": "किताबों में जो मिला वह नीचे है और उस पर कोई असर नहीं पड़ा। दोबारा पूछने पर फिर कोशिश होगी।",
+        "bn": "বইয়ে যা পাওয়া গেছে তা নিচে আছে এবং অক্ষত। আবার জিজ্ঞাসা করলে আরেকবার চেষ্টা হবে।",
+        "zh": "书里找到的内容在下面，没有受影响。再问一次会重试。",
+        "ru": "Найденное в книгах ниже и не затронуто. Спросите ещё раз, чтобы попробовать снова.",
+        "sw": "Kile vitabu vilipata kiko chini na hakijaathirika. Uliza tena ili ijaribu mara nyingine.",
+        "id": "Apa yang ditemukan buku ada di bawah dan tidak terpengaruh. Bertanya lagi akan mencoba sekali lagi.",
+        "ur": "کتابوں میں جو ملا وہ نیچے ہے اور اس پر کوئی اثر نہیں پڑا۔ دوبارہ پوچھنے پر پھر کوشش ہوگی۔",
+    },
+    #: What a reader is told when nothing on the hub is close enough to quote and no model is
+    #: attached to write anything. `ask.py` stores an English version of this in the record for
+    #: the API path; the page never reads that one, because a record is cached per question and
+    #: served to readers who picked different languages.
+    "no_source": {
+        "en": "There is nothing here about that.",
+        "es": "Aqu\u00ed no hay nada sobre eso.",
+        "fr": "Il n'y a rien ici l\u00e0-dessus.",
+        "pt": "N\u00e3o h\u00e1 nada aqui sobre isso.",
+        "ar": "\u0644\u0627 \u064a\u0648\u062c\u062f \u0634\u064a\u0621 \u0647\u0646\u0627 \u0639\u0646 \u0630\u0644\u0643.",
+        "hi": "\u0907\u0938 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u092f\u0939\u093e\u0901 \u0915\u0941\u091b \u0928\u0939\u0940\u0902 \u0939\u0948\u0964",
+        "bn": "\u098f \u09ac\u09bf\u09b7\u09af\u09bc\u09c7 \u098f\u0996\u09be\u09a8\u09c7 \u0995\u09bf\u099b\u09c1 \u09a8\u09c7\u0987\u0964",
+        "zh": "\u8fd9\u91cc\u6ca1\u6709\u5173\u4e8e\u8fd9\u4e2a\u7684\u5185\u5bb9\u3002",
+        "ru": "\u0417\u0434\u0435\u0441\u044c \u043e\u0431 \u044d\u0442\u043e\u043c \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435\u0442.",
+        "sw": "Hakuna chochote hapa kuhusu hilo.",
+        "id": "Tidak ada apa pun di sini tentang itu.",
+        "ur": "\u0627\u0633 \u0628\u0627\u0631\u06d2 \u0645\u06cc\u06ba \u06cc\u06c1\u0627\u06ba \u06a9\u0686\u06be \u0646\u06c1\u06cc\u06ba \u06c1\u06d2\u06d4",
+    },
+    "refusal_why": {
+        "en": "Nothing in the books here is close enough to quote, and this hub cannot write an answer of its own.",
+        "es": "Nada en los libros de aquí se acerca lo bastante para citarlo, y este equipo no puede escribir una respuesta propia.",
+        "fr": "Rien dans les livres d'ici n'est assez proche pour être cité, et cet appareil ne peut pas rédiger sa propre réponse.",
+        "pt": "Nada nos livros daqui chega perto o bastante para citar, e este equipamento não consegue escrever uma resposta própria.",
+        "ar": "لا شيء في الكتب هنا قريب بما يكفي للاقتباس، وهذا الجهاز لا يستطيع كتابة إجابة من عنده.",
+        "hi": "यहाँ की किताबों में कुछ भी इतना करीब नहीं कि उद्धृत किया जाए, और यह डिवाइस अपनी ओर से उत्तर नहीं लिख सकता।",
+        "bn": "এখানকার বইয়ে উদ্ধৃত করার মতো যথেষ্ট কাছাকাছি কিছু নেই, এবং এই যন্ত্র নিজে থেকে উত্তর লিখতে পারে না।",
+        "zh": "这里的书里没有足够接近、可以引用的内容，这台设备也无法自己写出回答。",
+        "ru": "В здешних книгах нет ничего достаточно близкого, чтобы процитировать, а само устройство ответ написать не может.",
+        "sw": "Hakuna chochote katika vitabu hapa kilicho karibu vya kutosha kunukuliwa, na kifaa hiki hakiwezi kuandika jibu lake mwenyewe.",
+        "id": "Tidak ada dalam buku di sini yang cukup dekat untuk dikutip, dan perangkat ini tidak dapat menulis jawaban sendiri.",
+        "ur": "یہاں کی کتابوں میں کچھ بھی اتنا قریب نہیں کہ نقل کیا جائے، اور یہ آلہ اپنی طرف سے جواب نہیں لکھ سکتا۔",
+    },
+    "where_from": {
+        "en": "Where this came from",
+        "es": "De dónde salió esto",
+        "fr": "D'où cela vient",
+        "pt": "De onde isto veio",
+        "ar": "من أين جاء هذا",
+        "hi": "यह कहाँ से आया",
+        "bn": "এটি কোথা থেকে এসেছে",
+        "zh": "这是从哪里来的",
+        "ru": "Откуда это взято",
+        "sw": "Hii imetoka wapi",
+        "id": "Dari mana ini berasal",
+        "ur": "یہ کہاں سے آیا",
+    },
+    "closest": {
+        "en": "The closest the books came",
+        "es": "Lo más cercano que había en los libros",
+        "fr": "Ce que les livres avaient de plus proche",
+        "pt": "O mais próximo que os livros tinham",
+        "ar": "أقرب ما وجدته الكتب",
+        "hi": "किताबों में इसके सबसे करीब",
+        "bn": "বইয়ে সবচেয়ে কাছাকাছি যা ছিল",
+        "zh": "书里最接近的内容",
+        "ru": "Самое близкое, что нашлось в книгах",
+        "sw": "Kilicho karibu zaidi katika vitabu",
+        "id": "Yang paling dekat dari buku-buku",
+        "ur": "کتابوں میں اس کے سب سے قریب",
+    },
+    "found_passages": {
+        "en": "What your question found in the books",
+        "es": "Lo que tu pregunta encontró en los libros",
+        "fr": "Ce que votre question a trouvé dans les livres",
+        "pt": "O que a sua pergunta encontrou nos livros",
+        "ar": "ما وجده سؤالك في الكتب",
+        "hi": "आपके सवाल को किताबों में क्या मिला",
+        "bn": "আপনার প্রশ্ন বইয়ে যা খুঁজে পেয়েছে",
+        "zh": "你的问题在书里找到的内容",
+        "ru": "Что ваш вопрос нашёл в книгах",
+        "sw": "Swali lako lilipata nini katika vitabu",
+        "id": "Yang ditemukan pertanyaan Anda di dalam buku",
+        "ur": "آپ کے سوال کو کتابوں میں کیا ملا",
+    },
+    "look_in_books": {
+        "en": "Look in the books yourself",
+        "es": "Busca tú mismo en los libros",
+        "fr": "Cherchez vous-même dans les livres",
+        "pt": "Procure você mesmo nos livros",
+        "ar": "ابحث في الكتب بنفسك",
+        "hi": "किताबों में खुद देखें",
+        "bn": "নিজে বইয়ে খুঁজে দেখুন",
+        "zh": "自己到书里找",
+        "ru": "Посмотрите в книгах сами",
+        "sw": "Tafuta mwenyewe katika vitabu",
+        "id": "Cari sendiri di dalam buku",
+        "ur": "کتابوں میں خود دیکھیں",
+    },
+    "not_searchable": {
+        "en": "Nothing on this hub can be searched yet. Books have to be prepared before they can be asked about; you can still read them.",
+        "es": "Todavía no se puede buscar nada en este equipo. Los libros deben prepararse antes de poder preguntar sobre ellos; aun así puedes leerlos.",
+        "fr": "Rien ne peut encore être cherché sur cet appareil. Les livres doivent être préparés avant qu'on puisse les interroger ; vous pouvez toujours les lire.",
+        "pt": "Ainda não é possível pesquisar nada neste equipamento. Os livros precisam ser preparados antes de se poder perguntar sobre eles; você ainda pode lê-los.",
+        "ar": "لا يمكن البحث في شيء على هذا الجهاز بعد. يجب تجهيز الكتب قبل السؤال عنها؛ ما زال بإمكانك قراءتها.",
+        "hi": "इस डिवाइस पर अभी कुछ भी खोजा नहीं जा सकता। किताबों के बारे में पूछने से पहले उन्हें तैयार करना पड़ता है; पढ़ना अब भी हो सकता है।",
+        "bn": "এই যন্ত্রে এখনও কিছু খোঁজা যায় না। বই সম্পর্কে জিজ্ঞাসা করার আগে সেগুলি প্রস্তুত করতে হয়; আপনি এখনও পড়তে পারেন।",
+        "zh": "这台设备上还不能搜索。书必须先准备好才能被提问；你仍然可以阅读。",
+        "ru": "На этом устройстве пока нельзя ничего искать. Книги нужно подготовить, прежде чем о них можно спрашивать; читать их всё равно можно.",
+        "sw": "Hakuna kinachoweza kutafutwa kwenye kifaa hiki bado. Vitabu lazima viandaliwe kabla ya kuulizwa; bado unaweza kuvisoma.",
+        "id": "Belum ada yang dapat dicari di perangkat ini. Buku harus disiapkan sebelum dapat ditanyai; Anda tetap bisa membacanya.",
+        "ur": "اس آلے پر ابھی کچھ تلاش نہیں کیا جا سکتا۔ کتابوں کے بارے میں پوچھنے سے پہلے انہیں تیار کرنا پڑتا ہے؛ پڑھنا اب بھی ہو سکتا ہے۔",
+    },
+
+    # -- Following one answer with another --------------------------------------------------
+    #
+    # Two labels, and there have to be two: both boxes can be on one page at once, and two
+    # boxes carrying the same words is an ambiguity a reader resolves by picking either.
+    "follow_answer": {
+        "en": "Ask more about this answer",
+        "es": "Pregunta más sobre esta respuesta",
+        "fr": "En demander plus sur cette réponse",
+        "pt": "Pergunte mais sobre esta resposta",
+        "ar": "اسأل المزيد عن هذه الإجابة",
+        "hi": "इस उत्तर के बारे में और पूछें",
+        "bn": "এই উত্তর সম্পর্কে আরও জিজ্ঞাসা করুন",
+        "zh": "继续问这个回答",
+        "ru": "Спросить ещё об этом ответе",
+        "sw": "Uliza zaidi kuhusu jibu hili",
+        "id": "Tanya lebih lanjut tentang jawaban ini",
+        "ur": "اس جواب کے بارے میں مزید پوچھیں",
+    },
+    "follow_books": {
+        "en": "Ask more about what the books say",
+        "es": "Pregunta más sobre lo que dicen los libros",
+        "fr": "En demander plus sur ce que disent les livres",
+        "pt": "Pergunte mais sobre o que os livros dizem",
+        "ar": "اسأل المزيد عمّا تقوله الكتب",
+        "hi": "किताबें जो कहती हैं उसके बारे में और पूछें",
+        "bn": "বইগুলি যা বলে তা নিয়ে আরও জিজ্ঞাসা করুন",
+        "zh": "继续问书上是怎么说的",
+        "ru": "Спросить ещё о том, что говорят книги",
+        "sw": "Uliza zaidi kuhusu vitabu vinavyosema",
+        "id": "Tanya lebih lanjut tentang apa kata buku",
+        "ur": "کتابیں جو کہتی ہیں اس کے بارے میں مزید پوچھیں",
+    },
+    "followed_answer": {
+        "en": "Following the answer above",
+        "es": "Continúa la respuesta de arriba",
+        "fr": "Suite de la réponse ci-dessus",
+        "pt": "Continua a resposta acima",
+        "ar": "متابعة للإجابة أعلاه",
+        "hi": "ऊपर के उत्तर के आगे",
+        "bn": "উপরের উত্তরের ধারাবাহিকতায়",
+        "zh": "接着上面的回答",
+        "ru": "Продолжение ответа выше",
+        "sw": "Kuendeleza jibu la juu",
+        "id": "Melanjutkan jawaban di atas",
+        "ur": "اوپر کے جواب کے تسلسل میں",
+    },
+    "followed_books": {
+        "en": "Following what the books said",
+        "es": "Continúa lo que dijeron los libros",
+        "fr": "Suite de ce que disaient les livres",
+        "pt": "Continua o que os livros disseram",
+        "ar": "متابعة لما قالته الكتب",
+        "hi": "किताबों ने जो कहा उसके आगे",
+        "bn": "বইগুলি যা বলেছে তার ধারাবাহিকতায়",
+        "zh": "接着书上说的",
+        "ru": "Продолжение того, что сказали книги",
+        "sw": "Kuendeleza yale vitabu vilivyosema",
+        "id": "Melanjutkan apa kata buku",
+        "ur": "کتابوں نے جو کہا اس کے تسلسل میں",
+    },
+    "follow_placeholder": {
+        "en": "what about for a child?",
+        "es": "¿y para un niño?",
+        "fr": "et pour un enfant ?",
+        "pt": "e para uma criança?",
+        "ar": "وماذا عن الطفل؟",
+        "hi": "और बच्चे के लिए?",
+        "bn": "আর শিশুর জন্য?",
+        "zh": "那孩子呢？",
+        "ru": "а если это ребёнок?",
+        "sw": "je, kwa mtoto?",
+        "id": "kalau untuk anak-anak?",
+        "ur": "اور بچے کے لیے؟",
+    },
+    "earlier": {
+        "en": "Earlier in this conversation",
+        "es": "Antes en esta conversación",
+        "fr": "Plus tôt dans cette conversation",
+        "pt": "Antes nesta conversa",
+        "ar": "سابقًا في هذه المحادثة",
+        "hi": "इस बातचीत में पहले",
+        "bn": "এই আলাপে আগে",
+        "zh": "这段对话的前面",
+        "ru": "Ранее в этом разговоре",
+        "sw": "Mapema katika mazungumzo haya",
+        "id": "Sebelumnya dalam percakapan ini",
+        "ur": "اس گفتگو میں پہلے",
+    },
+    "forgotten": {
+        "en": "This hub no longer has the answer you were following, so this was answered as a new question. Ask it again with the earlier question inside it.",
+        "es": "Este equipo ya no tiene la respuesta que seguías, así que esto se respondió como una pregunta nueva. Vuelve a preguntarlo incluyendo la pregunta anterior.",
+        "fr": "Cet appareil n'a plus la réponse que vous suiviez : ceci a donc été traité comme une nouvelle question. Reposez-la en y incluant la question précédente.",
+        "pt": "Este equipamento já não tem a resposta que você seguia, por isso isto foi respondido como uma pergunta nova. Pergunte de novo incluindo a pergunta anterior.",
+        "ar": "لم يعد هذا الجهاز يحتفظ بالإجابة التي كنت تتابعها، فأُجيب هذا كسؤال جديد. اسأله مرة أخرى متضمنًا السؤال السابق.",
+        "hi": "इस डिवाइस के पास वह उत्तर अब नहीं है जिसके आप आगे पूछ रहे थे, इसलिए इसे नए सवाल की तरह उत्तर दिया गया। पिछला सवाल इसमें जोड़कर दोबारा पूछें।",
+        "bn": "আপনি যে উত্তরটির সূত্রে জিজ্ঞাসা করছিলেন এই যন্ত্রে তা আর নেই, তাই এটিকে নতুন প্রশ্ন হিসেবে উত্তর দেওয়া হয়েছে। আগের প্রশ্নটি সঙ্গে জুড়ে আবার জিজ্ঞাসা করুন।",
+        "zh": "这台设备上已经没有你之前跟着问的那个回答了，所以这被当作新问题来回答。把前一个问题也写进去再问一次。",
+        "ru": "На этом устройстве больше нет ответа, который вы продолжали, поэтому это было отвечено как новый вопрос. Задайте его снова, включив прежний вопрос.",
+        "sw": "Kifaa hiki hakina tena jibu ulilokuwa unaliendeleza, kwa hivyo hili lilijibiwa kama swali jipya. Uliza tena ukiweka swali la awali ndani yake.",
+        "id": "Perangkat ini tidak lagi menyimpan jawaban yang Anda lanjutkan, jadi ini dijawab sebagai pertanyaan baru. Tanyakan lagi dengan menyertakan pertanyaan sebelumnya.",
+        "ur": "اس آلے کے پاس وہ جواب اب نہیں ہے جس کے تسلسل میں آپ پوچھ رہے تھے، اس لیے اسے نئے سوال کی طرح جواب دیا گیا۔ پچھلا سوال شامل کر کے دوبارہ پوچھیں۔",
+    },
+    #: What the hub keeps, and both halves of it are true and load-bearing: it holds only the
+    #: last `{0}` questions asked by anybody, and it holds none of them through a restart.
+    "keeping": {
+        "en": "This hub keeps only the last {0} questions anyone asked, and none of them once it is switched off.",
+        "es": "Este equipo solo guarda las últimas {0} preguntas que alguien hizo, y ninguna cuando se apaga.",
+        "fr": "Cet appareil ne garde que les {0} dernières questions posées par n'importe qui, et aucune une fois éteint.",
+        "pt": "Este equipamento guarda apenas as últimas {0} perguntas feitas por alguém, e nenhuma quando é desligado.",
+        "ar": "يحتفظ هذا الجهاز بآخر {0} أسئلة طرحها أي شخص فقط، ولا يحتفظ بأي منها بعد إطفائه.",
+        "hi": "यह डिवाइस किसी के भी पूछे हुए सिर्फ़ आख़िरी {0} सवाल रखता है, और बंद होने पर एक भी नहीं।",
+        "bn": "এই যন্ত্র যে কারও জিজ্ঞাসা করা শেষ {0}টি প্রশ্নই কেবল রাখে, আর বন্ধ হয়ে গেলে একটিও নয়।",
+        "zh": "这台设备只保留任何人问的最近 {0} 个问题，一关机就全都不留。",
+        "ru": "Это устройство хранит лишь последние {0} вопросов, заданных кем угодно, и ни одного после выключения.",
+        "sw": "Kifaa hiki huhifadhi maswali {0} ya mwisho tu aliyouliza yeyote, na hakuna hata moja kikizimwa.",
+        "id": "Perangkat ini hanya menyimpan {0} pertanyaan terakhir dari siapa pun, dan tidak satu pun setelah dimatikan.",
+        "ur": "یہ آلہ کسی کے بھی پوچھے ہوئے صرف آخری {0} سوال رکھتا ہے، اور بند ہونے پر ایک بھی نہیں۔",
+    },
+
+    # -- The books themselves ---------------------------------------------------------------
+    "find_label": {
+        "en": "Search the words in the books themselves",
+        "es": "Busca las palabras dentro de los propios libros",
+        "fr": "Cherchez les mots dans les livres eux-mêmes",
+        "pt": "Busque as palavras dentro dos próprios livros",
+        "ar": "ابحث عن الكلمات داخل الكتب نفسها",
+        "hi": "शब्दों को किताबों के भीतर ही खोजें",
+        "bn": "শব্দগুলি বইয়ের ভিতরেই খুঁজুন",
+        "zh": "在书里直接搜索词句",
+        "ru": "Искать слова в самих книгах",
+        "sw": "Tafuta maneno ndani ya vitabu vyenyewe",
+        "id": "Cari kata-kata di dalam bukunya langsung",
+        "ur": "الفاظ کو کتابوں کے اندر ہی تلاش کریں",
+    },
+    "find": {
+        "en": "Search",
+        "es": "Buscar",
+        "fr": "Chercher",
+        "pt": "Buscar",
+        "ar": "ابحث",
+        "hi": "खोजें",
+        "bn": "খুঁজুন",
+        "zh": "搜索",
+        "ru": "Искать",
+        "sw": "Tafuta",
+        "id": "Cari",
+        "ur": "تلاش کریں",
+    },
+    "find_placeholder": {
+        "en": "splint a broken arm",
+        "es": "entablillar un brazo roto",
+        "fr": "attelle pour un bras cassé",
+        "pt": "talas para um braço quebrado",
+        "ar": "تجبير ذراع مكسورة",
+        "hi": "टूटी बाँह पर पट्टी बाँधना",
+        "bn": "ভাঙা হাতে বাতা বাঁধা",
+        "zh": "给断臂上夹板",
+        "ru": "шина на сломанную руку",
+        "sw": "kufunga mkono uliovunjika",
+        "id": "membidai lengan patah",
+        "ur": "ٹوٹے بازو پر کھپچی باندھنا",
+    },
+    "empty_collection": {
+        "en": "Nothing in this collection",
+        "es": "Nada en esta colección",
+        "fr": "Rien dans cette collection",
+        "pt": "Nada nesta coleção",
+        "ar": "لا شيء في هذه المجموعة",
+        "hi": "इस संग्रह में कुछ नहीं",
+        "bn": "এই সংগ্রহে কিছু নেই",
+        "zh": "这个合集里没有东西",
+        "ru": "В этой подборке ничего нет",
+        "sw": "Hakuna kitu katika mkusanyiko huu",
+        "id": "Tidak ada apa pun dalam koleksi ini",
+        "ur": "اس مجموعے میں کچھ نہیں",
+    },
+    "empty_hub": {
+        "en": "Nothing has been copied onto this hub yet. A hub arrives empty and is filled from a memory stick, so this is what a new one looks like rather than a fault.",
+        "es": "Todavía no se ha copiado nada en este equipo. Un equipo llega vacío y se llena desde una memoria USB, así que así es como se ve uno nuevo y no es una avería.",
+        "fr": "Rien n'a encore été copié sur cet appareil. Un appareil arrive vide et se remplit depuis une clé USB : c'est donc l'aspect d'un appareil neuf et non une panne.",
+        "pt": "Ainda não foi copiado nada para este equipamento. Um equipamento chega vazio e é preenchido a partir de um pendrive, então é assim que um novo se parece e não é uma falha.",
+        "ar": "لم يُنسخ شيء إلى هذا الجهاز بعد. يصل الجهاز فارغًا ويُملأ من ذاكرة محمولة، فهذا شكل الجهاز الجديد وليس عطلًا.",
+        "hi": "इस डिवाइस पर अभी कुछ भी कॉपी नहीं किया गया है। डिवाइस खाली आता है और मेमोरी स्टिक से भरा जाता है, तो नया डिवाइस ऐसा ही दिखता है — यह खराबी नहीं है।",
+        "bn": "এই যন্ত্রে এখনও কিছু কপি করা হয়নি। যন্ত্রটি খালি আসে এবং মেমরি স্টিক থেকে ভরা হয়, তাই নতুন যন্ত্র এমনই দেখায় — এটি ত্রুটি নয়।",
+        "zh": "还没有任何东西被拷到这台设备上。设备到手时是空的，要用U盘装内容，所以新设备就是这个样子，不是坏了。",
+        "ru": "На это устройство ещё ничего не скопировано. Устройство приходит пустым и наполняется с флешки, так что новое выглядит именно так — это не поломка.",
+        "sw": "Hakuna kilichonakiliwa kwenye kifaa hiki bado. Kifaa hufika kikiwa kitupu na hujazwa kutoka kwenye kijiti cha kumbukumbu, kwa hivyo hivi ndivyo kipya kinavyoonekana — si hitilafu.",
+        "id": "Belum ada yang disalin ke perangkat ini. Perangkat datang kosong dan diisi dari flash disk, jadi beginilah tampilan yang baru — bukan kerusakan.",
+        "ur": "اس آلے پر ابھی کچھ بھی نقل نہیں کیا گیا۔ آلہ خالی آتا ہے اور میموری اسٹک سے بھرا جاتا ہے، تو نیا آلہ ایسا ہی لگتا ہے — یہ خرابی نہیں۔",
+    },
+    "back_to_library": {
+        "en": "Back to the books",
+        "es": "Volver a los libros",
+        "fr": "Retour aux livres",
+        "pt": "Voltar aos livros",
+        "ar": "العودة إلى الكتب",
+        "hi": "किताबों पर वापस",
+        "bn": "বইয়ে ফিরে যান",
+        "zh": "回到书籍",
+        "ru": "Назад к книгам",
+        "sw": "Rudi kwenye vitabu",
+        "id": "Kembali ke buku",
+        "ur": "کتابوں پر واپس",
+    },
+    "title_missing": {
+        "en": "This title is in the list, but its file is not on the hub.",
+        "es": "Este título está en la lista, pero su archivo no está en el equipo.",
+        "fr": "Ce titre figure dans la liste, mais son fichier n'est pas sur l'appareil.",
+        "pt": "Este título está na lista, mas o seu ficheiro não está no equipamento.",
+        "ar": "هذا العنوان مدرج في القائمة، لكن ملفه ليس على الجهاز.",
+        "hi": "यह शीर्षक सूची में है, पर इसकी फ़ाइल डिवाइस पर नहीं है।",
+        "bn": "এই শিরোনামটি তালিকায় আছে, কিন্তু এর ফাইল যন্ত্রে নেই।",
+        "zh": "这个书名在目录里，但它的文件不在设备上。",
+        "ru": "Это название есть в списке, но его файла на устройстве нет.",
+        "sw": "Kichwa hiki kipo kwenye orodha, lakini faili yake haiko kwenye kifaa.",
+        "id": "Judul ini ada dalam daftar, tetapi berkasnya tidak ada di perangkat.",
+        "ur": "یہ عنوان فہرست میں ہے، مگر اس کی فائل آلے پر نہیں ہے۔",
+    },
+    "title_unreadable": {
+        "en": "This title is stored in a form this page cannot open yet.",
+        "es": "Este título está guardado en un formato que esta página aún no puede abrir.",
+        "fr": "Ce titre est enregistré dans un format que cette page ne sait pas encore ouvrir.",
+        "pt": "Este título está guardado num formato que esta página ainda não consegue abrir.",
+        "ar": "هذا العنوان مخزَّن بصيغة لا تستطيع هذه الصفحة فتحها بعد.",
+        "hi": "यह शीर्षक ऐसे रूप में रखा है जिसे यह पन्ना अभी खोल नहीं सकता।",
+        "bn": "এই শিরোনামটি এমন রূপে রাখা যা এই পাতাটি এখনও খুলতে পারে না।",
+        "zh": "这个书名的存放格式，这个页面还打不开。",
+        "ru": "Это название хранится в формате, который эта страница пока не открывает.",
+        "sw": "Kichwa hiki kimehifadhiwa katika muundo ambao ukurasa huu bado hauwezi kuufungua.",
+        "id": "Judul ini disimpan dalam bentuk yang belum dapat dibuka halaman ini.",
+        "ur": "یہ عنوان ایسی شکل میں محفوظ ہے جسے یہ صفحہ ابھی کھول نہیں سکتا۔",
+    },
+
+    # -- Where a book came from, and what may be done with it -------------------------------
+    #
+    # `docs/CONTENT_PACKS.md` requires per-title provenance and licence to be visible for the
+    # thing being read. These are the words that obligation is met in, so they are translated
+    # with everything else: an obligation stated only in English is not met on an Urdu hub.
+    "src_source": {
+        "en": "Source", "es": "Origen", "fr": "Source", "pt": "Origem", "ar": "المصدر",
+        "hi": "स्रोत", "bn": "উৎস", "zh": "来源", "ru": "Источник", "sw": "Chanzo",
+        "id": "Sumber", "ur": "ماخذ",
+    },
+    "src_address": {
+        "en": "Address", "es": "Dirección", "fr": "Adresse", "pt": "Endereço",
+        "ar": "العنوان", "hi": "पता", "bn": "ঠিকানা", "zh": "网址", "ru": "Адрес",
+        "sw": "Anwani", "id": "Alamat", "ur": "پتہ",
+    },
+    "src_edition": {
+        "en": "Edition", "es": "Edición", "fr": "Édition", "pt": "Edição", "ar": "الإصدار",
+        "hi": "संस्करण", "bn": "সংস্করণ", "zh": "版本", "ru": "Издание", "sw": "Toleo",
+        "id": "Edisi", "ur": "ایڈیشن",
+    },
+    "src_copied": {
+        "en": "Copied onto a hub",
+        "es": "Copiado a un equipo",
+        "fr": "Copié sur un appareil",
+        "pt": "Copiado para um equipamento",
+        "ar": "نُسخ إلى جهاز",
+        "hi": "डिवाइस पर कॉपी किया गया",
+        "bn": "যন্ত্রে কপি করা হয়েছে",
+        "zh": "拷入设备的时间",
+        "ru": "Скопировано на устройство",
+        "sw": "Kilinakiliwa kwenye kifaa",
+        "id": "Disalin ke perangkat",
+        "ur": "آلے پر نقل کیا گیا",
+    },
+    "src_collection": {
+        "en": "Collection", "es": "Colección", "fr": "Collection", "pt": "Coleção",
+        "ar": "المجموعة", "hi": "संग्रह", "bn": "সংগ্রহ", "zh": "合集", "ru": "Подборка",
+        "sw": "Mkusanyiko", "id": "Koleksi", "ur": "مجموعہ",
+    },
+    "licence": {
+        "en": "Licence", "es": "Licencia", "fr": "Licence", "pt": "Licença",
+        "ar": "الترخيص", "hi": "लाइसेंस", "bn": "লাইসেন্স", "zh": "许可", "ru": "Лицензия",
+        "sw": "Leseni", "id": "Lisensi", "ur": "لائسنس",
+    },
+    "licence_terms": {
+        "en": "Terms", "es": "Términos", "fr": "Conditions", "pt": "Termos",
+        "ar": "الشروط", "hi": "शर्तें", "bn": "শর্তাবলি", "zh": "条款", "ru": "Условия",
+        "sw": "Masharti", "id": "Ketentuan", "ur": "شرائط",
+    },
+    "licence_expression": {
+        "en": "Recorded as", "es": "Registrado como", "fr": "Enregistré comme",
+        "pt": "Registado como", "ar": "مسجَّل باسم", "hi": "इस रूप में दर्ज",
+        "bn": "যেভাবে নথিভুক্ত", "zh": "记录为", "ru": "Записано как",
+        "sw": "Imerekodiwa kama", "id": "Tercatat sebagai", "ur": "اس طور درج",
+    },
+    "licence_text": {
+        "en": "Licence text", "es": "Texto de la licencia", "fr": "Texte de la licence",
+        "pt": "Texto da licença", "ar": "نص الترخيص", "hi": "लाइसेंस का पाठ",
+        "bn": "লাইসেন্সের পাঠ", "zh": "许可全文", "ru": "Текст лицензии",
+        "sw": "Maandishi ya leseni", "id": "Teks lisensi", "ur": "لائسنس کا متن",
+    },
+    "licence_checked": {
+        "en": "Last checked", "es": "Última comprobación", "fr": "Dernière vérification",
+        "pt": "Última verificação", "ar": "آخر تحقق", "hi": "आख़िरी बार जाँचा",
+        "bn": "শেষ যাচাই", "zh": "最后核对", "ru": "Последняя проверка",
+        "sw": "Ilikaguliwa mwisho", "id": "Terakhir diperiksa", "ur": "آخری جانچ",
+    },
+    "licence_short": {
+        "en": "Terms in short", "es": "Términos en resumen", "fr": "Conditions en bref",
+        "pt": "Termos em resumo", "ar": "الشروط باختصار", "hi": "शर्तें संक्षेप में",
+        "bn": "সংক্ষেপে শর্ত", "zh": "条款要点", "ru": "Условия кратко",
+        "sw": "Masharti kwa kifupi", "id": "Ringkasan ketentuan", "ur": "شرائط مختصراً",
+    },
+    "licence_notes": {
+        "en": "Notes", "es": "Notas", "fr": "Remarques", "pt": "Notas", "ar": "ملاحظات",
+        "hi": "टिप्पणियाँ", "bn": "টীকা", "zh": "备注", "ru": "Примечания",
+        "sw": "Maelezo", "id": "Catatan", "ur": "نوٹس",
+    },
+    "licence_unrecorded": {
+        "en": "Licence not recorded",
+        "es": "Licencia no registrada",
+        "fr": "Licence non enregistrée",
+        "pt": "Licença não registada",
+        "ar": "الترخيص غير مسجَّل",
+        "hi": "लाइसेंस दर्ज नहीं",
+        "bn": "লাইসেন্স নথিভুক্ত নয়",
+        "zh": "未记录许可",
+        "ru": "Лицензия не записана",
+        "sw": "Leseni haijarekodiwa",
+        "id": "Lisensi tidak tercatat",
+        "ur": "لائسنس درج نہیں",
+    },
+    "licence_field_of_use": {
+        "en": "Restricted by field of use",
+        "es": "Restringido por ámbito de uso",
+        "fr": "Restreint par domaine d'utilisation",
+        "pt": "Restrito por âmbito de uso",
+        "ar": "مقيَّد بمجال الاستخدام",
+        "hi": "उपयोग के क्षेत्र से सीमित",
+        "bn": "ব্যবহারের ক্ষেত্র অনুসারে সীমিত",
+        "zh": "按使用领域受限",
+        "ru": "Ограничено областью применения",
+        "sw": "Imezuiliwa kwa eneo la matumizi",
+        "id": "Dibatasi menurut bidang penggunaan",
+        "ur": "استعمال کے میدان سے محدود",
+    },
+    "licence_account": {
+        "en": "Required an account or agreement to obtain",
+        "es": "Requirió una cuenta o un acuerdo para obtenerlo",
+        "fr": "A exigé un compte ou un accord pour être obtenu",
+        "pt": "Exigiu uma conta ou um acordo para ser obtido",
+        "ar": "تطلَّب حسابًا أو موافقة للحصول عليه",
+        "hi": "पाने के लिए खाता या सहमति चाहिए थी",
+        "bn": "পেতে অ্যাকাউন্ট বা সম্মতি লেগেছিল",
+        "zh": "取得时需要账号或同意条款",
+        "ru": "Для получения требовался аккаунт или согласие",
+        "sw": "Kilihitaji akaunti au makubaliano ili kupatikana",
+        "id": "Perlu akun atau persetujuan untuk memperolehnya",
+        "ur": "حاصل کرنے کے لیے اکاؤنٹ یا رضامندی درکار تھی",
+    },
+    "licence_copyable": {
+        "en": "May be copied to another hub",
+        "es": "Puede copiarse a otro equipo",
+        "fr": "Peut être copié sur un autre appareil",
+        "pt": "Pode ser copiado para outro equipamento",
+        "ar": "يجوز نسخه إلى جهاز آخر",
+        "hi": "दूसरे डिवाइस पर कॉपी किया जा सकता है",
+        "bn": "অন্য যন্ত্রে কপি করা যাবে",
+        "zh": "可以拷到另一台设备",
+        "ru": "Можно скопировать на другое устройство",
+        "sw": "Kinaweza kunakiliwa kwenye kifaa kingine",
+        "id": "Boleh disalin ke perangkat lain",
+        "ur": "دوسرے آلے پر نقل کیا جا سکتا ہے",
+    },
+
+    # -- An address the hub does not serve --------------------------------------------------
+    "not_found": {
+        "en": "Nothing at that address",
+        "es": "No hay nada en esa dirección",
+        "fr": "Rien à cette adresse",
+        "pt": "Não há nada nesse endereço",
+        "ar": "لا شيء على هذا العنوان",
+        "hi": "उस पते पर कुछ नहीं है",
+        "bn": "সেই ঠিকানায় কিছু নেই",
+        "zh": "这个地址上没有东西",
+        "ru": "По этому адресу ничего нет",
+        "sw": "Hakuna kitu kwenye anwani hiyo",
+        "id": "Tidak ada apa pun di alamat itu",
+        "ur": "اس پتے پر کچھ نہیں ہے",
+    },
+    "not_found_lede": {
+        "en": "This hub does not have a page there. Everything it does have starts from the front page.",
+        "es": "Este equipo no tiene ninguna página ahí. Todo lo que sí tiene empieza en la página de inicio.",
+        "fr": "Cet appareil n'a pas de page à cet endroit. Tout ce qu'il a commence à la page d'accueil.",
+        "pt": "Este equipamento não tem nenhuma página aí. Tudo o que tem começa na página inicial.",
+        "ar": "لا توجد صفحة هناك على هذا الجهاز. كل ما لديه يبدأ من الصفحة الأولى.",
+        "hi": "इस डिवाइस पर वहाँ कोई पन्ना नहीं है। जो कुछ है वह सब पहले पन्ने से शुरू होता है।",
+        "bn": "এই যন্ত্রে সেখানে কোনও পাতা নেই। যা কিছু আছে সবই প্রথম পাতা থেকে শুরু।",
+        "zh": "这台设备在那里没有页面。它有的一切都从首页开始。",
+        "ru": "На этом устройстве там нет страницы. Всё, что есть, начинается с первой страницы.",
+        "sw": "Kifaa hiki hakina ukurasa hapo. Kila kilichopo huanzia ukurasa wa mbele.",
+        "id": "Perangkat ini tidak punya halaman di sana. Semua yang ada dimulai dari halaman depan.",
+        "ur": "اس آلے پر وہاں کوئی صفحہ نہیں ہے۔ جو کچھ ہے وہ سب پہلے صفحے سے شروع ہوتا ہے۔",
+    },
+    "go_home": {
+        "en": "Go to {0}",
+        "es": "Ir a {0}",
+        "fr": "Aller à {0}",
+        "pt": "Ir para {0}",
+        "ar": "اذهب إلى {0}",
+        "hi": "{0} पर जाएँ",
+        "bn": "{0}-এ যান",
+        "zh": "前往 {0}",
+        "ru": "Перейти к {0}",
+        "sw": "Nenda kwa {0}",
+        "id": "Buka {0}",
+        "ur": "{0} پر جائیں",
+    },
+}
+
+
+def _by_language(strings):
+    """`STRINGS` turned inside out, because `Words` reads one language at a time.
+
+    The table above is written key-major so a person can review a sentence in twelve languages
+    at once. A page renders in one language and wants all its strings together. This is the one
+    place those two shapes meet, and it happens once at import.
+
+    A language missing from a row simply does not get that key, which is exactly what
+    `Words.__getitem__` already falls back to English on -- so a row somebody has not finished
+    translating costs a reader one English sentence rather than a blank button.
+    """
+    table = {language["code"]: {} for language in LANGUAGES}
+    for name, per_language in strings.items():
+        for code, value in per_language.items():
+            table[code][name] = value
+    return table
+
+
+#: The same strings, one dictionary per language. Built from `STRINGS`, never edited directly.
+WORDS = _by_language(STRINGS)
+
+
+def language(code):
+    """The language record for a code, falling back to English.
+
+    Anything not in the table is English rather than an error. A `lang` in the query string is
+    whatever arrived over the network -- a typo, a stale bookmark, something hostile -- and the
+    only sane answer to all three is the page a reader would have got without it.
+    """
+    return LANGUAGE_BY_CODE.get((code or "").strip().lower(), LANGUAGE_BY_CODE[DEFAULT_LANGUAGE])
+
+
+class Words:
+    """The interface's words in one language, with English behind them."""
+
+    def __init__(self, code):
+        self.language = language(code)
+        self.code = self.language["code"]
+        self.dir = self.language["dir"]
+        self._words = WORDS.get(self.code, WORDS[DEFAULT_LANGUAGE])
+
+    def __getitem__(self, name):
+        # English rather than a KeyError: a missing string is a translation that is not finished
+        # yet, and an unfinished translation should cost a reader one English word rather than
+        # the whole page.
+        fallback = WORDS[DEFAULT_LANGUAGE][name]
+        return self._words.get(name, fallback)
+
+    @property
+    def is_default(self):
+        return self.code == DEFAULT_LANGUAGE
+
+    def link(self, href):
+        """`href` with this language carried into it.
+
+        Every internal link on a translated page goes through here, because the choice lives in
+        the URL and a link that dropped it would put the reader back in English one tap after
+        they left it. English adds nothing, so an English hub's addresses are exactly what they
+        were before this existed.
+        """
+        if self.is_default:
+            return href
+        separator = "&amp;" if "?" in href else "?"
+        return "{0}{1}lang={2}".format(href, separator, quote(self.code, safe=""))

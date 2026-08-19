@@ -138,6 +138,18 @@ AND snake bite treat   ->  AND snake bite  ->  AND snake  ->  OR snake bite trea
 
 `do` and `you` appear in none of them.
 
+### The plan is something a reader can be shown
+
+`retrieval_response(query, with_plan=True)` returns the plan beside the hits: the terms in
+rarity order, which were kept, which were dropped, the rungs and the one that answered. It is
+off by default because the response shape is a contract, and on for the hub's `/search` page,
+where the reader is the one who has to see it. Two of the three things that can happen to a
+word — dropped as ordinary English before the planner runs, set aside as too common in *this*
+library — leave no trace in the results, so a reader who is shown only the passages cannot tell
+a bad match from a word that was never searched for.
+[`WEB_INTERFACE.md`](WEB_INTERFACE.md#searching-the-books-with-the-reader-holding-the-words)
+carries what the page does with it.
+
 Step 1 is why the index carries `term_stat`. FTS5 will not say how common a term is without
 walking the posting list the planner is trying to avoid; a capped probe was measured and is
 cheap — 0.7 ms — but a cap low enough to be cheap cannot tell `snake` from `do`, because both

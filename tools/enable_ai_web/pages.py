@@ -16,7 +16,7 @@ import re
 from html import escape
 from urllib.parse import quote
 
-from enable_ai_content.answer import UNSOURCED_NOTICE
+from .words import DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
 
 from .ask import MAX_REMEMBERED
 from .library import language_names, readable_artifact
@@ -172,11 +172,17 @@ def _paragraphs(text, cited=()):
     return "\n".join(blocks)
 
 
-def document(hub, title, body, description=None, refresh=None):
+def document(hub, title, body, description=None, refresh=None, words=None):
     """Wrap page content in the document every hub page shares.
 
     Every reference in this head points at this hub. That is the promise
     `scripts/validate_no_external_origins.py` enforces.
+
+    `words` carries the reader's language onto the root element. `lang` is what tells a
+    browser which dictionary to hyphenate with and a screen reader which voice to read in, and
+    `dir` is what lays an Arabic or Urdu page out right to left. Both are attributes on
+    `<html>` rather than a stylesheet, because they are facts about the document rather than
+    decoration, and a page that lost its stylesheet would still need them.
 
     `refresh` is how a page waits without JavaScript. It is only ever set on a page that is
     genuinely waiting for something the hub is doing -- an answer being written -- and the
@@ -191,8 +197,9 @@ def document(hub, title, body, description=None, refresh=None):
     refreshed = (
         '\n  <meta http-equiv="refresh" content="{0}">'.format(int(refresh)) if refresh else ""
     )
+    words = words or Words(DEFAULT_LANGUAGE)
     return """<!DOCTYPE html>
-<html lang="en">
+<html lang="{language}" dir="{direction}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -201,10 +208,13 @@ def document(hub, title, body, description=None, refresh=None):
   <link rel="icon" href="{icon}" type="image/svg+xml">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to the page</a>
+  <a class="skip" href="#main">{skip}</a>
 {body}</body>
 </html>
 """.format(
+        language=_attr(words.code),
+        direction=_attr(words.dir),
+        skip=_text(words["skip"]),
         title=_text(head_title),
         described=described,
         refreshed=refreshed,
@@ -219,10 +229,10 @@ def document(hub, title, body, description=None, refresh=None):
 #: honest alternative to hiding the row is a page that says so plainly. See
 #: docs/WEB_INTERFACE.md.
 SHELVES = (
-    {"path": "/", "label": "Ask", "kind": None},
-    {"path": "/library", "label": "Books", "kind": "books"},
-    {"path": "/music", "label": "Music", "kind": "music"},
-    {"path": "/film", "label": "Film", "kind": "film"},
+    {"path": "/", "word": "nav_ask", "kind": None},
+    {"path": "/library", "word": "nav_books", "kind": "books"},
+    {"path": "/music", "word": "nav_music", "kind": "music"},
+    {"path": "/film", "word": "nav_film", "kind": "film"},
 )
 
 EMPTY_SHELVES = {
@@ -245,13 +255,13 @@ EMPTY_SHELVES = {
 }
 
 
-def _nav(hub, current):
+def _nav(hub, current, words):
     links = []
     for shelf in SHELVES:
         here = ' aria-current="page"' if shelf["path"] == current else ""
         links.append(
             '<a href="{path}"{here}>{label}</a>'.format(
-                path=shelf["path"], here=here, label=_text(shelf["label"])
+                path=words.link(shelf["path"]), here=here, label=_text(words[shelf["word"]])
             )
         )
     return """    <nav class="shelves" aria-label="Sections">
@@ -262,18 +272,72 @@ def _nav(hub, current):
     )
 
 
-def _sitehead(hub, current=None):
+def _sitehead(hub, current=None, words=None, picker=False):
+    """The hub's name and its shelves, on every page.
+
+    `picker` is off everywhere but the front page. The dropdown is a form, and a form on a page
+    that already carries a question in its address would either throw the question away when it
+    submitted or have to carry a copy of every parameter the page arrived with. The front page
+    has no such address, so that is where the choice is made -- and once it is made, every link
+    on every page carries it, which is what makes the rest of the interface follow along without
+    a control of its own.
+    """
+    words = words or Words(DEFAULT_LANGUAGE)
     return """  <div class="sitehead">
     <div class="wrap">
-      <a class="site" href="/">{name}</a>
-{nav}    </div>
+      <a class="site" href="{home}">{name}</a>
+{nav}{picker}    </div>
   </div>
 """.format(
-        name=_text(hub["name"]), nav=_nav(hub, current)
+        home=words.link("/"),
+        name=_text(hub["name"]),
+        nav=_nav(hub, current, words),
+        picker=language_form(words) if picker else "",
     )
 
 
-def ask_form(question="", autofocus=False, hero=False, label=None):
+def language_form(words):
+    """The dropdown that puts the interface into the reader's language.
+
+    A plain GET form to the front page, with a button. No script: a `<select>` that only works
+    if JavaScript submits it on change would be the one control on this hub that a reader
+    without it could not use, and the rule here is that script may improve a page that already
+    works and may never be what makes it work.
+
+    Each language is named in its own script. A reader who cannot read the interface cannot
+    read `Arabic` written in English either, and can read `العربية`.
+    """
+    options = "\n".join(
+        '          <option value="{code}"{selected}>{endonym}</option>'.format(
+            code=_attr(language["code"]),
+            selected=" selected" if language["code"] == words.code else "",
+            endonym=_text(language["endonym"]),
+        )
+        for language in LANGUAGES
+    )
+    return """      <form class="pick" method="get" action="/">
+        <label for="lang">{label}</label>
+        <select id="lang" name="lang">
+{options}
+        </select>
+        <button type="submit">{change}</button>
+      </form>
+""".format(label=_text(words["language"]), options=options, change=_text(words["change"]))
+
+
+def _carried(words):
+    """The chosen language as a hidden field, for a form that would otherwise drop it.
+
+    A GET form replaces the whole query string with its own fields, so every form on a
+    translated page needs this or the reader is back in English the moment they submit
+    anything. Links carry the choice through `Words.link`; forms carry it through here.
+    """
+    if words is None or words.is_default:
+        return ""
+    return '\n        <input type="hidden" name="lang" value="{0}">'.format(_attr(words.code))
+
+
+def ask_form(question="", autofocus=False, hero=False, label=None, words=None):
     """The box the whole interface is built around.
 
     A plain GET form. A question in the query string is one a reader can bookmark, re-send by
@@ -287,48 +351,64 @@ def ask_form(question="", autofocus=False, hero=False, label=None):
     the one on the screen. The caption version stays on `/ask`, where the reader has already
     asked once and knows what the box is for.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
+    carried = _carried(words)
     if hero:
         # The label is the page's <h1> as well as the field's label. It is a question rather
         # than a slogan, and it is set in the reading face: on this interface sans is the hub
         # talking and serif is what people and books say, so a question in serif reads as
         # somebody asking the reader something instead of a product naming a feature.
         return """      <form class="ask hero" method="get" action="/ask">
-        <h1><label for="q">What do you want to know?</label></h1>
-        <p class="askhint" id="askhint">Type anything you want to know below.</p>
+        <h1><label for="q">{heading}</label></h1>
+        <p class="askhint" id="askhint">{hint}</p>
         <input id="q" type="search" name="q" value="{question}" autocomplete="off"
                aria-describedby="askhint"
-               placeholder="how do I make drinking water safe"{autofocus}>
-        <button type="submit">Ask</button>
+               placeholder="{placeholder}"{autofocus}>{carried}
+        <button type="submit">{ask}</button>
       </form>
 """.format(
+            heading=_text(words["heading"]),
+            hint=_text(words["hint"]),
+            placeholder=_attr(words["placeholder"]),
+            ask=_text(words["ask"]),
             question=_attr(question or ""),
             autofocus=" autofocus" if autofocus else "",
+            carried=carried,
         )
 
     return """      <form class="ask" method="get" action="/ask">
         <label for="q">{label}</label>
         <input id="q" type="search" name="q" value="{question}" autocomplete="off"
-               placeholder="how is soap made from ash and fat"{autofocus}>
-        <button type="submit">Ask</button>
+               placeholder="{placeholder}"{autofocus}>{carried}
+        <button type="submit">{ask}</button>
       </form>
 """.format(
-        label=_text(label or "Ask the library a question"),
+        label=_text(label or words["ask_label"]),
+        placeholder=_attr(words["placeholder"]),
+        ask=_text(words["ask"]),
         question=_attr(question or ""),
         autofocus=" autofocus" if autofocus else "",
+        carried=carried,
     )
 
 
-#: What each of the two answers is called where a reader has to choose between them. The page
-#: never says "model" and "library" to a reader as bare words: one is a paragraph nothing on
-#: this hub backs up, the other is one a book does, and that difference is the whole reason a
-#: follow-up has to name which it continues.
-FOLLOWING_LABELS = {
-    "model": "the model's answer",
-    "books": "the books' answer",
-}
+#: Which of the two answers a box continues, and which one a thread turn followed.
+#:
+#: **There are two of these and there have to be two.** Both boxes can be on one page at once,
+#: and two boxes carrying the same words is an ambiguity a reader would resolve by picking
+#: either -- which is the one thing a follow-up must not be, because the two answers are
+#: different kinds of thing and a question aimed at the wrong one comes back wrong.
+#:
+#: The word *model* is gone from both, and that is the change of 19 August 2026: it named the
+#: machinery to a reader who has no reason to know there is any. What replaced it names the
+#: thing on the page instead -- the answer just above, or the books -- which is what a reader
+#: is actually choosing between.
+FOLLOWING = ("model", "books")
+FOLLOW_KEYS = {"model": "follow_answer", "books": "follow_books"}
+FOLLOWED_KEYS = {"model": "followed_answer", "books": "followed_books"}
 
 
-def followup_form(record, on):
+def followup_form(record, on, words=None):
     """The box under a finished answer, for the next question in the same conversation.
 
     A plain GET form with the turn it follows in two hidden fields, so a thread is an address
@@ -341,33 +421,47 @@ def followup_form(record, on):
     once a second and the page's own `meta refresh` replaces it every four; a box a reader had
     started typing into would be wiped mid-word.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     return """      <form class="ask followup" method="get" action="/ask">
-        <label for="fq-{on}">Ask a follow-up about {what}</label>
+        <label for="fq-{on}">{what}</label>
         <input type="hidden" name="after" value="{key}">
-        <input type="hidden" name="on" value="{on}">
+        <input type="hidden" name="on" value="{on}">{carried}
         <input id="fq-{on}" type="search" name="q" autocomplete="off"
-               placeholder="what about for a child?">
-        <button type="submit">Ask</button>
+               placeholder="{placeholder}">
+        <button type="submit">{ask}</button>
       </form>
-""".format(on=_attr(on), what=_text(FOLLOWING_LABELS[on]), key=_attr(record["key"]))
+""".format(
+        on=_attr(on),
+        what=_text(words[FOLLOW_KEYS[on]]),
+        placeholder=_attr(words["follow_placeholder"]),
+        ask=_text(words["ask"]),
+        key=_attr(record["key"]),
+        carried=_carried(words),
+    )
 
 
-#: What the hub promises about a conversation, said where a reader is about to start one.
-#:
-#: The honest statement is a count and a power cycle rather than a duration. A conversation is
-#: held in the hub's memory and written to no disk, so it does not survive a restart, and the
-#: desk keeps the last `MAX_REMEMBERED` questions asked by anyone.
-KEEPING_NOTE = "Kept in memory only: gone when the hub restarts, or after {0} more questions."
+def _keeping_note(words):
+    """What the hub promises about a conversation, said where a reader is about to start one.
+
+    **Both halves stay.** A conversation is held in the hub's memory and written to no disk, so
+    it does not survive a restart -- and the desk keeps only the last `MAX_REMEMBERED`
+    questions asked by *anyone*, so a busy hub forgets a reader's thread while it is still
+    switched on. That second half is why `forgotten_note` exists at all, and a shorter sentence
+    saying only *gone when the hub is switched off* would be a comfort that is not true.
+
+    What changed on 19 August 2026 is the register, not the content: *kept in memory only* is a
+    sentence about where bytes live, written for somebody who knows a hub has memory.
+
+    Not escaped, and it is the hub's own sentence with an integer in it rather than anything a
+    reader or a model wrote. Escaping it would print `hub&#x27;s` into the markup for no
+    reader's benefit.
+    """
+    return '      <p class="keepnote">{0}</p>\n'.format(
+        words["keeping"].format(MAX_REMEMBERED)
+    )
 
 
-def _keeping_note():
-    # Not escaped, and it is the hub's own sentence with an integer in it rather than anything
-    # a reader or a model wrote. Escaping it would print `hub&#x27;s` into the markup for no
-    # reader's benefit.
-    return '      <p class="keepnote">{0}</p>\n'.format(KEEPING_NOTE.format(MAX_REMEMBERED))
-
-
-def thread_block(record):
+def thread_block(record, words=None):
     """The conversation this question is part of, above the question itself.
 
     This shows exactly the turns the model was given -- the same trimmed list, not a fuller one
@@ -378,6 +472,7 @@ def thread_block(record):
     already read it on the page they came from, and on a phone re-printing it whole would push
     the new answer off the screen.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     turns = record.get("thread") or []
     if not turns:
         return ""
@@ -394,28 +489,28 @@ def thread_block(record):
             """        <li>
           <p class="asked">{asked}</p>
           <details class="followed">
-            <summary>Following {what}</summary>
+            <summary>{what}</summary>
 {paragraphs}
           </details>
         </li>""".format(
                 asked=asked,
-                what=_text(FOLLOWING_LABELS.get(turn.get("on"), "the answer")),
+                what=_text(words[FOLLOWED_KEYS.get(turn.get("on"), "followed_answer")]),
                 paragraphs=_paragraphs(turn["answer"]),
             )
         )
 
     return """      <div class="thread">
-        <h2>Earlier in this conversation</h2>
+        <h2>{heading}</h2>
         <ol class="turns">
 {items}
         </ol>
       </div>
 """.format(
-        items="\n".join(items)
+        heading=_text(words["earlier"]), items="\n".join(items)
     )
 
 
-def forgotten_note(record):
+def forgotten_note(record, words=None):
     """What a reader is told when the turn they were following is no longer here.
 
     A hub keeps a conversation for as long as it keeps the questions in it, which is not
@@ -424,11 +519,11 @@ def forgotten_note(record):
     """
     if not record.get("forgotten"):
         return ""
+    words = words or Words(DEFAULT_LANGUAGE)
     return """      <div class="note forgotten">
-        <p>This hub no longer has the answer you were following, so this was answered as a new
-        question. Asking it again with the earlier question in it will work.</p>
+        <p>{0}</p>
       </div>
-"""
+""".format(_text(words["forgotten"]))
 
 
 #: Four questions offered on the front page, each prefilled into the box by a link.
@@ -441,31 +536,31 @@ def forgotten_note(record):
 #: They are questions a hub full of Project Gutenberg can be expected to have something to say
 #: about, and they are deliberately practical rather than literary, because the first thing a
 #: reader learns about this box should be that it is worth asking a real question.
-EXAMPLE_QUESTIONS = (
-    "How do I stop a deep cut from bleeding?",
-    "How is soap made from ash and fat?",
-    "What should be done for a snake bite?",
-    "Why does bread rise?",
-)
+#: They are translated with the rest of the page, in `words.py`. Four English sentences under
+#: a heading in another language is a page that looks half-broken, and these are the one place
+#: a reader finds out what the box is for -- so they are the last thing that should still be in
+#: a language the reader did not choose.
+EXAMPLE_QUESTIONS = WORDS[DEFAULT_LANGUAGE]["questions"]
 
 
-def _example_questions():
+def _example_questions(words=None):
+    words = words or Words(DEFAULT_LANGUAGE)
     items = "\n".join(
-        '        <li><a href="/ask?q={0}">{1}</a></li>'.format(
-            quote(question, safe=""), _text(question)
+        '        <li><a href="{0}">{1}</a></li>'.format(
+            words.link("/ask?q={0}".format(quote(question, safe=""))), _text(question)
         )
-        for question in EXAMPLE_QUESTIONS
+        for question in words["questions"]
     )
-    return """      <h2 class="asknudge">Or tap one of these</h2>
+    return """      <h2 class="asknudge">{heading}</h2>
       <ul class="examples">
 {items}
       </ul>
 """.format(
-        items=items
+        heading=_text(words["examples"]), items=items
     )
 
 
-def welcome_page(hub, from_portal=False):
+def welcome_page(hub, from_portal=False, words=None):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
     They get here from a phone that has just told them this network has no internet, which
@@ -481,39 +576,43 @@ def welcome_page(hub, from_portal=False):
     at 28 px, a panel for the catalogue, a paragraph on how to come back, and a footer. All
     removed at the owner's direction. `docs/WEB_INTERFACE.md` records what each of them was
     for, so that putting one back is a decision rather than a rediscovery.
+
+    What has been added back, at the owner's direction on 19 August 2026, is one control: the
+    language dropdown. It earns the space the removed things did not, because a reader who
+    cannot read the page cannot use anything else on it, and it is the only page that carries
+    the control -- every other page follows the choice through the links.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     portal_note = ""
     if from_portal:
         # Android and iOS both open captive portals in a cut-down sign-in window that
         # disappears when it is dismissed. A reader who starts reading in it loses the page.
+        # This is the first sentence a reader ever sees on a hub -- it arrives in the sign-in
+        # window their phone opens the moment they join the network, before the front page
+        # itself. It was English in every language until 19 August 2026, and the reader-path
+        # budget did not catch it because nothing measured the page in this state. The
+        # measurement now renders it; this is why it does.
         portal_note = """      <div class="note">
-        <p>This page opened in your phone's sign-in window, which closes as soon as you
-        leave it. To keep the library open, type <span class="hostname">{hostname}</span>
-        into your usual browser.</p>
+        <p>{note} <span class="hostname">{hostname}</span></p>
       </div>
 """.format(
-            hostname=_text(hub["hostname"])
+            note=_text(words["portal_note"]), hostname=_text(hub["hostname"])
         )
 
-    body = """  <div class="sitehead">
+    body = _sitehead(hub, "/", words, picker=True) + """  <main id="main">
     <div class="wrap">
-      <a class="site" href="/">{name}</a>
-{nav}    </div>
-  </div>
-  <main id="main">
-    <div class="wrap">
-{ask}{examples}{portal_note}      <a class="readbooks" href="/library">Read books</a>
+{ask}{examples}{portal_note}      <a class="readbooks" href="{books}">{read_books}</a>
     </div>
   </main>
 """.format(
-        name=_text(hub["name"]),
-        nav=_nav(hub, "/"),
+        books=words.link("/library"),
+        read_books=_text(words["read_books"]),
         # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the
         # bottom two-thirds of the screen, which is exactly where the tappable questions are.
         # A reader who already knows what to type loses one tap; a reader who does not would
         # lose the thing that tells them.
-        ask=ask_form(hero=True),
-        examples=_example_questions(),
+        ask=ask_form(hero=True, words=words),
+        examples=_example_questions(words),
         portal_note=portal_note,
     )
     return document(
@@ -524,6 +623,7 @@ def welcome_page(hub, from_portal=False):
             "Ask a question and get an answer from the books stored on this hub. "
             "No internet required."
         ),
+        words=words,
     )
 
 
@@ -531,7 +631,11 @@ def welcome_page(hub, from_portal=False):
 PASSAGE_HEADING = re.compile(r"^#{1,6}\s+", re.MULTILINE)
 
 
-def passage_text(text):
+#: A Markdown heading on the first line of a passage, with the text it carries.
+LEADING_HEADING = re.compile(r"^\s*#{1,6}\s+(.*?)\s*$")
+
+
+def passage_text(text, section=None):
     """A retrieved passage as a reader should see it.
 
     A passage is read back from the line span its citation names, which is what makes the
@@ -544,26 +648,66 @@ def passage_text(text):
     So the syntax comes off and the lines are rejoined. The words, and the span they came from,
     are untouched: nothing here removes or reorders text, and a reader who follows the citation
     lands on the same lines.
+
+    `section` is the one exception, and it is a deduplication rather than an edit. A citation
+    prints the section it came from in the line above the quote, and a passage that begins at
+    the top of that section begins with its heading -- so the reader was being shown
+    *Clean Water* and then *Clean Water* again, on every citation on every answer page. The
+    same argument `title_page` already makes about a book whose first line repeats its own
+    title, which on a phone costs most of the first screen.
+
+    Only a **heading** on the **first line** matching the **same words** is dropped. A
+    paragraph that happens to read like the section name stays, a heading further down stays,
+    and a heading that says something the label does not stays -- because at that point it is
+    telling the reader something.
     """
-    without_syntax = PASSAGE_HEADING.sub("", text or "")
+    text = text or ""
+    if section:
+        lines = text.split("\n")
+        for index, line in enumerate(lines):
+            if not line.strip():
+                continue
+            heading = LEADING_HEADING.match(line)
+            if heading and heading.group(1).casefold() == str(section).strip().casefold():
+                rest = "\n".join(lines[index + 1:])
+                # Unless the heading was the whole passage. A citation with an empty quote
+                # under it reads as a hub that has broken, and saying the section name twice
+                # is better than saying nothing at all.
+                if rest.strip():
+                    text = rest
+            break
+
+    without_syntax = PASSAGE_HEADING.sub("", text)
     # Blank lines separate paragraphs; single newlines are the source file's wrapping and are
     # not the author's. Collapsing them is what lets the quote wrap to the reader's screen.
     paragraphs = re.split(r"\n\s*\n", without_syntax)
     return "\n\n".join(" ".join(part.split()) for part in paragraphs if part.strip())
 
 
-def _citation_list(hits):
+def _citation_list(hits, marks=True, words=None):
+    """The retrieved passages, each a link into the book at the lines it came from.
+
+    `marks` is what tells the two readers of this list apart. On an answer page a passage is
+    labelled `C1` because the paragraph above it says `[C1]`, and the label is the join between
+    the two. On the search page there is no paragraph and nothing refers to them, so the label
+    is the position in the results, which is what it actually means there.
+    """
     entries = []
     for hit in hits:
         citation = hit["citation"]
         # The line span is the whole point: a citation opens the book at the passage it was
         # taken from, not at the front cover. `?lines=` is what the reading view already reads.
-        href = "/library/{pack}/{title}?lines=L{start}-L{end}#L{start}".format(
+        href = "/library/{pack}/{title}?lines=L{start}-L{end}".format(
             pack=quote(str(hit["pack"]["id"]), safe=""),
             title=quote(str(citation["content_id"]), safe=""),
             start=citation["line_start"],
             end=citation["line_end"],
         )
+        # The fragment goes on last: a language parameter appended after `#L9` would be part
+        # of the fragment rather than of the query, and the reading view would never see it.
+        if words is not None:
+            href = words.link(href)
+        href = "{0}#L{1}".format(href, citation["line_start"])
         author = (
             '<span class="by">{0}</span>'.format(_text(citation["author"]))
             if citation.get("author")
@@ -572,22 +716,31 @@ def _citation_list(hits):
         entries.append(
             """        <li id="{anchor}">
           <a class="source" href="{href}">
-            <span class="mark">{id}</span>
+            <span class="mark">{mark}</span>
             <span class="title">{title}</span>
             {author}
-            <span class="where">{section} &middot; lines {start}&ndash;{end}</span>
+            <span class="where">{section}</span>
           </a>
           <blockquote>{text}</blockquote>
         </li>""".format(
                 href=href,
                 anchor=_text(citation["id"]),
-                id=_text(citation["id"]),
+                mark=_text(citation["id"] if marks else str(hit["rank"])),
                 title=_text(citation["title"]),
                 author=author,
+                # The section is the book's own name for where this sits, and it stays. What
+                # went with it until 19 August 2026 was `lines 3-7`, and the reader-path
+                # budget is what made that a decision instead of furniture: it is a coordinate
+                # into a normalised file, it means nothing in any other copy of the book, and
+                # the link beside it already opens at exactly those lines and highlights them.
+                # Six English words on every answer page, saying to a reader who has never used
+                # an interface something only a maintainer could act on.
+                #
+                # The section is handed to `passage_text` as well as printed here, and that is
+                # its second job: a passage starting at the top of a section starts with this
+                # same heading, so the quote below would otherwise repeat the line above it.
                 section=_text(citation["section"]),
-                start=citation["line_start"],
-                end=citation["line_end"],
-                text=_text(passage_text(hit["text"])),
+                text=_text(passage_text(hit["text"], citation["section"])),
             )
         )
     return """      <ol class="sources">
@@ -598,69 +751,99 @@ def _citation_list(hits):
     )
 
 
-def ask_page(hub, record, question="", searchable=True):
+def ask_page(hub, record, question="", searchable=True, words=None):
     """A question, its sources, and the answer if it has arrived.
 
     The order on the page is the order the hub can actually produce them, and it is also the
     order of trust: the passages are what the library holds, and the paragraph is written from
     them. A reader who reads only the top of this page has read the sourced part.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     if not searchable:
-        body = _sitehead(hub, "/") + """  <main id="main">
+        body = _sitehead(hub, "/", words) + """  <main id="main">
     <div class="wrap">
-      <h1>Ask</h1>
-      <p class="lede">Nothing on this hub is searchable yet. A collection has to be indexed
-      before it can be asked about; the library itself is still readable.</p>
-      <a class="action" href="/library">
-        <span class="label">Browse the library</span>
+      <h1>{title}</h1>
+      <p class="lede">{lede}</p>
+      <a class="action" href="{library}">
+        <span class="label">{browse}</span>
       </a>
     </div>
   </main>
-"""
-        return document(hub, "Ask", body)
+""".format(
+            title=_text(words["nav_ask"]),
+            lede=_text(words["not_searchable"]),
+            browse=_text(words["read_books"]),
+            library=words.link("/library"),
+        )
+        return document(hub, words["nav_ask"], body, words=words)
 
     if record is None:
-        body = _sitehead(hub, "/") + """  <main id="main">
+        # No lede. This is the page a reader reaches by asking nothing, and a paragraph
+        # explaining what the box is for is the kind of sentence the front page had seven of
+        # until 17 August. The box is above it and says what it is.
+        body = _sitehead(hub, "/", words) + """  <main id="main">
     <div class="wrap">
-      <h1>Ask</h1>
-{form}      <p class="lede">Questions are answered from the books on this hub, and every
-      answer shows the passages it came from so you can read them yourself.</p>
-    </div>
+      <h1>{title}</h1>
+{form}    </div>
   </main>
-""".format(form=ask_form(question, autofocus=True))
-        return document(hub, "Ask", body)
+""".format(
+            title=_text(words["nav_ask"]),
+            form=ask_form(question, autofocus=True, words=words),
+        )
+        return document(hub, words["nav_ask"], body, words=words)
 
-    body = _sitehead(hub, "/") + """  <main id="main">
+    body = _sitehead(hub, "/", words) + """  <main id="main">
     <div class="wrap">
 {thread}      <h1 class="question">{question}</h1>
 {forgotten}{form}      <div id="answer">
 {region}      </div>
-    </div>
+{search}    </div>
   </main>
   <script src="{script}" defer></script>
 """.format(
         # Above the question, not below it: a reader arriving on this page -- from a bookmark,
         # from the back button, from a reload -- has to be able to see what "what about for a
         # child?" is a follow-up to before they read the answer to it.
-        thread=thread_block(record),
+        thread=thread_block(record, words),
         question=_text(record["question"]),
-        forgotten=forgotten_note(record),
+        forgotten=forgotten_note(record, words),
         # On a page that is already in a conversation this box starts a new one, so it is empty
         # and says so. Two boxes holding the same words, one continuing a thread and one not,
         # is the ambiguity a reader would resolve by picking either.
         form=(
-            ask_form("", label="Start a new question")
+            ask_form("", label=words["new_question"], words=words)
             if record.get("thread")
-            else ask_form(record["question"])
+            else ask_form(record["question"], words=words)
         ),
-        region=answer_region(record),
+        region=answer_region(record, words),
+        # The way out of the answer and into the library's own index. It is below the answer
+        # rather than beside the box, because the reader it is for is the one who has read what
+        # came back and wants the passages without the paragraph -- and because searching
+        # costs 20-odd milliseconds against the model's half-minute, it is worth offering
+        # while they are still waiting.
+        search=search_link(record["question"], words),
         script=SCRIPT,
     )
 
     # Without JavaScript the page asks for itself again; with it, `ask.js` replaces the region
     # above and removes this tag before it ever fires. Both paths end at the same page.
     refresh = 4 if unfinished(record) else None
-    return document(hub, record["question"][:60] or "Ask", body, refresh=refresh)
+    return document(hub, record["question"][:60] or "Ask", body, refresh=refresh, words=words)
+
+
+def search_link(question, words=None):
+    """A link to the same words, searched in the books with no model involved.
+
+    It used to carry a second clause after the link -- *the passages, with no answer written
+    over them* -- explaining what the first clause already said. Cut on 19 August 2026: the
+    link is one line and it is the whole offer.
+    """
+    if not (question or "").strip():
+        return ""
+    words = words or Words(DEFAULT_LANGUAGE)
+    href = words.link("/search?q={0}".format(quote(question, safe="")))
+    return """      <p class="searchout"><a href="{href}">{label}</a></p>
+""".format(href=href, label=_text(words["look_in_books"]))
 
 
 def unfinished(record):
@@ -668,60 +851,61 @@ def unfinished(record):
     return record["status"] == "working" or record.get("library_status") == "working"
 
 
-def answer_region(record):
+def answer_region(record, words=None):
     """Everything below the question box: the answer, the library's answer, the passages.
 
     Rendered as one fragment because it is also what `/ask.json` hands to `ask.js`. Two ways of
     building the same block is how they end up disagreeing.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     status = record["status"]
-    sources = _citation_list(record["hits"]) if record["hits"] else ""
+    sources = _citation_list(record["hits"], words=words) if record["hits"] else ""
     # The ids this page can actually take a reader to. Anything else the model writes in
     # square brackets stays plain text.
     cited = {hit["citation"]["id"] for hit in record["hits"]}
 
     if status == "no_source":
+        # **The refusal is written here and never read out of the record.** `ask.py` files
+        # `NO_SOURCE_FOUND_MESSAGE` into `record["answer"]` when nothing was found, and a
+        # record is cached per question and handed to every reader who asks it -- in whatever
+        # language each of them picked. Any sentence of the hub's stored in a record is
+        # therefore a sentence that can never be translated at render time, which is what this
+        # one was until 19 August 2026. The constant stays in `enable_ai_content.answer` for
+        # the API path, which has no reader and no language.
         answer = """      <div class="answer refusal">
-        <p>{message}</p>
-        <p class="why">No model is attached to this hub, and nothing in the books it holds
-        covers that closely enough to quote.</p>
+        <p class="refused">{message}</p>
+        <p class="why">{why}</p>
       </div>
-""".format(message=_text(record["answer"]))
+""".format(message=_text(words["no_source"]), why=_text(words["refusal_why"]))
     elif status == "no_model":
         answer = """      <div class="answer nomodel">
-        <p><strong>No model is attached to this hub, so there is no written answer.</strong>
-        These are the passages your question found, which is the part the library is
-        certain of.</p>
+        <p><strong>{lead}</strong> {rest}</p>
       </div>
-"""
+""".format(lead=_text(words["no_model"]), rest=_text(words["no_model_rest"]))
     elif status == "failed":
         answer = """      <div class="answer failed">
-        <p><strong>The answer could not be written.</strong> Anything the library found is
-        below and is unaffected. Asking again will try the model again.</p>
+        <p><strong>{lead}</strong> {rest}</p>
       </div>
-"""
+""".format(lead=_text(words["failed"]), rest=_text(words["failed_rest"]))
     elif status == "working" and not record.get("partial"):
         # About a second, now that the passages are not read in first. The page still says
         # something rather than nothing, because a blank panel is indistinguishable from a
         # hub that has broken.
         answer = """      <div class="answer working">
-        <p>Writing&hellip;</p>
+        <p>{0}</p>
       </div>
-"""
+""".format(_text(words["writing"]))
     else:
         text = record["partial"] if status == "working" else record["answer"]
         if status == "working":
-            tail = '<p class="took">Still writing&hellip;</p>'
+            tail = '<p class="took">{0}</p>'.format(_text(words["still_writing"]))
         elif status == "interrupted":
             # Half an answer beside the note that it is half an answer is something a reader
             # can judge. Silently keeping it as if whole is not.
-            tail = (
-                '<p class="took">The model stopped before finishing this. Asking again will'
-                " try once more.</p>"
-            )
+            tail = '<p class="took">{0}</p>'.format(_text(words["interrupted"]))
         elif record.get("wall_seconds"):
-            tail = '<p class="took">Written on this hub in {0:.0f} seconds.</p>'.format(
-                record["wall_seconds"]
+            tail = '<p class="took">{0}</p>'.format(
+                _text(words["took"].format(round(record["wall_seconds"])))
             )
         else:
             tail = ""
@@ -731,10 +915,19 @@ def answer_region(record):
         {tail}
       </div>
 """.format(
-            notice=_text(UNSOURCED_NOTICE),
+            notice=_text(words["from_model"]),
             kind=("working" if status == "working" else
                   "interrupted" if status == "interrupted" else "direct"),
-            paragraphs=_paragraphs(text, cited),
+            # **No citation links in this answer, ever**, and that is what makes the label
+            # above it true rather than hopeful. This is the direct pass: it is asked with no
+            # passages in front of it, so there is nothing here it could legitimately be
+            # citing. `direct_request_body` tells the model not to invent citations, which is
+            # an instruction and not a guarantee -- and a model that wrote `[C1]` anyway would
+            # get a working link to a passage, directly underneath a label saying no book here
+            # says this. Passing no ids leaves `[C1]` as plain text, which reads as the model's
+            # mistake instead of as the hub's claim. The grounded answer in `_library_block`
+            # still links, because there the passages are real and were in the prompt.
+            paragraphs=_paragraphs(text, ()),
             tail=tail,
         )
 
@@ -743,23 +936,23 @@ def answer_region(record):
     # form that appeared while the second answer was still landing would be wiped by the swap.
     settled = not unfinished(record)
     follow_model = (
-        followup_form(record, "model") if settled and status == "ready" else ""
+        followup_form(record, "model", words) if settled and status == "ready" else ""
     )
     follow_books = (
-        followup_form(record, "books")
+        followup_form(record, "books", words)
         if settled and record.get("library_status") == "ready"
         else ""
     )
     # What the hub keeps is said once, under the last box before the citations. Under the
     # first box it split the two answers apart; under the citations nobody would reach it.
     if follow_books:
-        follow_books += _keeping_note()
+        follow_books += _keeping_note(words)
     elif follow_model:
-        follow_model += _keeping_note()
-    return answer + follow_model + _library_block(record, cited, sources, follow_books)
+        follow_model += _keeping_note(words)
+    return answer + follow_model + _library_block(record, cited, sources, follow_books, words)
 
 
-def _library_block(record, cited, sources, followup=""):
+def _library_block(record, cited, sources, followup="", words=None):
     """The second answer: the one written from books, when there is one.
 
     This is appended under the model's answer rather than replacing it. A reader part-way
@@ -767,22 +960,24 @@ def _library_block(record, cited, sources, followup=""):
     answers are different kinds of thing -- one is what the model knows, one is what this hub
     can show you in a book.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     state = record.get("library_status")
 
     if state == "working":
         return """      <div class="library waiting">
-        <p>Checking this against the books on this hub&hellip;</p>
+        <p>{0}</p>
       </div>
-"""
+""".format(_text(words["checking_books"]))
 
     if state == "uncovered":
         return """      <div class="library uncovered">
-        <p><strong>Nothing on this hub covers this closely enough to quote.</strong> The
-        answer above is the model's own, and no book here backs it up.</p>
+        <p><strong>{lead}</strong> {rest}</p>
       </div>
 {closest_heading}{sources}""".format(
+            lead=_text(words["uncovered"]),
+            rest=_text(words["uncovered_rest"]),
             closest_heading=(
-                '      <h2>Closest passages in the library</h2>\n' if sources else ""
+                '      <h2>{0}</h2>\n'.format(_text(words["closest"])) if sources else ""
             ),
             sources=sources,
         )
@@ -792,62 +987,286 @@ def _library_block(record, cited, sources, followup=""):
         # a reader who wants to narrow this answer should not have to scroll past three books
         # to find where to say so.
         return """      <div class="library">
-        <p class="from">From the books on this hub</p>
+        <p class="from">{from_books}</p>
 {paragraphs}
       </div>
-{followup}      <h2>Where this came from</h2>
+{followup}      <h2>{where}</h2>
 {sources}""".format(
+            from_books=_text(words["from_books"]),
             paragraphs=_paragraphs(record.get("library_answer"), cited),
             followup=followup,
+            where=_text(words["where_from"]),
             sources=sources,
         )
 
     # "failed" or "skipped": say nothing about a second answer, but never hide the passages.
     if sources:
-        return '      <h2>Passages your question found</h2>\n{0}'.format(sources)
+        return '      <h2>{0}</h2>\n{1}'.format(_text(words["found_passages"]), sources)
     return ""
 
 
-def empty_shelf_page(hub, kind):
+def _terms(words):
+    return ", ".join('<span class="term">{0}</span>'.format(_text(word)) for word in words)
+
+
+def _plan_notes(plan, everyday=()):
+    """What one index did with the words, as sentences a reader can act on.
+
+    Three things can happen to a word between the box and the index, and only the first is
+    obvious from the results: it is searched for, it is dropped as an ordinary English word
+    before the planner ever sees it, or it is set aside by the planner because it appears in
+    too much of this library to narrow anything down. A reader who is shown only the passages
+    cannot tell a bad match from a word that was never used, which is the whole reason this
+    block is on the page.
+    """
+    answered = plan.get("answered_by")
+    notes = []
+    if not answered or not answered.get("terms"):
+        return notes
+
+    notes.append("<p>Searched for {0}.</p>".format(_terms(answered["terms"])))
+    # Second, because it is the other half of the same sentence: these are the words the
+    # reader typed that the first line does not account for.
+    notes.extend(_everyday_note(everyday))
+
+    dropped = list(plan.get("dropped") or [])
+    if dropped:
+        notes.append(
+            """<p class="aside">Set aside as too common in this library to narrow anything
+        down: {0}.</p>""".format(_terms(dropped))
+        )
+
+    # How hard the search had to be to fill the page. The planner requires every word first
+    # and gives them up one at a time, rarest kept longest, so which rung answered is the
+    # difference between "these passages are all about your words" and "these are the closest
+    # thing there was". A reader shown the second as though it were the first will conclude
+    # the library is worse than it is.
+    kept = list(plan.get("kept") or [])
+    rungs = plan.get("rungs") or []
+    strictest = rungs[0].get("hits") if rungs and "hits" in rungs[0] else None
+    given_up = [term for term in kept if term not in answered["terms"]]
+
+    if answered.get("operator") == "OR":
+        notes.append(
+            """<p class="aside">{count} the words, so this also shows passages with any one
+        of them.</p>""".format(count=_all_of_them(strictest))
+        )
+    elif given_up:
+        notes.append(
+            """<p class="aside">{count} the words, so {terms} was given up and these are the
+        passages with the rest.</p>""".format(
+                count=_all_of_them(strictest), terms=_terms(given_up)
+            )
+        )
+    elif len(answered["terms"]) > 1:
+        notes.append('<p class="aside">Every passage below has all of them.</p>')
+    return notes
+
+
+def _all_of_them(hits):
+    """How many passages had every word, when the search had to widen past requiring them."""
+    if hits is None:
+        return "Not enough passages have all of"
+    if hits == 0:
+        return "No passage has all of"
+    return "Only {0} passage{1} has all of".format(hits, "" if hits == 1 else "s")
+
+
+def _everyday_note(everyday):
+    if not everyday:
+        return []
+    return [
+        """<p class="aside">Not searched for: {0} &mdash; ordinary words that appear in
+        almost every book, and so cannot tell one from another.</p>""".format(_terms(everyday))
+    ]
+
+
+def _searched_block(account):
+    """The words the hub searched for, above the passages they found.
+
+    A plan belongs to an index, and a hub can carry several packs whose term statistics differ,
+    so in principle two packs can search for different words. In practice a hub carries one
+    archive index and they do not, so identical plans are said once; the pack is named only
+    when they actually diverge, because a reader should not be made to read the same sentence
+    twice to find out they are the same.
+    """
+    packs = account.get("packs") or []
+    everyday = account.get("everyday") or []
+
+    grouped = []
+    for entry in packs:
+        plan = entry["plan"]
+        answered = plan.get("answered_by") or {}
+        signature = (
+            tuple(answered.get("terms") or ()),
+            answered.get("operator"),
+            tuple(plan.get("dropped") or ()),
+        )
+        for group in grouped:
+            if group["signature"] == signature:
+                group["packs"].append(entry["pack"])
+                break
+        else:
+            grouped.append({"signature": signature, "plan": plan, "packs": [entry["pack"]]})
+
+    blocks = []
+    for group in grouped:
+        # The everyday words are a property of the question, not of an index, so they are said
+        # once under the first plan rather than repeated under every pack.
+        notes = _plan_notes(group["plan"], everyday if not blocks else ())
+        if not notes:
+            continue
+        if len(grouped) > 1:
+            notes.insert(
+                0,
+                "<p class=\"aside\">In {0}:</p>".format(
+                    ", ".join(_text(str(pack.get("id"))) for pack in group["packs"])
+                ),
+            )
+        blocks.extend(notes)
+
+    if not blocks:
+        # Every word was an everyday one, or there were no words at all: there is no plan to
+        # show because nothing was searched for. Saying so is the only useful thing this page
+        # can do, and it is more useful than an empty result list.
+        if not everyday:
+            return ""
+        blocks = ["<p>There was nothing in that to search for.</p>"] + _everyday_note(everyday)
+    return """      <div class="searched">
+        {notes}
+      </div>
+""".format(notes="\n        ".join(blocks))
+
+
+def search_page(hub, terms, hits, account, searchable=True, words=None):
+    """The library's own index, with the reader holding the search terms.
+
+    This is the same retrieval `/ask` runs and nothing else: the same index, the same planner,
+    the same passages, the same citation links into the books. What it removes is the model.
+    On the ask page the hub chooses the words, never shows them, and makes the reader wait tens
+    of seconds on a paragraph before they can see what the library matched -- so a reader who
+    wants to correct a search has to ask a whole question again to try. Here the words are the
+    reader's, they are printed back, and correcting them costs one edit and 20-odd
+    milliseconds.
+    """
+    words = words or Words(DEFAULT_LANGUAGE)
+    form = """      <form class="find" method="get" action="/search">
+        <label for="q">Search the words in the books themselves</label>
+        <input id="q" type="search" name="q" value="{terms}" autocomplete="off"
+               placeholder="splint a broken arm"{autofocus}>{carried}
+        <button type="submit">Search</button>
+      </form>
+""".format(
+        terms=_attr(terms or ""),
+        autofocus=" autofocus" if not (terms or "").strip() else "",
+        carried=_carried(words),
+    )
+
+    if not searchable:
+        body = _sitehead(hub, "/library", words) + """  <main id="main">
+    <div class="wrap">
+      <h1>Search the books</h1>
+      <p class="lede">Nothing on this hub is searchable yet. A collection has to be indexed
+      before its text can be searched; the library itself is still readable.</p>
+      <a class="action" href="{library}">
+        <span class="label">Browse the library</span>
+      </a>
+    </div>
+  </main>
+""".format(library=words.link("/library"))
+        return document(hub, "Search the books", body, words=words)
+
+    if not (terms or "").strip():
+        results = """      <p class="lede">This searches the text inside the books, not their titles.
+      Type the words you would expect to find in the passage you are looking for, and the
+      hub shows the passages that have them, with the book each one came from. No model is
+      involved and nothing is written for you.</p>
+      <p class="lede">Looking for a book by name instead? That is
+      <a href="{catalogue}">the catalogue</a>.</p>""".format(
+            catalogue=words.link("/catalogue")
+        )
+        searched = ""
+    elif hits:
+        results = """      <h2 class="foundhead">{count} passage{plural}</h2>
+{sources}""".format(
+            count=len(hits),
+            plural="" if len(hits) == 1 else "s",
+            sources=_citation_list(hits, marks=False, words=words),
+        )
+        searched = _searched_block(account)
+    else:
+        results = """      <p class="lede">No passage in the books on this hub has those words.
+      Try fewer words, or a plainer one: the index holds the words the books actually use,
+      so <em>lockjaw</em> finds what <em>tetanus prophylaxis</em> may not.</p>"""
+        searched = _searched_block(account)
+
+    body = _sitehead(hub, "/library", words) + """  <main id="main">
+    <div class="wrap">
+      <h1>Search the books</h1>
+{form}{searched}
+{results}
+    </div>
+  </main>
+""".format(form=form, searched=searched, results=results)
+    return document(
+        hub,
+        "Search the books",
+        body,
+        description=(
+            "Search the words inside every book on this hub, and read the passages that "
+            "match. No internet required."
+        ),
+        words=words,
+    )
+
+
+def empty_shelf_page(hub, kind, words=None):
     """A section the hub has nothing for, saying so.
 
     The alternative was to leave these out of the navigation until something fills them. They
     are in it because a reader looking for music should find out in one tap that this hub has
     none, rather than concluding the hub is broken or that they looked in the wrong place.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     shelf = EMPTY_SHELVES[kind]
-    body = _sitehead(hub, "/{0}".format(kind)) + """  <main id="main">
+    body = _sitehead(hub, "/{0}".format(kind), words) + """  <main id="main">
     <div class="wrap">
       <h1>{title}</h1>
       <p class="lede">{note}</p>
-      <a class="action" href="/library">
+      <a class="action" href="{library}">
         <span class="label">Browse what is here</span>
         <span class="detail">Books, and the passages an answer can cite</span>
       </a>
     </div>
   </main>
-""".format(title=_text(shelf["title"]), note=_text(shelf["note"]))
+""".format(
+        title=_text(shelf["title"]),
+        note=_text(shelf["note"]),
+        library=words.link("/library"),
+    )
     return document(
         hub,
         shelf["title"],
         body,
         description="This hub holds no {0}.".format(shelf["what"]),
+        words=words,
     )
 
 
-def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
+def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held, words=None):
     """Every work Gutenberg has, searchable, with the ones this hub holds marked.
 
     The hub carries the directory in full and the texts in part, and the page says which is
     which. A reader who cannot find a book here still leaves knowing its title and its author,
     which is what somebody needs in order to bring it on the next stick.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     form = """      <form class="find" method="get" action="/catalogue">
         <label for="q">Search by title, author or subject</label>
-        <input id="q" type="search" name="q" value="{query}" autocomplete="off">
+        <input id="q" type="search" name="q" value="{query}" autocomplete="off">{carried}
         <button type="submit">Search</button>
       </form>
-""".format(query=_attr(query or ""))
+""".format(query=_attr(query or ""), carried=_carried(words))
 
     if not (query or "").strip():
         results = """      <p class="lede">{works} works are listed here. The hub holds the full text of
@@ -862,8 +1281,12 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
         for row in rows:
             location = held.get(row["id"])
             if location:
-                mark = '<a class="held" href="/library/{0}/{1}">On this hub &mdash; read it</a>'.format(
-                    quote(str(location[0]), safe=""), quote(str(location[1]), safe="")
+                mark = '<a class="held" href="{0}">On this hub &mdash; read it</a>'.format(
+                    words.link(
+                        "/library/{0}/{1}".format(
+                            quote(str(location[0]), safe=""), quote(str(location[1]), safe="")
+                        )
+                    )
                 )
             else:
                 mark = '<span class="absent">Not on this hub</span>'
@@ -883,14 +1306,22 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
         pager = []
         if page > 1:
             pager.append(
-                '<a href="/catalogue?q={0}&amp;page={1}">Previous</a>'.format(
-                    quote(query or "", safe=""), page - 1
+                '<a href="{0}">Previous</a>'.format(
+                    words.link(
+                        "/catalogue?q={0}&amp;page={1}".format(
+                            quote(query or "", safe=""), page - 1
+                        )
+                    )
                 )
             )
         if last < total:
             pager.append(
-                '<a href="/catalogue?q={0}&amp;page={1}">Next</a>'.format(
-                    quote(query or "", safe=""), page + 1
+                '<a href="{0}">Next</a>'.format(
+                    words.link(
+                        "/catalogue?q={0}&amp;page={1}".format(
+                            quote(query or "", safe=""), page + 1
+                        )
+                    )
                 )
             )
 
@@ -906,7 +1337,7 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
             pager=" &middot; ".join(pager),
         )
 
-    body = _sitehead(hub, "/catalogue") + """  <main id="main">
+    body = _sitehead(hub, "/catalogue", words) + """  <main id="main">
     <div class="wrap">
       <h1>Every book Gutenberg has</h1>
 {form}
@@ -927,10 +1358,20 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held):
         works=catalogue.works,
         languages=len(catalogue.languages(minimum=1)),
     )
-    return document(hub, "Every book Gutenberg has", body)
+    return document(hub, "Every book Gutenberg has", body, words=words)
 
 
-def library_page(hub, packs):
+def library_page(hub, packs, searchable=True, words=None):
+    """Every pack and title on the hub, and the box that searches inside them.
+
+    The search form is here rather than on the front page. The front page was reduced to the
+    question and nothing else at the owner's direction, and a second box beside the first one
+    -- one that answers, one that finds -- is exactly the choice a reader who has never used an
+    interface like this should not have to make in their first three seconds. A reader who
+    wants the books themselves comes to the books, and the box is the first thing on the page
+    when they arrive.
+    """
+    words = words or Words(DEFAULT_LANGUAGE)
     sections = []
     for pack in packs:
         titles = []
@@ -946,12 +1387,16 @@ def library_page(hub, packs):
                 if part
             )
             titles.append(
-                """        <li><a href="/library/{pack}/{title}">
+                """        <li><a href="{href}">
           <span class="title">{label}</span>
           <span class="meta">{meta}</span>
         </a></li>""".format(
-                    pack=quote(str(pack.get("id") or ""), safe=""),
-                    title=quote(str(title.get("id") or ""), safe=""),
+                    href=words.link(
+                        "/library/{0}/{1}".format(
+                            quote(str(pack.get("id") or ""), safe=""),
+                            quote(str(title.get("id") or ""), safe=""),
+                        )
+                    ),
                     label=_text(title.get("title") or title.get("id")),
                     meta=meta,
                 )
@@ -963,7 +1408,11 @@ def library_page(hub, packs):
             else ""
         )
         sections.append(
-            """      <h2>{name}</h2>
+            # `packname` and `packmeta` say, to anything reading this page, that these words
+            # came off a pack manifest rather than out of this interface. That is what the
+            # reader-path count uses to tell what a reader must get through from what they
+            # came to read.
+            """      <h2 class="packname">{name}</h2>
       <p class="packmeta">{description}</p>
       {notes}
       <ul class="packs">
@@ -972,30 +1421,60 @@ def library_page(hub, packs):
                 name=_text(pack.get("name") or pack.get("id")),
                 description=_text(pack.get("description")),
                 notes=notes,
-                titles="\n".join(titles) or "        <li><a>Nothing in this collection</a></li>",
+                titles="\n".join(titles)
+                or "        <li><a>{0}</a></li>".format(_text(words["empty_collection"])),
             )
         )
 
     if not sections:
         sections = [
-            """      <p class="lede">No content has been copied onto this hub yet. A hub is
-      shipped empty and filled from removable media, so this is what a new one looks like
-      rather than a fault.</p>"""
+            '      <p class="lede">{0}</p>'.format(_text(words["empty_hub"]))
         ]
 
-    body = _sitehead(hub, "/library") + """  <main id="main">
+    find = (
+        """      <form class="find" method="get" action="/search">
+        <label for="q">{label}</label>
+        <input id="q" type="search" name="q" value="" autocomplete="off"
+               placeholder="{placeholder}">{carried}
+        <button type="submit">{find}</button>
+      </form>
+""".format(
+            label=_text(words["find_label"]),
+            placeholder=_attr(words["find_placeholder"]),
+            find=_text(words["find"]),
+            carried=_carried(words),
+        )
+        if searchable
+        else ""
+    )
+
+    body = _sitehead(hub, "/library", words) + """  <main id="main">
     <div class="wrap">
-      <h1>Library</h1>
+      <h1>{title}</h1>
+{find}
 {sections}
     </div>
   </main>
 """.format(
-        sections="\n".join(sections)
+        title=_text(words["nav_books"]), find=find, sections="\n".join(sections)
     )
-    return document(hub, "Library", body)
+    return document(hub, words["nav_books"], body, words=words)
 
 
 def _record(heading, rows):
+    """Where a title came from, or what may be done with it, as a `<dl>` behind a fold.
+
+    **The records stay and the obligation is unchanged**: `docs/CONTENT_PACKS.md` requires
+    per-title provenance and licence to be visible for the thing being read, and they are, on
+    this page, one tap away.
+
+    What changed on 19 August 2026 is that they are closed when the page arrives. Seventeen
+    field labels -- *Recorded as*, *Terms in short*, *Last checked* -- were the last thing
+    under every book on the hub, in front of a reader who followed a citation to read one
+    paragraph. A `<details>` needs no script, prints its summary in one line, and is open to
+    anyone who came for exactly this. Whoever inherits a hub and has to check a licence is not
+    the same reader as the one who tapped a citation, and only one of them was being served.
+    """
     fields = []
     for label, value in rows:
         if not value:
@@ -1004,12 +1483,12 @@ def _record(heading, rows):
         fields.append("        <dd>{0}</dd>".format(value))
     if not fields:
         return ""
-    return """      <section class="record">
-        <h2>{heading}</h2>
+    return """      <details class="record">
+        <summary>{heading}</summary>
         <dl>
 {fields}
         </dl>
-      </section>""".format(
+      </details>""".format(
         heading=_text(heading), fields="\n".join(fields)
     )
 
@@ -1079,12 +1558,15 @@ def _blocks_html(blocks, cited):
     return "\n".join(rendered)
 
 
-def title_page(hub, pack, title, blocks, cited=None):
+def title_page(hub, pack, title, blocks, cited=None, words=None):
+    words = words or Words(DEFAULT_LANGUAGE)
     licence = title.get("licence") or {}
     upstream = title.get("upstream") or {}
 
     label = title.get("title") or title.get("id")
-    licence_label = licence.get("name") or licence.get("expression") or "Licence not recorded"
+    licence_label = (
+        licence.get("name") or licence.get("expression") or words["licence_unrecorded"]
+    )
     origin = " &middot; ".join(
         _text(part)
         for part in (
@@ -1107,40 +1589,45 @@ def title_page(hub, pack, title, blocks, cited=None):
         )
     else:
         artifact = readable_artifact(title)
-        reason = (
-            "This title is in the manifest, but its file is not on the hub."
-            if artifact is None
-            else "This title is stored in a format this interface cannot open yet."
-        )
+        reason = words["title_missing"] if artifact is None else words["title_unreadable"]
         document_html = '      <div class="note"><p>{0}</p></div>'.format(_text(reason))
 
     restrictions = []
     if licence.get("field_of_use_restriction"):
-        restrictions.append("Restricted by field of use")
+        restrictions.append(words["licence_field_of_use"])
     if licence.get("requires_account_or_clickthrough"):
-        restrictions.append("Required an account or agreement to obtain")
+        restrictions.append(words["licence_account"])
     if licence.get("redistributable"):
-        restrictions.append("May be copied to another hub")
+        restrictions.append(words["licence_copyable"])
 
     provenance = _record(
-        "Where this came from",
+        words["where_from"],
         [
-            ("Source", _text(upstream.get("name"))),
-            ("Address", _url_text(upstream.get("source_url")) if upstream.get("source_url") else ""),
-            ("Edition", _text(upstream.get("version"))),
-            ("Copied onto a hub", _text(upstream.get("retrieved_at"))),
-            ("Collection", _text(pack.get("name") or pack.get("id"))),
+            (words["src_source"], _text(upstream.get("name"))),
+            (
+                words["src_address"],
+                _url_text(upstream.get("source_url")) if upstream.get("source_url") else "",
+            ),
+            (words["src_edition"], _text(upstream.get("version"))),
+            (words["src_copied"], _text(upstream.get("retrieved_at"))),
+            (words["src_collection"], _text(pack.get("name") or pack.get("id"))),
         ],
     )
     licence_record = _record(
-        "Licence",
+        words["licence"],
         [
-            ("Terms", _text(licence_label)),
-            ("Recorded as", _text(licence.get("expression"))),
-            ("Licence text", _url_text(licence.get("url")) if licence.get("url") else ""),
-            ("Last checked", _text(licence.get("checked_at"))),
-            ("Terms in short", _text("; ".join(restrictions)) if restrictions else ""),
-            ("Notes", _text(licence.get("notes"))),
+            (words["licence_terms"], _text(licence_label)),
+            (words["licence_expression"], _text(licence.get("expression"))),
+            (
+                words["licence_text"],
+                _url_text(licence.get("url")) if licence.get("url") else "",
+            ),
+            (words["licence_checked"], _text(licence.get("checked_at"))),
+            (
+                words["licence_short"],
+                _text("; ".join(restrictions)) if restrictions else "",
+            ),
+            (words["licence_notes"], _text(licence.get("notes"))),
         ],
     )
 
@@ -1150,9 +1637,9 @@ def title_page(hub, pack, title, blocks, cited=None):
         else ""
     )
 
-    body = _sitehead(hub, "/library") + """  <main id="main">
+    body = _sitehead(hub, "/library", words) + """  <main id="main">
     <div class="wrap">
-      <h1>{label}</h1>
+      <h1 class="booktitle">{label}</h1>
       {byline}
       <p class="packmeta">{origin}</p>
     </div>
@@ -1162,33 +1649,40 @@ def title_page(hub, pack, title, blocks, cited=None):
     <div class="wrap">
 {provenance}
 {licence_record}
-      <p class="packmeta"><a href="/library">Back to the library</a></p>
+      <p class="backout"><a href="{library}">{back}</a></p>
     </div>
   </main>
 """.format(
+        back=_text(words["back_to_library"]),
         label=_text(label),
         byline=byline,
         origin=origin,
         document_html=document_html,
         provenance=provenance,
         licence_record=licence_record,
+        library=words.link("/library"),
     )
-    return document(hub, label or "Title", body)
+    return document(hub, label or "Title", body, words=words)
 
 
-def not_found_page(hub):
-    body = _sitehead(hub) + """  <main id="main">
+def not_found_page(hub, words=None):
+    words = words or Words(DEFAULT_LANGUAGE)
+    body = _sitehead(hub, None, words) + """  <main id="main">
     <div class="wrap">
-      <h1>Nothing at that address</h1>
-      <p class="lede">This hub does not have a page there. Everything it does have starts
-      from the front page.</p>
-      <a class="action" href="/">
-        <span class="label">Go to {name}</span>
-        <span class="detail">The library and how to reach it</span>
+      <h1>{title}</h1>
+      <p class="lede">{lede}</p>
+      <a class="action" href="{home}">
+        <span class="label">{go}</span>
       </a>
     </div>
   </main>
 """.format(
-        name=_text(hub["name"])
+        title=_text(words["not_found"]),
+        lede=_text(words["not_found_lede"]),
+        # The name of the hub, not a description of what is on it. The second line under this
+        # link used to read "The library and how to reach it", which is a sentence about a
+        # page a reader has not seen yet, on the one page that exists to get them off it.
+        go=_text(words["go_home"].format(hub["name"])),
+        home=words.link("/"),
     )
-    return document(hub, "Nothing at that address", body)
+    return document(hub, words["not_found"], body, words=words)

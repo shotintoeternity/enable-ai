@@ -12,20 +12,21 @@ does not already have.
 The thing a reader touches, and what all the rest of it is for. There is now a first one:
 [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) records what it is made of and what the hub
 answers when a phone asks whether it can reach the internet, and `tools/enable_ai_web` serves
-a front page, a library and a reading view. **The front page is the question, the box and four
-questions a reader can tap**, and everything else on it is one line long: the seven headings a
-reader used to get past are down to two, and the library and the catalogue are two quiet rows in
-the same shape as the four questions. A hub whose main capability is that it will answer you
-should not open by describing itself. It has been read in a desktop browser and never on a
-phone. `enable-ai-client` remains a terminal shell rather than something to hand a
+a front page, a library and a reading view. **The front page is the question, the box, four
+questions a reader can tap and a language dropdown**, and everything else on it is one line
+long: the seven headings a reader used to get past are down to two, and one link goes to the
+books. A hub whose main capability is that it will answer you should not open by describing
+itself. The dropdown is the only thing that has gone back onto the page, because a reader who
+cannot read it cannot use anything else on it. All of it has been read in a desktop browser and
+none of it on a phone. `enable-ai-client` remains a terminal shell rather than something to hand a
 reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
-network, can open a page and ask a question, receive an answer with citations it can open and
-read, browse the library, and play a Piper voice answer — with the whole interface served from
-the hub, no CDN and no web font fetched from anywhere. Every row below is one part of that
-sentence, and none of them is done on a description: each names what has to be served, run or
-demonstrated before it counts.
+network, can open a page and ask a question **in a language its owner reads**, receive an
+answer with citations it can open and read, browse the library, and play a Piper voice answer —
+with the whole interface served from the hub, no CDN and no web font fetched from anywhere.
+Every row below is one part of that sentence, and none of them is done on a description: each
+names what has to be served, run or demonstrated before it counts.
 
 These are not in dependency order, because they do not all have the same dependency. The
 answering rows wait on the API row in
@@ -150,18 +151,115 @@ workstation; the first row below waits on nothing and constrains all of them.
       never turns bold halfway. Two labels tell the answers apart — *From the model* and
       *From the books on this hub* — replacing a disclaimer sentence over the first of them.
       What is left is the phone: nothing has been read on one.
-- [ ] WP5: Let a reader search the books themselves. The hub carries a 16.96 GB full-text
-      index over 59,585 books and **a reader cannot touch it**: `/catalogue` searches titles,
-      authors and subjects — a directory lookup — and the text index is reachable only through
-      `/ask`, where the hub picks the search terms, never shows them, and makes the reader wait
-      on a model to see what they matched. That is a search feature hiding inside an answer,
-      which is why follow-ups stopped using it rather than using it out of sight. The pieces
-      exist: retrieval answers in 23 ms over the whole archive, and the passage rendering and
-      the citation links that open a book at its cited lines are already built for `/ask`.
-      Done when a reader can type words, see the passages they match with the books they came
-      from, correct the words and search again, with no model involved — and when the terms the
-      hub actually searched for are on the page, because the planner drops the common ones and
-      a reader who cannot see that cannot tell a bad match from a dropped word.
+- [ ] WP5: Let a reader search the books themselves. **Built, and not yet run at archive
+      scale.** `/search?q=` is the same index, the same planner and the same citation links
+      `/ask` uses, with the model taken out of the path entirely: nothing is generated, nothing
+      is filed and nothing is waited for, so the passages are found and rendered in the same
+      request. It shows **ten** passages rather than the three that fit in a 4B model's prompt,
+      because a page offering three of 49 million chunks reads as a broken search rather than a
+      selective one. The words the hub searched for are on the page, and so are both of the ways a word disappears: the ordinary
+      English `index_tokens` removes before the planner ever runs, and the terms the planner
+      sets aside as too common *in this library*. Which rung answered is said too — *every
+      passage below has all of them* against *only 1 passage has all of the words, so this also
+      shows passages with any one of them* — because a reader shown the widened set as though
+      it were the strict one concludes the library is worse than it is. The box is on
+      `/library` and under an answer and deliberately **not** on the front page, which was
+      reduced to the question and nothing else on 17 August
+      ([`tools/enable_ai_web/pages.py`](tools/enable_ai_web/pages.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#searching-the-books-with-the-reader-holding-the-words),
+      [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md#the-plan-is-something-a-reader-can-be-shown)).
+      What is left is the two things a fixture cannot show. **Nothing has been searched at
+      archive scale from the page**: every number in this row's design comes from the 22 ms
+      retrieval measured under `/ask`, and a ten-result search that widens through every rung
+      is a different query plan from a three-result one, so it has to be run on the build
+      machine against the 16.96 GB index and recorded. And nothing has been read on a phone.
+- [ ] WP5: Hold the interface to as little as it can be, and make that a check rather than a
+      habit. **Built on 19 August 2026, and it has already refused things.** Every page a
+      reader can reach is counted in all twelve languages —
+      [`scripts/measure_reader_path.py`](scripts/measure_reader_path.py) — and
+      [`scripts/validate_reader_path.py`](scripts/validate_reader_path.py) fails one that has
+      grown past what it was measured at, the way
+      [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)
+      fails a page that reaches for the internet. `make reader-path-check`. Two numbers per
+      page, interface words and choices, and what a reader *came for* is deliberately not
+      counted, so the budget cannot create pressure to cut an answer; the seam is in the markup
+      and `class="packname"`, `class="booktitle"` and `class="byline"` were added for it. The
+      ceiling is set on English **and** on the worst language, which was found by trying only
+      the second: Chinese is counted by character and runs a third high, and a ceiling generous
+      enough for it let twenty-one English words onto the front page unnoticed. The first thing
+      the budget refused was a translation — `lines 3-7` under every citation, which turned out
+      not to deserve one — and it also took out the lede over the ask box, a clause explaining
+      a link, and the seventeen licence labels that sat under every book
+      ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#what-a-reader-has-to-get-through-and-the-ceiling-on-it),
+      [`measurements/wp5-reader-path/`](measurements/wp5-reader-path/reader-path.md)).
+      What is left is two things. **The ceilings are numbers, not judgements**: each is what its
+      page cost the day it was measured, and nobody has said what a page *should* cost to a
+      reader who has never used an interface — that answer comes from watching one, which has
+      not happened. And **the check only guards a page some state renders**, which is its weak
+      point rather than the counting: two strings were English in twelve languages purely
+      because nothing had ever rendered the state that shows them, including the very first
+      sentence a reader meets in the phone's sign-in window. Done when a page has been read by
+      somebody who has not used an interface before and the ceilings have been revised, or kept,
+      against what that showed.
+- [ ] WP5: Put the interface into the reader's language. **The front page is built; nobody has
+      looked at it.** A dropdown on the front page, added 19 August at the owner's
+      direction, offers twelve languages — English, Español, Français, Português, العربية,
+      हिन्दी, বাংলা, 中文, Русский, Kiswahili, Bahasa Indonesia, اردو — each named in its own
+      script, because a reader who cannot read the interface cannot read *Arabic* written in
+      English either. Picking one changes the question the page asks, the hint and button under
+      the box, the four questions a reader can tap, the shelves in the navigation and the skip
+      link, and sets `lang` and `dir` on the document, so Arabic and Urdu lay out right to
+      left; the stylesheet carries a logical property beside every physical one so an old
+      browser that knows neither `padding-inline-start` nor right-to-left still renders what it
+      rendered before. The choice lives in `?lang=` and nowhere else — no cookie, no session —
+      so every internal link carries it and every form carries it as a hidden field, and a
+      `lang` nobody recognises is answered in English rather than with an error. The dropdown
+      is a plain GET form with a button: a `<select>` that needs a script to submit itself
+      would be the one control here a reader without scripting could not use
+      ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-reader-picks-the-language-and-the-interface-changes-words)).
+      **The reader's own path is now translated end to end**, as of 19 August 2026: the front
+      page, the sentence that reaches a reader before it in the phone's sign-in window, `/ask`
+      in all nine states it can be reached in, `/library`, the reading view down to its
+      licence field labels, and the not-found page. That is not a reading of the source, it is
+      [measured](measurements/wp5-reader-path/reader-path.md) — every page rendered in English
+      and in Kiswahili and compared run by run, because a sentence identical in two languages
+      that share no vocabulary is one still sitting in the markup. **322 of 516 interface words
+      on the path were English whatever a reader picked; 50 are, and all fifty are on
+      `/search`.** `make reader-path-check` fails if one comes back.
+      The strings also moved into one row per sentence with its twelve renderings under it,
+      rather than one dictionary per language, because the next thing that has to happen to
+      them is that somebody reads each one in a language they speak.
+      What is left is three things. **`/search` is still English underneath a translated
+      navigation** — deliberately last, because it is the page for a reader who wants to hold
+      the words themselves rather than the one every reader lands on; its fifty words are
+      counted and have a ceiling so they cannot grow. **No translation has been read by anyone
+      who speaks the language**; they are written to be plain rather than clever and that is
+      not the same as being right, and there are now about eighty rows of them. And **no page
+      in any of these languages has been read on a phone**, which is where a script the device
+      has no font for shows as boxes — nor, for that matter, on a desktop: `make web-ui-serve`
+      and `/?lang=ar` is all it would take and nobody has done it. Done when every page a
+      reader can reach is in the language they picked, each language has been read by somebody
+      who speaks it, and a non-Latin and a right-to-left page have been read on a real phone.
+- [ ] WP5: Answer in the language the question was asked in. Separate from the row above, and
+      deliberately so: that one is the hub's own words and this one is the model's. **The two
+      system prompts in
+      [`tools/enable_ai_content/answer.py`](tools/enable_ai_content/answer.py) are written in
+      English and neither says a word about which language to answer in**, so what a hub's
+      model does with a question typed in Kiswahili or Bengali is unknown here — nobody has
+      asked it one. That is the first thing to find out and the cheapest: a question asked on
+      the build machine and an answer read, and it decides whether this is a prompt change or a
+      model choice. The front page now makes it reachable rather than hypothetical, because the
+      four tappable questions are translated with the page, so a reader who picks Español taps
+      a Spanish question and the model gets one. There is a trap in the grounded pass:
+      `library_status` is set to *uncovered* by matching the English phrase `does not contain
+      enough information`, which the grounded system prompt asks the model to produce, so a
+      model told to answer in Arabic that translated that sentence too would have *we have
+      nothing on this* presented to the reader as an answer the books back up. The fix belongs
+      in the prompt — an exact sentinel sentence, whatever the answer's language — and not in
+      the detector. Done when the answer language is recorded as a measurement naming the
+      machine, across several languages and both passes, and the insufficiency sentinel is
+      proved to survive a non-English answer.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and

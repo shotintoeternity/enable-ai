@@ -46,6 +46,8 @@ make gutenberg-catalogue     # every work Gutenberg has, searchable, in 29 MB
 make gutenberg-fetch MIRROR=/path LIMIT=1000   # texts from a mirror, in parallel, resumable
 make web-ui-serve            # serve the reader interface on this machine's network
 make web-external-origin-check  # fail if anything the hub serves reaches the internet
+make reader-path-measure     # count what a reader must read, on every page, in twelve languages
+make reader-path-check       # fail a page that has grown past what a reader was measured to get through
 make os-image-plan VERSION=2026.08.09 ARCH=arm64
 make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path
 make slot-rollback-simulate SCENARIO=health-failure

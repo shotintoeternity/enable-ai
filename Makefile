@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack gutenberg-refusal-census content-search-benchmark content-index-upgrade web-ui-serve web-ui-render web-external-origin-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack gutenberg-refusal-census content-search-benchmark content-index-upgrade web-ui-serve web-ui-render web-external-origin-check reader-path-measure reader-path-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -30,9 +30,12 @@ help:
 	@echo "make gutenberg-fetch MIRROR=/path [LIMIT=1000] [JOBS=4] - fetch texts from a Gutenberg mirror in parallel"
 	@echo "make gutenberg-bulk-pack MIRROR=/path [LIMIT=1000] - build a pack from a local Gutenberg rsync mirror"
 	@echo "make gutenberg-refusal-census MIRROR=/path MACHINE=name - count what the pack guards refuse, and why"
+	@echo "make search-page-measure LIBRARY=/path - time the reader's own search over a real index"
 	@echo "make web-ui-serve [PORT=8080] [LIBRARY=/path] - serve the WP5 reader interface on this machine"
 	@echo "make web-ui-render [PAGE=/library] - print one interface page without opening a socket"
 	@echo "make web-external-origin-check - fail if anything the hub serves reaches for the internet"
+	@echo "make reader-path-measure [OUTPUT=/path] - count what a reader must read, in twelve languages"
+	@echo "make reader-path-check - fail a page that has grown past what a reader was measured to get through"
 	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
 	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path UPDATE_PUBLIC_KEY_FILE=/path - build the WP1 image on Linux"
 	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] [ROOT_PASSWORD_FILE=/path] - boot the WP1 image under qemu"
@@ -283,6 +286,16 @@ follow-up-wait-measure: venv
 		--server-command "$(SERVER_COMMAND)" \
 		--output $(FOLLOW_UP_MEASUREMENT)
 
+# What a reader waits for when they search the books themselves. Needs a real library with a
+# real index; no model, because there is no model in that path.
+SEARCH_PAGE_MEASUREMENT ?= measurements/wp5-search-page/search-page.json
+
+search-page-measure: venv
+	@test -n "$(LIBRARY)" || (echo "LIBRARY=/path/to/library is required" >&2; exit 2)
+	$(BIN)/python scripts/measure_search_page.py \
+		--library-root $(LIBRARY) \
+		--output $(SEARCH_PAGE_MEASUREMENT)
+
 # Add the term statistics a version-2 index does not carry, without rebuilding it.
 content-index-upgrade: venv
 	@test -n "$(INDEX)" || (echo "INDEX=/path/to/index.sqlite3 is required" >&2; exit 2)
@@ -307,6 +320,14 @@ web-ui-render: venv
 
 web-external-origin-check: venv
 	$(BIN)/python scripts/validate_no_external_origins.py --library-root $(LIBRARY)
+
+# What a reader has to get through, page by page and language by language. The measurement
+# writes the numbers; the check refuses a page that has grown past them.
+reader-path-measure: venv
+	$(BIN)/python scripts/measure_reader_path.py --library-root $(LIBRARY) $(if $(OUTPUT),--output $(OUTPUT),)
+
+reader-path-check: venv
+	$(BIN)/python scripts/validate_reader_path.py --library-root $(LIBRARY)
 
 os-image-plan:
 	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)

@@ -201,8 +201,9 @@ into the build is what makes anything ask.
 
 ## The front page asks a question
 
-**Decision, 17 August 2026 (sharpens the decision of 13 August): the front page is the question,
-the box, and four questions a reader can tap. Everything else on it is one line long.**
+**Decision, 17 August 2026 (sharpens the decision of 13 August; the language dropdown was added
+on 19 August): the front page is the question, the box, and four questions a reader can tap.
+Everything else on it is one line long.**
 
 The 13 August page had already put the box first. What it kept was furniture: a tinted band, the
 hub's name at 28 px, the nav, the box, four questions, a heading and two panels for the library
@@ -210,9 +211,15 @@ and the catalogue, and a heading and a paragraph about coming back — **seven h
 reader had done anything**. Each was defensible on its own and together they made a page to be
 understood rather than used.
 
-What is on it now, in order: the hub's name and the shelves, the question, the box, four
-questions to tap, and one link that says *Read books*. On a 390 px screen that is one screen,
-and there is no second one.
+What is on it now, in order: the hub's name and the shelves, the language dropdown, the
+question, the box, four questions to tap, and one link that says *Read books*. On a 390 px
+screen that is one screen, and there is no second one.
+
+The dropdown was added on **19 August 2026**, at the owner's direction, and it is the only
+thing that has gone back onto this page. It earns the space the removed furniture did not: a
+reader who cannot read the page cannot use anything else on it.
+[The reader picks the language](#the-reader-picks-the-language-and-the-interface-changes-words)
+records what it changes and what it deliberately does not.
 
 **The question is the page's `<h1>` and the box's `<label>`, and it is one element doing one
 job.** *What do you want to know?* replaces *Ask anything!*: it asks the reader something rather
@@ -288,13 +295,24 @@ reader holding one, that is the measurement that matters.
 
 | Path | What it is |
 |---|---|
-| `/` | The front page. The question box, four questions to tap, the library and the catalogue under them, and the name to type to come back. |
-| `/ask?q=` | One question: its passages, and its answer when the hub has written one. |
+| `/` | The front page. The question, the box, four questions to tap, one link to the books, and the language dropdown. `?lang=` puts the interface into any of twelve languages. |
+| `/ask?q=` | One question: its passages, and its answer when the hub has written one. Translated with the rest of the interface, in every state it can be reached in. |
+| `/search?q=` | The words in the books themselves: the passages that match, the terms the hub actually searched for, and no model. |
 | `/library` | Every content pack on the hub and every title in it. |
 | `/music`, `/film` | Sections this hub holds nothing for, saying so. |
 | `/catalogue` | Every work Project Gutenberg has, searchable, with the ones this hub holds marked. Served only when the hub carries a catalogue. |
-| `/library/<pack>/<title>` | One title, with its provenance and licence, and its text. |
+| `/library/<pack>/<title>` | One title and its text, with its provenance and licence a tap below. |
 | `/style.css`, `/icon.svg` | The interface's own bytes. |
+
+**A passage does not repeat the section name printed above it.** A citation prints the section
+it came from in the line over the quote, and a passage that begins at the top of that section
+begins with its heading — so a reader was shown *Clean Water* and then *Clean Water* again, on
+every citation on every answer page. Only a heading, on the first line, saying the same words
+is dropped: a heading further down, a heading that says something the label does not, and a
+plain paragraph that happens to read like the section name are all the passage telling the
+reader something, and they stay. A passage that is *only* its heading keeps it, because a
+citation with an empty quote under it reads as a hub that has broken. This is the same argument
+the reading view already makes about a book whose first line repeats its own title.
 
 The reading view keeps the line numbers of the file it came from, so the
 `content/example-public-domain-reader.md#L9-L13` anchor that
@@ -302,8 +320,12 @@ The reading view keeps the line numbers of the file it came from, so the
 near it. `?lines=L9-L13` marks that passage; `#cited` scrolls to it.
 
 Provenance and licence are shown for the title being read, which
-[`CONTENT_PACKS.md`](CONTENT_PACKS.md) requires the manifest to record. The upstream address
-is shown as text and never as a link: on a hub with no internet, a link to the web is a dead
+[`CONTENT_PACKS.md`](CONTENT_PACKS.md) requires the manifest to record. **They are closed when
+the page arrives**, as of 19 August 2026 — a `<details>` needing no script, one summary line
+each, open to anyone who came for exactly this. The obligation is unchanged and the records are
+complete; what changed is that seventeen field labels are no longer the last thing under every
+book on the hub, in front of a reader who followed a citation to read one paragraph. The
+upstream address is shown as text and never as a link: on a hub with no internet, a link to the web is a dead
 end dressed up as a way out. The address is still worth printing, because a reader who wants
 to check a source can write it down and check it somewhere that has a connection.
 
@@ -407,12 +429,30 @@ Measured end to end over the public interface, on the archive, after the change:
 
 ### Two labels, and what a model's Markdown becomes
 
-**The two answers are told apart by a label each: *From the model* and *From the books on this
-hub*.** The first used to read *Answered from the model, not from a book on this hub* — a
-sentence that said the same thing twice, in the register of an apology, above every answer a
-reader would ever get. Shortened on 17 August 2026 at the owner's direction. The honesty
-requirement is unchanged and is met better by a pair of labels than by a disclaimer over one of
-them: a reader compares two sources rather than reading an excuse.
+**The two answers are told apart by a label each: *No book here says this* and *From the books
+on this hub*.**
+
+The first has now been through two revisions and they pulled in different directions, so both
+are recorded. It began as *Answered from the model, not from a book on this hub* — a sentence
+that said the same thing twice, in the register of an apology, above every answer a reader
+would ever get — and was shortened to *From the model* on 17 August 2026 at the owner's
+direction. **On 19 August it changed again, and this time not for length: the word *model*
+went.** It names a piece of machinery to a reader who has no reason to know there is any, and
+what they actually have to understand is not that a machine wrote a paragraph. It is that one
+of these two answers can be checked against a book in the room and the other cannot. *No book
+here says this* is that sentence, and it is the same number of words.
+
+The honesty requirement is unchanged throughout and is met better by a pair of labels than by
+a disclaimer over one of them: a reader compares two sources rather than reading an excuse.
+
+**And the label is now true of the markup, not only of the sentence.** The unsourced answer no
+longer turns `[C1]` into a link. It is the direct pass — asked with no passages in front of it,
+so there is nothing it could legitimately be citing — and `direct_request_body` telling the
+model not to invent citations is an instruction rather than a guarantee. Until 19 August a
+model that wrote `[C1]` anyway got a working link to a real passage, directly underneath the
+label denying that any book said it. Plain text reads as the model's mistake; a live link read
+as the hub's claim. The grounded answer still links, because there the passages are real and
+were in the prompt.
 
 **And a model writes Markdown, so the hub renders it.** Asked for first aid, a 4B model answers
 with `### For a child`, `1. **Stay calm.**` and bullet lists, and printing that verbatim shows a
@@ -516,6 +556,100 @@ text at least reads as the model's mistake. The linking runs over already-escape
 checks each id against the retrieved list, so nothing the model writes can put markup on the
 page.
 
+## Searching the books, with the reader holding the words
+
+The hub carries a full-text index over 59,585 books, and until `/search` existed a reader
+could not touch it. `/catalogue` searches titles, authors and subjects — a directory lookup,
+which finds a book by its name and never a sentence inside one. The text index was reachable
+only through `/ask`, where the hub picks the search terms, never shows them, and makes the
+reader wait on a model before they can see what those terms matched. That is a search feature
+hiding inside an answer.
+
+`/search?q=` is the same index, the same planner, the same passages and the same citation
+links, with two things taken out and one put in.
+
+**No model is in the path at all.** Nothing is generated, nothing is filed and nothing is
+waited for: the passages are found and rendered in the same request. Finding three passages in
+the archive was measured at **22 ms** and writing a paragraph about them at **62.6 s**
+([`measurements/wp5-ask-page/`](../measurements/wp5-ask-page/ask-page.md)), so a page with no
+model on it is not a lesser version of the answer page — it is the fast one, and it is the only
+way to correct a search and try again at the speed a reader actually thinks.
+
+**Ten passages, not three.** `AnswerDesk.limit` is 3 because that is what fits in a 4B model's
+prompt without pushing the wait past the 25 seconds the two-answer design exists to keep off
+the critical path. A reader is not a prompt. They are scanning for the one passage that is
+about their problem, and a page offering three of 49 million chunks reads as a broken search
+rather than a selective one.
+
+**Ten is not three's cost, and how much more it is has not been measured.** The `LIMIT` is
+inside the FTS5 query, so returning ten rows rather than three is not itself work — but the
+planner widens whenever a rung returns *fewer* than the limit, so asking for ten walks further
+down the rungs and reaches the `OR` last resort on questions where three stopped at an `AND`.
+`OR` over the surviving terms is the path measured at 20 to 30 times the cost of requiring them
+([`RETRIEVAL.md`](RETRIEVAL.md#planning-a-query)), so the ten-result search has to be timed on
+the archive before any number in this section is claimed for it.
+`make search-page-measure LIBRARY=/library` is what takes it. Until that has been run on the
+build machine, everything above about speed is the three-passage measurement and an argument,
+not a measurement of this page.
+
+**The words the hub searched for are on the page.** This is the part the row exists for.
+
+### Three things can happen to a word between the box and the index
+
+Only the first is visible in the results:
+
+- It is **searched for**.
+- It is **dropped before the planner sees it**. `index_tokens` removes a fixed list of
+  ordinary English — `how`, `a`, `and`, `the` — and single letters. A reader who types *how do
+  I treat a snake bite* loses `how`, `i` and `a` here, and nothing in the results says so.
+- It is **set aside by the planner**, because it appears in more than 5% of this index's
+  chunks. `do` survives the fixed list and goes at this step on the archive, where it sits in
+  14 million chunks. The threshold is a property of the library rather than of English, so the
+  same word can be searched for on one hub and set aside on another
+  ([`RETRIEVAL.md`](RETRIEVAL.md#planning-a-query) carries where 5% came from).
+
+The page says all three, in that order, above the passages:
+
+> Searched for `snake`, `bite`, `treat`.
+> Not searched for: `how`, `i`, `a` — ordinary words that appear in almost every book, and so
+> cannot tell one from another.
+> Set aside as too common in this library to narrow anything down: `do`.
+
+A reader who cannot see this cannot tell a bad match from a dropped word, and will conclude the
+library does not have something it has.
+
+### How hard the search had to work is also said
+
+The planner requires every word first and gives them up one at a time, rarest kept longest,
+ending at *any of them* ([`RETRIEVAL.md`](RETRIEVAL.md) and
+[`measurements/wp3-search-at-scale/`](../measurements/wp3-search-at-scale/) carry why). Which
+rung answered is the difference between *these passages are all about your words* and *these
+are the closest thing there was*, so the page says which:
+
+> Every passage below has all of them.
+
+> Only 1 passage has all of the words, so this also shows passages with any one of them.
+
+A reader shown the widened set as though it were the strict one concludes the library is worse
+than it is. A count is used rather than an adjective because the planner widens whenever the
+strict rung returns fewer than the limit, which on a ten-result page is most of the time — it
+is a normal thing that happened, not a failure, and it should read like one.
+
+### Where the box is, and where it is not
+
+On [`/library`](#pages-served) and under an answer, and **not on the front page**. The front
+page was reduced to the question and nothing else at the owner's direction, and two boxes side
+by side — one that answers, one that finds — is exactly the choice a reader who has never used
+an interface like this should not have to make in their first three seconds. A reader who wants
+the books themselves goes to the books, and the box is the first thing on that page. Under an
+answer there is a quiet line offering the same words searched plainly, which is for the reader
+who has read what came back and wants the passages without a paragraph written over them.
+
+Search results are numbered `1`, `2`, `3` rather than `C1`, `C2`, `C3`. On an answer page the
+`C1` label is the join between a passage and the `[C1]` in the prose above it; here there is no
+prose and nothing refers to them, so the label is the position in the results, which is what it
+means on this page.
+
 ## A follow-up, and what it costs to remember one
 
 Until now every question was asked from nothing. A record was filed under a hash of the
@@ -597,6 +731,28 @@ getting a thread's turns onto the slot that holds its prefix — a routing decis
 not currently influence. All of it is in
 [`measurements/wp5-follow-up/`](../measurements/wp5-follow-up/follow-up.md).
 
+### Two boxes, each naming the answer it continues
+
+There are two follow-up boxes and there have to be two: both can be on one page at once, and
+two boxes carrying the same words is an ambiguity a reader resolves by picking either — which
+is the one thing a follow-up must not be, because the two answers are different kinds of thing
+and a question aimed at the wrong one comes back wrong.
+
+> **Ask more about this answer** · **Ask more about what the books say**
+
+They read *Ask a follow-up about the model's answer* and *…about the books' answer* until 19
+August 2026. The word *model* went for the reason it went everywhere else on this page. The
+second label then spent a few hours as *Ask more about the books*, which was shorter and
+wrong: it offers a reader something this hub does not do. A follow-up continues an **answer**,
+and this hub cannot be asked about the books in general — only about what they were just
+quoted as saying. The longer label costs two English words on the answer page and one ceiling
+raise, both recorded in
+[`scripts/validate_reader_path.py`](../scripts/validate_reader_path.py).
+
+The `<summary>` over an earlier turn is the same pair in the past tense — *Following the
+answer above*, *Following what the books said* — because it is answering the same question
+about a turn a reader has scrolled back to.
+
 ### The box only appears under a finished answer
 
 While anything is still being written, the answer region is replaced once a second by the script
@@ -606,13 +762,225 @@ is done — which is the same `done` the poller stops on.
 
 ### What the hub keeps, said where a reader can see it
 
-> This conversation is only in this hub's memory. It is not written down anywhere, it is gone
-> when the hub restarts, and the hub keeps only the last 64 questions asked on it.
+> This hub keeps only the last 64 questions anyone asked, and none of them once it is switched
+> off.
+
+**Shortened on 19 August 2026**, from a three-clause sentence about where bytes live — *this
+conversation is only in this hub's memory, it is not written down anywhere…* — written for
+somebody who knows a hub has memory. **Both halves of the promise survived the shortening, and
+that was the constraint.** The count is not decoration: the desk keeps the last
+`MAX_REMEMBERED` questions asked by *anyone*, so a busy hub forgets a reader's thread while it
+is still switched on, which is why `forgotten_note` exists at all. A shorter sentence saying
+only *gone when the hub is switched off* would have been a comfort that is not true.
 
 The honest statement is a count and a power cycle, not a duration. The front page already
 promises that nothing a reader types leaves the room; a retained conversation is a bigger
 promise than a single question was, so it is stated next to the box that starts one rather than
 in a policy nobody opens.
+
+## What a reader has to get through, and the ceiling on it
+
+Every page here was argued for on its own, and every one of those arguments was good. Nothing
+counted what a reader meets across all of them at once until 19 August 2026, and by then the
+interface had a language dropdown — which made the count urgent for a second reason. **Every
+word on a page is a word that has to be translated, twelve times, by somebody who speaks the
+language.** The size of this interface is now a price paid once per language.
+
+So it is counted, and there is a ceiling, and the ceiling is a check rather than a paragraph
+asking the next person to be careful. `make reader-path-check` fails a page that has grown past
+what it was measured at; the numbers are in
+[`measurements/wp5-reader-path/`](../measurements/wp5-reader-path/reader-path.md) and the
+ceilings are in [`scripts/validate_reader_path.py`](../scripts/validate_reader_path.py).
+
+### Two numbers, and what is deliberately not counted
+
+**Interface words** are the hub's own text — headings, labels, buttons, the sentence saying
+where an answer came from. **Choices** are the links, buttons, boxes and dropdown options a
+reader has to decide between; two pages with the same word count are not equally easy if one
+asks a reader to pick between nineteen things and the other between nine.
+
+What is *not* counted is what the reader came for: the answer, the passages, a book, a title
+and its author, and their own question printed back at them. Cutting those would not be
+simplification, it would be removing the answer — so the budget must not create pressure to.
+The seam is in the markup: the hub classes everything it says itself, and `class="packname"`,
+`class="booktitle"` and `class="byline"` were added for exactly this, to say that those words
+came off a pack manifest rather than out of this interface.
+
+### The ceiling is set on English *and* on the worst language
+
+Two numbers per page, and the second one was not enough on its own — which was found by trying
+it rather than by reasoning about it. Chinese is counted by character, because it is written
+without spaces and counting whitespace-separated words would report the Chinese front page as a
+third the size of the English one, making the language with the least room on a small screen
+look like the cheapest. That inflation is real but it is also headroom: a ceiling generous
+enough for the Chinese front page let **twenty-one English words** be added to it without the
+check complaining.
+
+Growth starts in the English string and every translation follows it there, so English is the
+number that catches it early. The worst-language number is still needed, because a translation
+that runs away on its own is a page somebody reads too.
+
+Every ceiling is a measurement rounded up to the next five. Nothing is padded and nothing is
+aspirational, because a ceiling with slack in it is slack that gets spent. Raising one is
+allowed and is meant to be a decision recorded here, not a number nudged to make a check go
+quiet.
+
+### A string is only guarded on a page some state renders
+
+The check walks the pages a reader actually reaches, and that list is the weak point rather
+than the counting. Two things were found by growing it:
+
+- **The sentence in the phone's sign-in window** — the first thing a reader ever reads from
+  this hub, and the one that tells them the window is about to close — was English in all
+  twelve languages, because nothing had ever rendered the front page in that state.
+- **The refusal**, which a reader gets when the hub has neither a passage nor a model, was
+  worse than untranslated. The sentence was written into the *record* by `ask.py` when the
+  question was asked, and a record is cached per question and handed to every reader who asks
+  it, whatever language each of them picked — so it could never have been translated at render
+  time no matter how many tables it was added to. The page now writes its own refusal and never
+  reads that field. **Any sentence of the hub's stored in a record has this problem**, and that
+  is the general rule the specific bug leaves behind.
+- The conversation block, the forgotten-parent note and the two failure notices were
+  translated and checked by nothing, for the same reason.
+
+Both are now states in the measurement. The lesson is written here rather than fixed and
+forgotten: adding a page or a state to the interface means adding it to
+`measure_reader_path.py`, or it is a page nobody counts.
+
+### What the budget has already cut
+
+The first thing it refused was a translation. `lines 3-7` under every citation was English on
+every answer page; translating it pushed four pages over their ceilings, which forced the
+question of whether it belonged at all. It does not — it is a coordinate into a normalised
+file, it means nothing in any other copy of the book, and the link beside it already opens at
+exactly those lines and highlights them. Six words per answer page, saying to a reader who has
+never used an interface something only a maintainer could act on.
+
+Also gone: the paragraph explaining what the ask box is for, above the ask box; the clause
+after *Look in the books yourself* explaining what looking in the books means; and the reading
+view's provenance and licence records, which are now closed when the page arrives. That last
+one changes nothing about the obligation in [`CONTENT_PACKS.md`](CONTENT_PACKS.md) — the
+records are one tap away and complete — but seventeen field labels were the last thing under
+every book on the hub, in front of a reader who followed a citation to read one paragraph.
+Whoever inherits a hub and has to check a licence is not that reader, and only one of the two
+was being served.
+
+## The reader picks the language, and the interface changes words
+
+**Decision, 19 August 2026, at the owner's direction: the front page carries a language
+dropdown, English is the default, and picking a language changes the hub's own words.**
+
+This is the one control that has been added back to a page everything else was taken off. It
+earns the space, because a reader who cannot read the page cannot use anything else on it.
+
+### What it changes, and what it does not
+
+It changes **the interface**: the question the front page asks, the hint and the button under
+the box, the four questions a reader can tap, the shelves in the navigation, and the skip link
+at the top of every page. It sets `lang` and `dir` on the document, which is what tells a
+browser which dictionary to hyphenate with, a screen reader which voice to read in, and the
+layout which way round to be.
+
+It does **not** change what language a model answers in. That is a change to two prompts and,
+more to the point, a measurement of whether the model obeys them — the system prompts in
+[`answer.py`](../tools/enable_ai_content/answer.py) say nothing about answer language today,
+and nobody has asked a hub a question in Kiswahili to find out what happens. It is its own row
+in [`TASKS.md`](../TASKS.md). A reader who picks Kiswahili gets a Kiswahili interface and
+whatever the model does, and no page claims otherwise.
+
+The seam between the two is the four tappable questions. They are translated with the rest of
+the page, because four English sentences under a Kiswahili heading is a page that looks
+half-broken and because they are where a reader learns what the box is for. Tapping one
+therefore sends a non-English question to the model — which is exactly the unmeasured
+behaviour above, arrived at from the interface side.
+
+### Twelve languages, each named in its own script
+
+`English`, `Español`, `Français`, `Português`, `العربية`, `हिन्दी`, `বাংলা`, `中文`, `Русский`,
+`Kiswahili`, `Bahasa Indonesia`, `اردو`.
+
+**Never the English name of a language.** A reader who cannot read the interface cannot read
+`Arabic` written in English either, and can read `العربية`. The endonym is the one string on
+the page guaranteed to be legible to the person looking for it.
+
+The type they are set in is the device's own. The hub serves no web font — `--sans` and
+`--serif` are the platform stacks — so a script the phone has renders and one it has not shows
+boxes. Shipping a font per script is megabytes against a 512 MiB `/library`, so which scripts a
+hub carries type for is a decision with a cost, and this section does not pretend it has been
+made.
+
+### The choice lives in the URL and nowhere else
+
+`?lang=sw` is the whole of it. No cookie, no session, nothing kept on the reader's side — the
+same rule [a conversation](#a-thread-is-a-url-and-nothing-else) is held to. So a language
+survives a bookmark, the back button, the scriptless four-second reload and a hub restart, and
+a hub that keeps no record of what anyone read has nothing new to keep.
+
+It costs two things, and both are paid rather than avoided:
+
+- **Every internal link carries it.** `Words.link` is what puts it there. A link that dropped
+  it would put the reader back in English one tap after they left it. English adds nothing, so
+  an English hub's addresses are byte for byte what they were before this existed.
+- **Every form carries it as a hidden field.** A GET form replaces the whole query string with
+  its own fields, so the ask box, the follow-up box, the search box and the catalogue box each
+  carry `lang` or lose it the moment a reader submits anything.
+
+A `lang` nobody recognises — a typo, a stale bookmark, something hostile — is answered with
+English rather than with an error. It is a value that arrived over the network, and the page a
+reader would have got without it is the only sane answer to all three.
+
+### The dropdown is a form with a button, and that is deliberate
+
+A `<select>` that submits itself on change needs JavaScript, and would be the one control on
+this hub a reader without it could not use. The rule this project set for script in advance is
+that it may improve a page that already works and may never be what makes it work, so the
+picker is a plain GET form with a submit button beside it.
+
+It is on the front page and nowhere else. It is a form, and a form on a page whose address
+already carries a question would either throw that question away when it submitted or have to
+copy every parameter the page arrived with. The front page has no such address; once the choice
+is made there, every link on every other page carries it, so the rest of the interface follows
+without a control of its own.
+
+### What has been checked here, and what has not
+
+Every language has been rendered and asserted in tests: the words change, the links and forms
+carry the choice, `lang` and `dir` land on the document, and an unrecognised `lang` comes back
+in English. **None of these pages has been looked at by a person in a browser** — not the
+right-to-left layout, not the Chinese or Bengali type, not the dropdown with a dozen scripts in
+it. `make web-ui-serve` then `/?lang=ar` is the whole of what that would take on a desktop; on
+a phone it waits on the same access point everything else in this document waits on.
+
+### What is translated so far, and what is not
+
+**Everything on the reader's path, as of 19 August 2026.** The front page and the sentence
+that arrives before it in a phone's sign-in window; `/ask` in all nine states a reader can
+land on it in, including the two failures, the refusal, and a page carrying a conversation; `/library`; the
+reading view, down to the provenance and licence field labels; and the page a reader gets at an
+address the hub does not serve.
+
+**`/search` is not**, and that is a decision rather than an oversight. It is the page for a
+reader who wants to hold the words themselves rather than the one every reader lands on, and
+its fifty English words are the whole of what is left — they are counted, they have a ceiling
+so they cannot grow, and they are a row in [`TASKS.md`](../TASKS.md).
+
+That claim is not a reading of the source. It is
+[measured](../measurements/wp5-reader-path/reader-path.md): each page is rendered in English
+and in Kiswahili and compared run by run, and a sentence that comes out identical in two
+languages that share no vocabulary is one still sitting in the markup. **322 of 516 interface
+words on the reader's path were English whatever language a reader picked. They are now 50, and
+all fifty are on `/search`.** A hand-written list of what to translate is how a string gets
+missed; this cannot miss one, and `make reader-path-check` fails if one comes back.
+
+The strings live in `words.py` **one row per sentence, with its twelve renderings under it**,
+rather than one dictionary per language. That is for the job the table has rather than the one
+a program wants: somebody has to read every one of these in a language they speak, and they
+should not have to find a sentence in twelve places two hundred lines apart to check it.
+
+**None of these translations has been reviewed by a native speaker.** They are written to be
+plain rather than clever. Every one of them should be read by somebody who speaks it before
+this is called finished, and that is a row in [`TASKS.md`](../TASKS.md) rather than a note here
+hoping somebody remembers.
 
 ## Dark by default, light when the device asks
 
@@ -768,3 +1136,9 @@ usable on an actual phone browser several Android versions behind, and that the 
 behaviour decided above is the behaviour a real phone produces. Both are one row in
 [`TASKS.md`](../TASKS.md) under *Blocked on hardware*, and neither should be written down as
 working until someone has held the phone.
+
+**`/search` has not been run against the archive.** It is built and tested against the demo
+pack, whose index is nine chunks and cannot tell anyone what a ten-result search costs when the
+posting lists are 49 million chunks long. `make search-page-measure LIBRARY=/library` on the
+build machine is what closes that, and until it has been run this page has no measured
+latency of its own.

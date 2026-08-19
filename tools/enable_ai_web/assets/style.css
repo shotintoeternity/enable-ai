@@ -319,6 +319,7 @@ p {
 .block.cited .lines {
   display: inline;
   margin-right: 0.5rem;
+  margin-inline-end: 0.5rem;
 }
 
 /* A reader who followed a citation has to be able to see which passage was cited without
@@ -327,13 +328,16 @@ p {
 .block.cited {
   background: var(--signal-tint);
   border-left: 3px solid var(--signal);
+  border-inline-start: 3px solid var(--signal);
   margin-left: -0.85rem;
+  margin-inline-start: -0.85rem;
   padding: 0.4rem 0.6rem 0.4rem 0.75rem;
 }
 
 .doc ul {
   margin: 0 0 1rem;
   padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
 }
 
 /* On a screen with room beside the text, the line numbers move into the margin. On a phone
@@ -344,10 +348,13 @@ p {
     display: block;
     position: absolute;
     left: -4.5rem;
+  inset-inline-start: -4.5rem;
     top: 0.45rem;
     width: 3.5rem;
     margin-right: 0;
+    margin-inline-end: 0;
     text-align: right;
+  text-align: end;
   }
 }
 
@@ -357,6 +364,109 @@ p {
   margin: -0.25rem 0 0.75rem;
   font-family: var(--serif);
   font-size: 1.0625rem;
+  color: var(--ink-soft);
+}
+
+/* The language dropdown, in the head of the front page beside the shelves.
+
+   It is the only control on this interface that is not about the library, and it is deliberately
+   quiet: a reader who wants it is looking for their own language written in their own script and
+   will find it, and a reader who does not should not have to read past it to reach the question.
+
+   The button is not optional. A select that needs JavaScript to submit itself would be the one
+   thing on this hub a reader without it could not use, and the rule here is that script may
+   improve a page that already works and may never be what makes it work. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.pick label {
+  color: var(--ink-soft);
+}
+
+.pick select {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  /* The list is a dozen names in a dozen scripts, and the device's own fonts are all there
+     are to set them in. Inheriting the interface sans rather than the form default is what
+     keeps a name legible when the browser would otherwise pick something narrower. */
+  font-family: var(--sans);
+}
+
+.pick select:focus {
+  border-color: var(--signal);
+}
+
+.pick button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.pick button:hover,
+.pick button:focus {
+  border-color: var(--signal);
+  background: var(--signal-tint);
+}
+
+/* What the hub actually searched for, above the passages it found. It is set small and in
+   the mono face for the words themselves: the point is that a reader can compare what they
+   typed against what was looked for, and a word in a different face is a word they can find
+   in their own sentence without reading a paragraph about it.
+
+   No colour carries any of this. On an e-ink screen the rule down the left and the mono
+   words are the whole distinction, which is the test the palette is built against. */
+.searched {
+  margin: var(--step) 0;
+  padding-left: 0.9rem;
+  padding-inline-start: 0.9rem;
+  border-left: 2px solid var(--edge);
+  border-inline-start: 2px solid var(--edge);
+  font-size: 0.9375rem;
+}
+
+.searched p {
+  margin: 0 0 0.35rem;
+}
+
+.searched p:last-child {
+  margin-bottom: 0;
+}
+
+.searched .aside {
+  color: var(--ink-soft);
+}
+
+.searched .term {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.foundhead {
+  margin-top: var(--step);
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+/* The way from an answer into the index behind it. Quiet on purpose: it is for the reader
+   who has already read what came back and wants the passages without the paragraph. */
+.searchout {
+  margin-top: var(--step);
+  font-size: 0.9375rem;
   color: var(--ink-soft);
 }
 
@@ -435,6 +545,7 @@ p {
 
 .sitehead a.site {
   margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .shelves {
@@ -643,6 +754,7 @@ h1.question {
   margin: var(--step) 0;
   padding: 1.25rem;
   border-left: 3px solid var(--signal);
+  border-inline-start: 3px solid var(--signal);
   background: var(--signal-tint);
   border-radius: 0 3px 3px 0;
 }
@@ -675,6 +787,7 @@ h1.question {
 
 .answer.direct {
   border-left-style: dashed;
+  border-inline-start-style: dashed;
 }
 
 /* The second answer: written from books this hub can show you. It gets the solid rule and the
@@ -683,6 +796,7 @@ h1.question {
   margin: var(--step) 0;
   padding: 1.25rem;
   border-left: 3px solid var(--signal);
+  border-inline-start: 3px solid var(--signal);
   background: var(--signal-tint);
   border-radius: 0 3px 3px 0;
 }
@@ -707,6 +821,7 @@ h1.question {
 .library.uncovered {
   border: 1px solid var(--edge);
   border-left: 3px solid var(--edge);
+  border-inline-start: 3px solid var(--edge);
   background: var(--panel);
   font-size: 0.9375rem;
   color: var(--ink-soft);
@@ -724,9 +839,11 @@ h1.question {
 .answer.interrupted,
 .answer.refusal {
   border-left-color: var(--edge);
+  border-inline-start-color: var(--edge);
   background: var(--panel);
   border: 1px solid var(--edge);
   border-left: 3px solid var(--edge);
+  border-inline-start: 3px solid var(--edge);
 }
 
 /* A half-written answer is set in exactly the type the finished one is set in. The page
@@ -775,6 +892,7 @@ h1.question {
 .library ul {
   margin: 0 0 0.85rem;
   padding-left: 1.35rem;
+  padding-inline-start: 1.35rem;
 }
 
 .answer li,
@@ -836,6 +954,7 @@ h1.question {
   background: var(--signal-tint);
   box-shadow: inset 3px 0 0 var(--signal);
   padding-left: 0.75rem;
+  padding-inline-start: 0.75rem;
 }
 
 /* The sources. These are the part the library is certain of, so they are given the same
@@ -887,7 +1006,9 @@ h1.question {
 .sources blockquote {
   margin: 0.5rem 0 0 2.85rem;
   padding-left: 0.85rem;
+  padding-inline-start: 0.85rem;
   border-left: 2px solid var(--edge);
+  border-inline-start: 2px solid var(--edge);
   font-family: var(--serif);
   color: var(--ink-soft);
   /* Paragraphs kept, source wrapping dropped -- see pages.passage_text. A quote hard-wrapped
@@ -956,7 +1077,9 @@ h1.question {
 .followed p {
   margin: 0.5rem 0 0;
   padding-left: 0.85rem;
+  padding-inline-start: 0.85rem;
   border-left: 2px solid var(--edge);
+  border-inline-start: 2px solid var(--edge);
   font-family: var(--serif);
   color: var(--ink-soft);
 }
@@ -967,6 +1090,7 @@ h1.question {
   margin: 0 0 var(--step);
   padding: 0 0 0 1.25rem;
   border-left: 3px solid var(--edge);
+  border-inline-start: 3px solid var(--edge);
 }
 
 .ask.followup label {

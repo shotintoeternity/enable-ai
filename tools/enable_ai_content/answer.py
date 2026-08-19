@@ -61,15 +61,13 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=
     return body
 
 
-#: What the hub says above an answer it wrote without a book behind it.
+#: The label over an answer no book on this hub backs up **used to live here**, as
+#: `UNSOURCED_NOTICE = "From the model"`. It moved to `enable_ai_web.words` on 19 August 2026,
+#: with the rest of the interface's own sentences, for two reasons that are the same reason:
+#: a reader sees it, and this module is not where the words a reader sees are kept -- so it
+#: could not be translated while it was here, and it said *model* to somebody who has no
+#: reason to know there is one. It is now `from_model`, in twelve languages.
 #:
-#: Three words, and they are a label rather than a disclaimer. The long version --
-#: "Answered from the model, not from a book on this hub" -- said the same thing twice and
-#: said it in the register of an apology. This one pairs with "From the books on this hub"
-#: over the grounded answer, so the two answers are told apart by reading their labels
-#: instead of by reading a sentence about the difference.
-UNSOURCED_NOTICE = "From the model"
-
 #: How a grounded pass reports that the library does not cover the question. The system prompt
 #: above asks for this wording, so this is the phrase to look for rather than a guess.
 INSUFFICIENT_PHRASE = "does not contain enough information"
