@@ -1002,3 +1002,41 @@ def test_a_paragraph_after_a_list_is_a_paragraph_again():
     html = pages._paragraphs("- one\n- two\n\nThat is all.")
 
     assert html.index("</ul>") < html.index("<p>That is all.</p>")
+
+
+def test_the_waiting_reload_is_only_for_readers_without_script():
+    """A meta refresh is acted on when parsed, and removing the element afterwards does not
+    cancel the navigation it scheduled. `ask.js` had been removing it and claiming otherwise,
+    so every answer page hard-reloaded every four seconds with or without script, for as long
+    as the grounded pass ran -- minutes, over the whole archive -- throwing away whatever the
+    reader had typed each time.
+
+    `<noscript>` is the fix, and it is the thing worth asserting: the tag existing is not the
+    same as the tag being scoped to the readers it is for.
+    """
+    record = _record_with_hits(None, status="working")
+    record["library_status"] = "working"
+
+    page = pages.ask_page(hub_config(), record)
+
+    assert '<noscript><meta http-equiv="refresh"' in page
+    # And exactly one, so nothing outside the noscript is scheduling a reload.
+    assert page.count('http-equiv="refresh"') == 1
+
+
+def test_the_reload_backs_off_once_there_is_something_to_read():
+    """Four seconds while there are no words yet costs a reader nothing. Once the answer is on
+    the page and only the books' pass is outstanding, every reload is an interruption to
+    somebody who is reading."""
+    writing = _record_with_hits(None, status="working")
+    writing["library_status"] = "working"
+    assert 'content="4"' in pages.ask_page(hub_config(), writing)
+
+    written = _record_with_hits("Boil it for one minute.", status="ready")
+    written["library_status"] = "working"
+    assert 'content="20"' in pages.ask_page(hub_config(), written)
+
+    done = _record_with_hits("Boil it for one minute.", status="ready")
+    done["library_status"] = "ready"
+    done["library_answer"] = "Boil it [C1]."
+    assert 'http-equiv="refresh"' not in pages.ask_page(hub_config(), done)

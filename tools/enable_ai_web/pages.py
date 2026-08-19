@@ -198,8 +198,23 @@ def document(hub, title, body, description=None, refresh=None, words=None):
         if description
         else ""
     )
+    # **Inside `<noscript>`, and that is the whole fix.**
+    #
+    # A meta refresh is acted on when it is parsed. Removing the element afterwards does not
+    # cancel the navigation it already scheduled -- `ask.js` had been removing it and saying in
+    # a comment that this cancelled the reload, which is simply not true. The result was that
+    # every answer page hard-reloaded every four seconds for as long as the grounded pass ran,
+    # with or without script. Over the whole archive that pass takes minutes, so a reader got
+    # dozens of reloads, each one throwing away whatever they had typed and where they had
+    # scrolled. Reported on 19 August 2026, in capitals, deservedly.
+    #
+    # `<noscript>` is the standard way to say "only when scripting is off", and it is honoured
+    # at parse time by the browser rather than undone afterwards by us. With script the tag is
+    # never parsed and `ask.js` polls instead; without it the fallback is exactly what it was.
     refreshed = (
-        '\n  <meta http-equiv="refresh" content="{0}">'.format(int(refresh)) if refresh else ""
+        '\n  <noscript><meta http-equiv="refresh" content="{0}"></noscript>'.format(int(refresh))
+        if refresh
+        else ""
     )
     words = words or Words(DEFAULT_LANGUAGE)
     return """<!DOCTYPE html>
@@ -836,7 +851,19 @@ def ask_page(hub, record, question="", searchable=True, words=None):
 
     # Without JavaScript the page asks for itself again; with it, `ask.js` replaces the region
     # above and removes this tag before it ever fires. Both paths end at the same page.
-    refresh = 4 if unfinished(record) else None
+    # How long a scriptless reader waits between reloads, and it is not one number.
+    #
+    # Four seconds while the answer itself is still being written: there is nothing to read
+    # yet, so a reload costs nothing and brings the next few words. Once the answer is there
+    # and only the books' pass is outstanding, the reader has something in front of them and a
+    # reload is an interruption -- over the whole archive that pass runs for minutes, which at
+    # four seconds is dozens of them. So it backs off to twenty.
+    if not unfinished(record):
+        refresh = None
+    elif record["status"] in ("working", None) and not record.get("answer"):
+        refresh = 4
+    else:
+        refresh = 20
     return document(hub, record["question"][:60] or "Ask", body, refresh=refresh, words=words)
 
 

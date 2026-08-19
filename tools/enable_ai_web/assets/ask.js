@@ -27,12 +27,13 @@
     return;
   }
 
-  // The refresh is the fallback, and this is not the fallback. Removing the tag cancels the
-  // pending reload; if a browser ignores that, the page reloads and this simply starts again.
-  var refresh = document.querySelector('meta[http-equiv="refresh"]');
-  if (refresh) {
-    refresh.parentNode.removeChild(refresh);
-  }
+  // There is no meta refresh to cancel: the server puts it inside <noscript>, so a browser
+  // running this script never parsed one.
+  //
+  // This used to remove the tag and a comment here claimed that cancelled the pending reload.
+  // It does not. A meta refresh is acted on when parsed, and removing the element afterwards
+  // changes nothing -- so every answer page reloaded every four seconds, script or no script,
+  // for as long as the grounded pass ran. The fix belonged in the markup rather than here.
 
   var INTERVAL_MS = 1000;
   var MAX_FAILURES = 5;
