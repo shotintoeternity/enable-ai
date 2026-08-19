@@ -221,8 +221,9 @@ def test_the_answer_page_speaks_the_language_it_was_asked_in(interface):
     page = _page(interface, "/ask", q="how do I make drinking water safe", lang="sw")
 
     assert '<html lang="sw" dir="ltr">' in page
-    assert WORDS["sw"]["ask_label"] in page
-    assert WORDS["en"]["ask_label"] not in page
+    # The box on an answer page always starts a new question, so this is the label it carries.
+    assert WORDS["sw"]["new_question"] in page
+    assert WORDS["en"]["new_question"] not in page
 
 
 def test_the_fragment_the_script_swaps_in_is_in_the_reader_s_language(interface):

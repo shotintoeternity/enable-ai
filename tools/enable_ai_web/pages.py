@@ -811,14 +811,19 @@ def ask_page(hub, record, question="", searchable=True, words=None):
         thread=thread_block(record, words),
         question=_text(record["question"]),
         forgotten=forgotten_note(record, words),
-        # On a page that is already in a conversation this box starts a new one, so it is empty
-        # and says so. Two boxes holding the same words, one continuing a thread and one not,
-        # is the ambiguity a reader would resolve by picking either.
-        form=(
-            ask_form("", label=words["new_question"], words=words)
-            if record.get("thread")
-            else ask_form(record["question"], words=words)
-        ),
+        # **Always empty, and always says it starts a new question.**
+        #
+        # It used to arrive pre-filled with the question just asked, on every answer page that
+        # was not part of a thread, and that is a control which does nothing when used the
+        # obvious way: the question is already the page's `h1` directly above, so a reader
+        # sees a box with words in it, presses Enter, and navigates to the identical address.
+        # The page reloads, nothing changes, and the reasonable conclusion is that the Enter
+        # key is broken. Reported as exactly that on 19 August 2026.
+        #
+        # Refining the wording of a question is what the follow-up boxes under each answer are
+        # for. This one starts again, so it is empty, which is also what a page already in a
+        # thread has always done -- the two are now the same page rather than two.
+        form=ask_form("", label=words["new_question"], words=words),
         region=answer_region(record, words),
         # The way out of the answer and into the library's own index. It is below the answer
         # rather than beside the box, because the reader it is for is the one who has read what
