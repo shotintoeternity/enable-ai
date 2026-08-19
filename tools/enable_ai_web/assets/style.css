@@ -142,16 +142,33 @@ summary:focus-visible {
   border-radius: 2px;
 }
 
+/* Hidden by clipping, never by `left: -9999px`.
+
+   That trick is the usual one and it is wrong here: in a right-to-left document the inline
+   start is the right edge, so an element pushed 9999px to the left creates ten thousand pixels
+   of scrollable page. Rendered on a phone in Arabic the whole interface became a narrow strip
+   at the right of a 20,778px-wide document. It cost nothing in English and made the page
+   unusable in two of the twelve languages, which is exactly the kind of bug that only appears
+   when somebody looks. */
 .skip {
   position: absolute;
-  left: -9999px;
-  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip:focus {
-  left: var(--s3);
-  top: var(--s2);
-  z-index: 10;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  display: inline-block;
+  margin: var(--s2) var(--s3);
   background: var(--ink);
   color: var(--paper);
   padding: var(--s2) var(--s3);
@@ -362,24 +379,57 @@ p {
   background: var(--ink);
   border: 0;
   border-radius: 4px;
-  /* Sized for a thumb. 48px is the smallest target that is reliably hit on a phone held in
-     one hand, and this is the one control the page exists for. */
+  /* Sized for a thumb. 48px is the smallest target reliably hit on a phone held in one hand. */
   min-height: 3rem;
   padding: 0 var(--s4);
   margin-top: var(--s3);
   cursor: pointer;
+}
+
+/* **Only the hero button is full width**, and only on a phone. The answer page carries three
+   forms -- ask again, follow the answer, follow the books -- and when every button was a
+   full-width slab the page read as three equally important demands in a column, none of which
+   was the answer the reader came for. */
+.ask.hero button {
   width: 100%;
+}
+
+@media (min-width: 30rem) {
+  .ask.hero button {
+    width: auto;
+    min-width: 8rem;
+  }
 }
 
 .ask button:hover {
   opacity: 0.9;
 }
 
-@media (min-width: 30rem) {
-  .ask button {
-    width: auto;
-    min-width: 8rem;
-  }
+/* The ask box on a page that already carries an answer, and the two follow-up boxes. Field and
+   button on one line, at the size of a control rather than of a call to action. */
+.ask:not(.hero) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+}
+
+.ask:not(.hero) label {
+  flex: 1 0 100%;
+}
+
+.ask:not(.hero) input[type="search"] {
+  flex: 1 1 12rem;
+  font-size: 1rem;
+  min-height: 2.75rem;
+}
+
+.ask:not(.hero) button {
+  flex: 0 0 auto;
+  font-size: 0.9375rem;
+  min-height: 2.75rem;
+  padding: 0 var(--s3);
+  margin-top: var(--s2);
 }
 
 /* -- the four questions a reader can tap ---------------------------------------------------
@@ -644,16 +694,7 @@ p {
   margin-bottom: var(--s2);
 }
 
-.ask.followup input[type="search"] {
-  font-size: 1.0625rem;
-}
-
-.ask.followup button {
-  font-size: 0.9375rem;
-  min-height: 2.75rem;
-}
-
-.ask:not(.hero):not(.followup) label {
+.ask:not(.hero) label {
   display: block;
   font-size: 0.8125rem;
   color: var(--ink-soft);
