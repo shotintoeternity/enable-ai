@@ -84,29 +84,29 @@ CEILINGS = {
     #     the cost of keeping a smaller promise honestly instead of a bigger one badly.
     #
     #                   English  worst  choices
+    # Every page gained the language picker on 19 August 2026 -- two words and one choice --
+    # because it had been on the front page alone, so a reader who landed on an answer in a
+    # language they could not read had to go back and start over. With fifty-eight languages
+    # that is the difference between the interface being translated and the translation being
+    # reachable, and it is worth two words on every page.
     "front":               ( 65,  120,   15),
     "front-portal":        ( 90,  150,   15),
-    "ask-waiting":         ( 20,   50,    7),
-    "ask-part-written":    ( 25,   70,    7),
-    # **Lowered on 19 August 2026**, which is the first time these have gone down. The answer
-    # page carried three forms -- ask again, follow the answer, follow the books -- and now
-    # carries one, which continues the conversation. Four fewer things to choose between and
-    # fifteen fewer words, on the page a reader spends all their time on.
-    "ask-answered":        ( 65,  125,   13),
-    "ask-uncovered":       ( 60,  115,   12),
-    "ask-no-model":        ( 30,   40,   10),
-    "ask-threaded":        (100,  180,   15),
-    "ask-failed":          ( 30,   65,   10),
-    # The one that went up: a half-written answer now gets the follow-up box too, because it
-    # is still something a reader can ask about.
-    "ask-interrupted":     ( 70,  125,   12),
-    "ask-refused":         ( 45,   65,    7),
-    "library":             ( 20,   30,   10),
-    "reading":             ( 40,   65,    9),
-    "not-found":           ( 40,   55,    7),
+    "ask-waiting":         ( 20,   55,    9),
+    "ask-part-written":    ( 25,   70,    9),
+    # Still well below where these sat before the answer page went to one follow-up box.
+    "ask-answered":        ( 70,  130,   15),
+    "ask-uncovered":       ( 65,  120,   14),
+    "ask-no-model":        ( 30,   40,   12),
+    "ask-threaded":        (100,  185,   17),
+    "ask-failed":          ( 30,   70,   12),
+    "ask-interrupted":     ( 70,  125,   14),
+    "ask-refused":         ( 45,   70,    9),
+    "library":             ( 25,   35,   12),
+    "reading":             ( 45,   70,   11),
+    "not-found":           ( 40,   55,    9),
     # `/search` is the page for a reader who wants to hold the words themselves, and the one
     # still written in English underneath a translated navigation.
-    "search":              ( 70,   70,   13),
+    "search":              ( 70,   75,   15),
 }
 
 #: Pages whose words a reader gets in the language they picked. Everything on the reader's own

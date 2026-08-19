@@ -291,15 +291,24 @@ def _nav(hub, current, words):
     )
 
 
-def _sitehead(hub, current=None, words=None, picker=False):
-    """The hub's name and its shelves, on every page.
+def _sitehead(hub, current=None, words=None, picker=True, here=None):
+    """The hub's name, its shelves and the language picker, on every page.
 
-    `picker` is off everywhere but the front page. The dropdown is a form, and a form on a page
-    that already carries a question in its address would either throw the question away when it
-    submitted or have to carry a copy of every parameter the page arrived with. The front page
-    has no such address, so that is where the choice is made -- and once it is made, every link
-    on every page carries it, which is what makes the rest of the interface follow along without
-    a control of its own.
+    **The picker used to be on the front page only.** The reason given was that a `<select>` is
+    a form, and a GET form on a page whose address already carries a question would throw that
+    question away when it submitted -- unless it carried a copy of every parameter the page
+    arrived with. That last clause is the answer rather than the objection: the parameters are
+    right there in `here`, and copying them into hidden fields is four lines.
+
+    What it cost while nobody wrote those four lines: a reader who landed on an answer, a book
+    or a search in a language they could not read had no way to change it without going back to
+    the front page and starting over. With twelve languages that was a nuisance. With
+    fifty-eight it is the difference between the interface being translated and the translation
+    being reachable.
+
+    `here` is `(path, query)` -- where the reader is, so the form can submit back to it.
+    Without it the picker still works and submits to the front page, which is what every page
+    did before this.
     """
     words = words or Words(DEFAULT_LANGUAGE)
     return """  <div class="sitehead">
@@ -311,11 +320,11 @@ def _sitehead(hub, current=None, words=None, picker=False):
         home=words.link("/"),
         name=_text(hub["name"]),
         nav=_nav(hub, current, words),
-        picker=language_form(words) if picker else "",
+        picker=language_form(words, here) if picker else "",
     )
 
 
-def language_form(words):
+def language_form(words, here=None):
     """The dropdown that puts the interface into the reader's language.
 
     A plain GET form to the front page, with a button. No script: a `<select>` that only works
@@ -334,14 +343,31 @@ def language_form(words):
         )
         for language in LANGUAGES
     )
-    return """      <form class="pick" method="get" action="/">
+    # Everything that got the reader to this page, copied into hidden fields so that changing
+    # the language keeps them on it. A GET form replaces the whole query string, so without
+    # these a reader on an answer would submit their way back to an empty page and lose the
+    # question. `lang` itself is excluded -- the select is the field that carries it.
+    path, query = here or ("/", {})
+    carried = "".join(
+        '\n        <input type="hidden" name="{0}" value="{1}">'.format(_attr(key), _attr(value))
+        for key, values in sorted((query or {}).items())
+        if key != "lang"
+        for value in values
+    )
+    return """      <form class="pick" method="get" action="{action}">
         <label for="lang">{label}</label>
         <select id="lang" name="lang">
 {options}
-        </select>
+        </select>{carried}
         <button type="submit">{change}</button>
       </form>
-""".format(label=_text(words["language"]), options=options, change=_text(words["change"]))
+""".format(
+        action=_attr(path or "/"),
+        label=_text(words["language"]),
+        options=options,
+        carried=carried,
+        change=_text(words["change"]),
+    )
 
 
 def _carried(words):
@@ -579,7 +605,7 @@ def _example_questions(words=None):
     )
 
 
-def welcome_page(hub, from_portal=False, words=None):
+def welcome_page(hub, from_portal=False, words=None, here=None):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
     They get here from a phone that has just told them this network has no internet, which
@@ -618,7 +644,7 @@ def welcome_page(hub, from_portal=False, words=None):
             note=_text(words["portal_note"]), hostname=_text(hub["hostname"])
         )
 
-    body = _sitehead(hub, "/", words, picker=True) + """  <main id="main">
+    body = _sitehead(hub, "/", words, here=here) + """  <main id="main">
     <div class="wrap">
 {ask}{examples}{portal_note}      <a class="readbooks" href="{books}">{read_books}</a>
     </div>
@@ -770,7 +796,7 @@ def _citation_list(hits, marks=True, words=None):
     )
 
 
-def ask_page(hub, record, question="", searchable=True, words=None):
+def ask_page(hub, record, question="", searchable=True, words=None, here=None):
     """A question, its sources, and the answer if it has arrived.
 
     The order on the page is the order the hub can actually produce them, and it is also the
@@ -779,7 +805,7 @@ def ask_page(hub, record, question="", searchable=True, words=None):
     """
     words = words or Words(DEFAULT_LANGUAGE)
     if not searchable:
-        body = _sitehead(hub, "/", words) + """  <main id="main">
+        body = _sitehead(hub, "/", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>{title}</h1>
       <p class="lede">{lede}</p>
@@ -800,7 +826,7 @@ def ask_page(hub, record, question="", searchable=True, words=None):
         # No lede. This is the page a reader reaches by asking nothing, and a paragraph
         # explaining what the box is for is the kind of sentence the front page had seven of
         # until 17 August. The box is above it and says what it is.
-        body = _sitehead(hub, "/", words) + """  <main id="main">
+        body = _sitehead(hub, "/", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>{title}</h1>
 {form}    </div>
@@ -811,7 +837,7 @@ def ask_page(hub, record, question="", searchable=True, words=None):
         )
         return document(hub, words["nav_ask"], body, words=words)
 
-    body = _sitehead(hub, "/", words) + """  <main id="main">
+    body = _sitehead(hub, "/", words, here=here) + """  <main id="main">
     <div class="wrap">
 {thread}      <h1 class="question">{question}</h1>
 {forgotten}      <div id="answer">
@@ -1173,7 +1199,7 @@ def _searched_block(account):
 """.format(notes="\n        ".join(blocks))
 
 
-def search_page(hub, terms, hits, account, searchable=True, words=None):
+def search_page(hub, terms, hits, account, searchable=True, words=None, here=None):
     """The library's own index, with the reader holding the search terms.
 
     This is the same retrieval `/ask` runs and nothing else: the same index, the same planner,
@@ -1198,7 +1224,7 @@ def search_page(hub, terms, hits, account, searchable=True, words=None):
     )
 
     if not searchable:
-        body = _sitehead(hub, "/library", words) + """  <main id="main">
+        body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>Search the books</h1>
       <p class="lede">Nothing on this hub is searchable yet. A collection has to be indexed
@@ -1235,7 +1261,7 @@ def search_page(hub, terms, hits, account, searchable=True, words=None):
       so <em>lockjaw</em> finds what <em>tetanus prophylaxis</em> may not.</p>"""
         searched = _searched_block(account)
 
-    body = _sitehead(hub, "/library", words) + """  <main id="main">
+    body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>Search the books</h1>
 {form}{searched}
@@ -1255,7 +1281,7 @@ def search_page(hub, terms, hits, account, searchable=True, words=None):
     )
 
 
-def empty_shelf_page(hub, kind, words=None):
+def empty_shelf_page(hub, kind, words=None, here=None):
     """A section the hub has nothing for, saying so.
 
     The alternative was to leave these out of the navigation until something fills them. They
@@ -1264,7 +1290,7 @@ def empty_shelf_page(hub, kind, words=None):
     """
     words = words or Words(DEFAULT_LANGUAGE)
     shelf = EMPTY_SHELVES[kind]
-    body = _sitehead(hub, "/{0}".format(kind), words) + """  <main id="main">
+    body = _sitehead(hub, "/{0}".format(kind), words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>{title}</h1>
       <p class="lede">{note}</p>
@@ -1288,7 +1314,7 @@ def empty_shelf_page(hub, kind, words=None):
     )
 
 
-def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held, words=None):
+def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held, words=None, here=None):
     """Every work Gutenberg has, searchable, with the ones this hub holds marked.
 
     The hub carries the directory in full and the texts in part, and the page says which is
@@ -1372,7 +1398,7 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held, wo
             pager=" &middot; ".join(pager),
         )
 
-    body = _sitehead(hub, "/catalogue", words) + """  <main id="main">
+    body = _sitehead(hub, "/catalogue", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>Every book Gutenberg has</h1>
 {form}
@@ -1396,7 +1422,7 @@ def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held, wo
     return document(hub, "Every book Gutenberg has", body, words=words)
 
 
-def library_page(hub, packs, searchable=True, words=None):
+def library_page(hub, packs, searchable=True, words=None, here=None):
     """Every pack and title on the hub, and the box that searches inside them.
 
     The search form is here rather than on the front page. The front page was reduced to the
@@ -1483,7 +1509,7 @@ def library_page(hub, packs, searchable=True, words=None):
         else ""
     )
 
-    body = _sitehead(hub, "/library", words) + """  <main id="main">
+    body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>{title}</h1>
 {find}
@@ -1593,7 +1619,7 @@ def _blocks_html(blocks, cited):
     return "\n".join(rendered)
 
 
-def title_page(hub, pack, title, blocks, cited=None, words=None):
+def title_page(hub, pack, title, blocks, cited=None, words=None, here=None):
     words = words or Words(DEFAULT_LANGUAGE)
     licence = title.get("licence") or {}
     upstream = title.get("upstream") or {}
@@ -1672,7 +1698,7 @@ def title_page(hub, pack, title, blocks, cited=None, words=None):
         else ""
     )
 
-    body = _sitehead(hub, "/library", words) + """  <main id="main">
+    body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1 class="booktitle">{label}</h1>
       {byline}
@@ -1700,9 +1726,9 @@ def title_page(hub, pack, title, blocks, cited=None, words=None):
     return document(hub, label or "Title", body, words=words)
 
 
-def not_found_page(hub, words=None):
+def not_found_page(hub, words=None, here=None):
     words = words or Words(DEFAULT_LANGUAGE)
-    body = _sitehead(hub, None, words) + """  <main id="main">
+    body = _sitehead(hub, None, words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1>{title}</h1>
       <p class="lede">{lede}</p>

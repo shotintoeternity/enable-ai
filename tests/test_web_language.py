@@ -147,12 +147,33 @@ def test_the_dropdown_needs_no_javascript(interface):
     assert '<button type="submit">' in picker
 
 
-def test_the_dropdown_is_only_on_the_front_page(interface):
-    """It is a form, and a form on a page whose address carries a question would either throw
-    the question away or have to copy every parameter the page arrived with."""
-    assert '<form class="pick"' in _page(interface, "/")
-    for path in ("/library", "/catalogue", "/music"):
-        assert '<form class="pick"' not in _page(interface, path)
+def test_the_dropdown_is_on_every_page(interface):
+    """It used to be on the front page alone, because a GET form on a page whose address
+    carries a question would throw that question away -- unless it copied every parameter the
+    page arrived with, which is four hidden fields and is now what it does.
+
+    What that cost while nobody wrote them: a reader who landed on an answer in a language they
+    could not read had to go back to the front page and start over. With fifty-eight languages
+    that is the difference between the interface being translated and the translation being
+    reachable."""
+    for path in ("/", "/library", "/catalogue", "/music", "/nowhere", "/ask", "/search"):
+        assert '<form class="pick"' in _page(interface, path), path
+
+
+def test_changing_language_keeps_the_reader_where_they_are(interface):
+    """A GET form replaces the whole query string. Without the hidden fields, changing language
+    on an answer submits the reader back to an empty page and loses the question."""
+    page = _page(
+        interface, "/ask", q="how do I boil water", after="abc", on="model", lang="sw"
+    )
+    picker = page[page.index('<form class="pick"') : page.index("</form>")]
+
+    assert 'action="/ask"' in picker
+    assert '<input type="hidden" name="q" value="how do I boil water">' in picker
+    assert '<input type="hidden" name="after" value="abc">' in picker
+    assert '<input type="hidden" name="on" value="model">' in picker
+    # The select is the field that carries the language; a hidden copy would fight it.
+    assert 'name="lang" value=' not in picker
 
 
 def test_every_fully_translated_language_has_every_string(interface):
