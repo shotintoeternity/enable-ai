@@ -982,6 +982,24 @@ plain rather than clever. Every one of them should be read by somebody who speak
 this is called finished, and that is a row in [`TASKS.md`](../TASKS.md) rather than a note here
 hoping somebody remembers.
 
+### Rendering it is a check nothing else replaces
+
+Every check in this repository passed for the whole of 19 August while the Arabic interface was
+unusable. The skip link was hidden with `left: -9999px`, which is the ordinary trick and is
+wrong in a right-to-left document: the inline start is the right edge, so an element pushed
+9999px to the left creates ten thousand pixels of scrollable page. On a phone in Arabic the
+whole interface was a strip down the right of a **20,778-pixel-wide** document.
+
+Nothing caught it because nothing rendered anything. The tests assert on markup, the
+external-origin check parses documents, and the reader-path budget counts words — all three are
+true statements about a page nobody had looked at. It was found in the first minute of
+screenshotting the real pages at 390 px, along with an answer page carrying three full-width
+buttons in a column, none of which was the answer.
+
+The lesson is cheap to state and was expensive to learn: **a page that has not been rendered at
+the size a reader holds has not been checked.** Chrome headless at 390 px against a running hub
+is the whole of what it took.
+
 ## Dark by default, light when the device asks
 
 The interface is dark unless a device explicitly asks for light, which is the opposite of the
