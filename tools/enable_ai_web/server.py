@@ -506,6 +506,7 @@ class HubInterface:
             "/style.css",
             "/icon.svg",
             "/ask.js",
+            "/lang.js",
             "/nowhere",
         ]
         paths.extend("/{0}".format(kind) for kind in sorted(EMPTY_SHELVES))

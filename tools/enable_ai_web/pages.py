@@ -28,6 +28,10 @@ ICON = "/icon.svg"
 #: page works without it -- see `document`'s `refresh` and docs/WEB_INTERFACE.md.
 SCRIPT = "/ask.js"
 
+#: The script that makes the language picker apply itself. Front page only, because that is
+#: the only page the picker is on.
+LANGUAGE_SCRIPT = "/lang.js"
+
 
 def _attr(value):
     return escape(str(value), quote=True)
@@ -614,7 +618,7 @@ def welcome_page(hub, from_portal=False, words=None):
         ask=ask_form(hero=True, words=words),
         examples=_example_questions(words),
         portal_note=portal_note,
-    )
+    ) + '  <script src="{0}" defer></script>\n'.format(LANGUAGE_SCRIPT)
     return document(
         hub,
         hub["name"],

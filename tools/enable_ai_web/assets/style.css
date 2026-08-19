@@ -1,65 +1,92 @@
 /* Enable AI hub interface.
 
-   Every byte of this file is served by the hub. There is no @import, no font host and no
-   url() pointing anywhere but at this hub, because at read time there is no internet to
-   fetch any of it from. scripts/validate_no_external_origins.py fails the build if that
-   stops being true.
+   Every byte of this is served by the hub. No font is fetched, no stylesheet is imported, no
+   image is requested from anywhere: `scripts/validate_no_external_origins.py` fails the build
+   if one is. That is not a style constraint working around, it is the brief. The type is the
+   device's own, the colour is flat, and nothing here needs a network to look finished.
 
-   Two constraints shape everything below. The audience includes a phone several Android
-   versions behind, so the layout is one column of normal flow and the type comes from the
-   fonts the device already has. There are no animations: an e-ink reader redraws in
-   seconds, and a page that moves on its own is a page it cannot draw.
+   ## One idea
 
-   Nothing here carries hierarchy by hue alone. An e-ink reader renders this entire file in
-   grey, so every distinction a reader needs -- what the hub said against what a book said,
-   a finished answer against a half-written one, a citation against the prose around it --
-   is also carried by weight, rule, indent or face. Remove the colour and the page still
-   reads. That is the test this palette is built against, not contrast ratios alone. */
+   **Colour on this page means exactly one thing: a book on this hub backs this.**
+
+   That is the only thing a reader has to understand here and the only thing they cannot check
+   for themselves, so it gets the whole of the page's colour budget and nothing else does. The
+   hub's own answer and the books' answer are the same shape -- a rule down the inside edge, the
+   same width, the same indent -- and differ only in whether that rule is lit. Two things
+   side by side, one lit and one not, is a comparison the eye makes before it reads a word.
+
+   Links are underlined rather than coloured, for the same reason: a coloured link would spend
+   the signal on navigation.
+
+   ## The second idea, inherited and kept
+
+   Sans is the hub talking. Serif is what a person or a book says. So the question the front
+   page asks is serif -- somebody asking you something, not a product naming a feature -- the
+   hub's labels and notices are sans, and a passage out of a book is serif.
+
+   ## What it is built for
+
+   A cheap phone several Android versions behind, in a room lit by one bulb, and an e-ink
+   reader that redraws in seconds. So: flat colour that does not dither, no gradient, no shadow
+   worth the name, no animation that matters, touch targets sized for a thumb, and a layout that
+   is one column until there is genuinely room for more.
+
+   Logical properties are paired with physical ones throughout. Arabic and Urdu lay the page out
+   right to left, and a browser that knows neither `padding-inline-start` nor `dir` still gets
+   what it got before. */
 
 :root {
-  /* Dark is the base and light is the exception, which is the opposite of the usual way
-     round and is a deliberate choice for where these hubs go: a room lit by one bulb or
-     none, a phone at night, a screen someone is reading beside a sleeping child. A device
-     that asks for light gets light, below.
+  /* Dark is the base and light is the exception, which is the opposite of the usual way round
+     and is deliberate: a room lit by one bulb or none, a phone at night, a screen someone is
+     reading beside a sleeping child. A device that asks for light gets light, below.
 
-     This costs the e-ink reader, and the cost is recorded rather than hidden. Reflective
-     screens want ink on paper, and an e-reader that reports no colour preference lands
-     here. docs/WEB_INTERFACE.md carries the decision and what would reverse it. */
+     This costs the e-ink reader and the cost is recorded rather than hidden -- reflective
+     screens want ink on paper, and an e-reader reporting no preference lands here.
+     docs/WEB_INTERFACE.md carries the decision and what would reverse it. */
   color-scheme: dark light;
 
-  --paper: #14161a;
-  --panel: #1c1f25;
-  --ink: #edeff2;
-  --ink-soft: #99a1ac;
-  --signal: #6fc3a6;
-  --signal-tint: #16302a;
-  --edge: #2b3038;
+  --paper: #14151a;
+  --raise: #1b1d23;
+  --ink: #eceef2;
+  --ink-soft: #99a1ad;
+  --edge: #2a2e37;
 
-  /* Chrome is set in the device's sans, anything out of the library is set in its serif.
-     A reader can tell what the hub said from what a book said without being told. */
+  /* The one accent, and it is lamplight rather than a signal colour on purpose: this page is
+     read at night by a lamp, and the thing it marks -- a book stands behind this -- is warmth
+     rather than an alert. */
+  --sourced: #e8b063;
+  --sourced-dim: #3a2c15;
+
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
   --serif: Georgia, "Noto Serif", "Droid Serif", "Times New Roman", serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, "DejaVu Sans Mono", "Droid Sans Mono",
-    monospace;
+  --mono: ui-monospace, SFMono-Regular, Menlo, "DejaVu Sans Mono", "Droid Sans Mono", monospace;
 
-  --measure: 34rem;
-  --step: 1.5rem;
+  /* One measure for prose and one spacing step everything else is a multiple of. */
+  --measure: 36rem;
+  --s1: 0.35rem;
+  --s2: 0.7rem;
+  --s3: 1.1rem;
+  --s4: 1.8rem;
+  --s5: 2.8rem;
+  --s6: 4.4rem;
+
+  --rule: 3px;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    /* Neutral paper rather than warm cream. The warm-cream-and-serif pairing is the house
-       style of every generated page on the internet right now, and this one is a library
-       that has to look like it was made on purpose. Neutral also greys down more evenly,
-       which is the thing the reader on the e-ink screen actually gets. */
-    --paper: #f5f6f7;
-    --panel: #ffffff;
-    --ink: #14181c;
-    --ink-soft: #545c66;
-    --signal: #17564a;
-    --signal-tint: #dfeae5;
-    --edge: #dfe3e6;
+    /* Neutral paper rather than warm cream. Warm cream under a high-contrast serif is the
+       house style of every generated page on the internet right now, and this is a library
+       that has to look like somebody made it. Neutral also greys down evenly, which is what
+       the reader on the reflective screen actually gets. */
+    --paper: #f4f4f2;
+    --raise: #ffffff;
+    --ink: #15181c;
+    --ink-soft: #565d67;
+    --edge: #e0e0dd;
+    --sourced: #8a5512;
+    --sourced-dim: #efe1cb;
   }
 }
 
@@ -70,6 +97,7 @@
 }
 
 html {
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -80,114 +108,438 @@ body {
   font-family: var(--sans);
   font-size: 1.0625rem;
   line-height: 1.6;
+  /* Kerning and ligatures off: they cost old devices and buy nothing at this size. */
+  text-rendering: optimizeSpeed;
 }
 
 .wrap {
+  width: 100%;
   max-width: var(--measure);
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding: 0 var(--s3);
 }
 
 a {
-  color: var(--signal);
-  text-underline-offset: 0.15em;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* One focus treatment everywhere, and it is the accent: focus is the only other thing on this
+   page worth spending colour on, because a reader tabbing through cannot see a hover. */
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--signal);
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--sourced);
   outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .skip {
   position: absolute;
   left: -9999px;
+  top: 0;
 }
 
 .skip:focus {
-  position: static;
-  display: block;
-  padding: 0.75rem 1.25rem;
-  background: var(--signal-tint);
+  left: var(--s3);
+  top: var(--s2);
+  z-index: 10;
+  background: var(--ink);
+  color: var(--paper);
+  padding: var(--s2) var(--s3);
+  text-decoration: none;
 }
+
+/* -- the head of every page ---------------------------------------------------------------
+
+   Small and quiet. It was the first thing on the page above the question, carrying a name,
+   four shelves and a twelve-option dropdown, which is three decisions in front of somebody who
+   came here to ask something. It is now one line of small type that a reader can ignore. */
 
 .sitehead {
-  padding: 1.25rem 0;
   border-bottom: 1px solid var(--edge);
-  font-size: 0.9375rem;
 }
 
-.sitehead a {
+.sitehead .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding-top: var(--s2);
+  padding-bottom: var(--s2);
+  min-height: 3rem;
+}
+
+.site {
+  font-size: 0.75rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   font-weight: 600;
+  color: var(--ink-soft);
   text-decoration: none;
+}
+
+.shelves {
+  display: flex;
+  gap: var(--s3);
+  margin-inline-start: auto;
+  margin-left: auto;
+}
+
+.shelves a {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: var(--s1) 0;
+}
+
+.shelves a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.shelves a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* -- the language picker ------------------------------------------------------------------
+
+   The label is for a screen reader and not for the page: the control is a list of language
+   names in their own scripts, which says what it is to anyone who can see it, and the word
+   `Language` above it is one more English word on a page a reader may not read English on.
+
+   `.pick.auto` is set by lang.js once it has removed the button and made the select apply
+   itself. Without script the class never lands, and the button is where it always was. */
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.pick label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pick select {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  padding: var(--s1) var(--s2);
+  /* Big enough to hit with a thumb without making the head tall. */
+  min-height: 2rem;
+  max-width: 10rem;
+}
+
+.pick button {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  padding: var(--s1) var(--s2);
+  min-height: 2rem;
+  cursor: pointer;
 }
 
 main {
-  padding-bottom: 3rem;
+  display: block;
+  padding-bottom: var(--s6);
 }
 
+/* -- type ---------------------------------------------------------------------------------- */
+
 h1 {
-  margin: 1.75rem 0 0.5rem;
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 6.5vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  margin: var(--s5) 0 var(--s3);
 }
 
 h2 {
-  margin: 2.5rem 0 0.5rem;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
+  font-size: 0.75rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin: var(--s5) 0 var(--s2);
 }
 
 h3 {
-  margin: 1.75rem 0 0.35rem;
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: var(--s3) 0 var(--s1);
 }
 
 p {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--s3);
 }
 
 .lede {
+  color: var(--ink-soft);
+}
+
+/* -- the question, which is the whole front page -------------------------------------------
+
+   The hero is the question the hub asks, set in the reading face and as large as the screen
+   allows. Everything else on the front page is small. A reader who has never used an interface
+   before should be in no doubt about which thing on this page is for them. */
+
+.ask.hero {
+  margin: var(--s6) 0 var(--s5);
+}
+
+.ask.hero h1 {
+  margin: 0 0 var(--s2);
+}
+
+.ask.hero h1 label {
+  display: block;
+  cursor: text;
+}
+
+.askhint {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  margin: 0 0 var(--s3);
+}
+
+/* The box itself: a wide field with a heavy underline rather than a bordered pill, because a
+   line to write on is a thing a reader recognises without having used a search engine. */
+.ask input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
   font-family: var(--serif);
-  font-size: 1.125rem;
-  line-height: 1.65;
-}
-
-/* The one large action on the page. Sized for a thumb, not for a mouse. */
-.action {
-  display: block;
-  margin: var(--step) 0;
-  padding: 1.1rem 1.25rem;
-  min-height: 3.5rem;
-  border: 2px solid var(--signal);
-  border-radius: 3px;
-  background: var(--panel);
+  font-size: 1.25rem;
+  line-height: 1.4;
   color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--edge);
+  border-radius: 0;
+  padding: var(--s2) 0;
+  min-height: 3rem;
+}
+
+.ask input[type="search"]::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.ask input[type="search"]:focus {
+  outline: none;
+  border-bottom-color: var(--sourced);
+}
+
+.ask button {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  border: 0;
+  border-radius: 4px;
+  /* Sized for a thumb. 48px is the smallest target that is reliably hit on a phone held in
+     one hand, and this is the one control the page exists for. */
+  min-height: 3rem;
+  padding: 0 var(--s4);
+  margin-top: var(--s3);
+  cursor: pointer;
+  width: 100%;
+}
+
+.ask button:hover {
+  opacity: 0.9;
+}
+
+@media (min-width: 30rem) {
+  .ask button {
+    width: auto;
+    min-width: 8rem;
+  }
+}
+
+/* -- the four questions a reader can tap ---------------------------------------------------
+
+   Rows, not a bulleted list. Each is a whole-width target with a rule down the inside edge
+   that lights on hover, which is the same rule the sourced answer uses -- a reader learns the
+   one visual idea on this page here, before they have asked anything. */
+
+.asknudge {
+  margin-top: var(--s5);
+}
+
+.examples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.examples li + li {
+  margin-top: 1px;
+}
+
+.examples a {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.4;
   text-decoration: none;
+  padding: var(--s3);
+  min-height: 3rem;
+  background: var(--raise);
+  border-left: var(--rule) solid var(--edge);
+  border-inline-start: var(--rule) solid var(--edge);
 }
 
-.action .label {
-  display: block;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--signal);
+.examples a:hover,
+.examples a:focus-visible {
+  border-left-color: var(--sourced);
+  border-inline-start-color: var(--sourced);
 }
 
-.action .detail {
-  display: block;
-  margin-top: 0.2rem;
+.readbooks {
+  display: inline-block;
+  margin-top: var(--s5);
   font-size: 0.9375rem;
   color: var(--ink-soft);
 }
 
+.readbooks:hover {
+  color: var(--ink);
+}
+
+/* -- the two answers -----------------------------------------------------------------------
+
+   This is the page's one idea, and it is a comparison rather than two panels. Both answers are
+   the same shape: a rule down the inside edge, the same width, the same indent. The books'
+   rule is lit and the hub's is not. Nothing else on the page uses the accent, so a reader who
+   has read one answer page knows what the lit rule means on every page after it. */
+
+.question {
+  font-family: var(--serif);
+  margin-top: var(--s4);
+}
+
+#answer {
+  margin-top: var(--s4);
+}
+
+.answer,
+.library {
+  padding-left: var(--s3);
+  padding-inline-start: var(--s3);
+  border-left: var(--rule) solid var(--edge);
+  border-inline-start: var(--rule) solid var(--edge);
+  margin-bottom: var(--s4);
+}
+
+/* The hub's own answer is sans -- the hub talking -- and its rule stays unlit. */
+.answer {
+  font-family: var(--sans);
+}
+
+/* The books' answer is serif and lit, because a book said it. */
+.library {
+  font-family: var(--serif);
+  font-size: 1.09375rem;
+  border-left-color: var(--sourced);
+  border-inline-start-color: var(--sourced);
+}
+
+/* The label over each answer. Small, and the sourced one is the only text on the page that
+   carries the accent. */
+.from {
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin: 0 0 var(--s2);
+}
+
+.library .from {
+  color: var(--sourced);
+}
+
+/* How long it took, why an answer stopped, what the hub keeps. Small print, and it should read
+   as small print: true, available, and not competing with the answer. */
+.took,
+.keepnote {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  margin: var(--s2) 0 0;
+}
+
+.keepnote {
+  margin-bottom: var(--s4);
+}
+
+/* Waiting. No spinner: an animation on an e-ink screen is a page that redraws for seconds and
+   on a cheap phone it is a repaint nobody asked for. The words say what is happening. */
+.answer.working .from,
+.library.waiting p,
+.answer.working > p:first-child {
+  color: var(--ink-soft);
+}
+
+.library.waiting {
+  border-left-color: var(--edge);
+  border-inline-start-color: var(--edge);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+/* Nothing here covers it, the answer could not be written, no model attached, and a refusal.
+   All four are the hub speaking about itself, so all four are sans and unlit. */
+.library.uncovered,
+.answer.nomodel,
+.answer.failed,
+.answer.refusal {
+  font-family: var(--sans);
+}
+
+.answer.refusal .refused {
+  font-size: 1.125rem;
+}
+
+.why,
+.aside {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
 .note {
-  margin: var(--step) 0;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: var(--panel);
+  background: var(--raise);
+  border-left: var(--rule) solid var(--edge);
+  border-inline-start: var(--rule) solid var(--edge);
+  padding: var(--s3);
+  margin: var(--s4) 0;
   font-size: 0.9375rem;
 }
 
@@ -197,86 +549,339 @@ p {
 
 .hostname {
   font-family: var(--mono);
-  font-weight: 600;
-  /* A name a reader is being asked to type should break only when it cannot fit, never in
-     the middle because a line happened to end there. */
-  overflow-wrap: break-word;
+  font-size: 1.0625em;
+  color: var(--ink);
+  word-break: break-all;
 }
 
-.packs {
-  margin: 0;
-  padding: 0;
+/* -- where an answer came from -------------------------------------------------------------
+
+   The citations carry the lit rule too, because they are the same claim as the sourced answer:
+   this is in a book in this room. The mark is mono so C1 in the paragraph and C1 in the list
+   are obviously the same token. */
+
+.sources {
   list-style: none;
+  margin: 0 0 var(--s5);
+  padding: 0;
 }
 
-.packs li {
+.sources li {
+  background: var(--raise);
+  border-left: var(--rule) solid var(--sourced);
+  border-inline-start: var(--rule) solid var(--sourced);
+  padding: var(--s3);
+  margin-bottom: 1px;
+}
+
+.sources li:target {
+  background: var(--sourced-dim);
+}
+
+.source {
+  display: block;
+  text-decoration: none;
+  margin-bottom: var(--s2);
+}
+
+.source:hover .title {
+  text-decoration: underline;
+}
+
+.mark {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sourced);
+  margin-right: var(--s2);
+  margin-inline-end: var(--s2);
+}
+
+.sources .title,
+.packs .title {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.by,
+.where,
+.meta {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.sources blockquote {
+  font-family: var(--serif);
+  margin: 0;
+  color: var(--ink);
+}
+
+.cite {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  color: var(--sourced);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cite:hover {
+  text-decoration: underline;
+}
+
+/* -- following an answer with another question --------------------------------------------- */
+
+.ask.followup {
+  margin: var(--s4) 0 0;
+  padding-top: var(--s3);
   border-top: 1px solid var(--edge);
 }
 
-.packs li:last-child {
-  border-bottom: 1px solid var(--edge);
+.ask.followup label {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  margin-bottom: var(--s2);
+}
+
+.ask.followup input[type="search"] {
+  font-size: 1.0625rem;
+}
+
+.ask.followup button {
+  font-size: 0.9375rem;
+  min-height: 2.75rem;
+}
+
+.ask:not(.hero):not(.followup) label {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  margin-bottom: var(--s2);
+}
+
+.thread {
+  margin: var(--s4) 0;
+  padding-left: var(--s3);
+  padding-inline-start: var(--s3);
+  border-left: 1px solid var(--edge);
+  border-inline-start: 1px solid var(--edge);
+}
+
+.thread h2 {
+  margin-top: 0;
+}
+
+.turns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.asked {
+  font-family: var(--serif);
+  font-weight: 600;
+  margin-bottom: var(--s1);
+}
+
+.followed summary {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  padding: var(--s1) 0;
+}
+
+.followed p {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.forgotten {
+  font-size: 0.9375rem;
+}
+
+.searchout {
+  font-size: 0.9375rem;
+  margin-top: var(--s4);
+}
+
+/* -- searching the books -------------------------------------------------------------------
+
+   The plan block says which words were searched for and which were set aside. It is the one
+   place on the hub that explains itself at length, and that is on purpose -- a reader holding
+   the words needs to know what was done with them -- so it is set small and out of the way of
+   the results rather than cut. */
+
+.searched {
+  background: var(--raise);
+  padding: var(--s3);
+  margin-bottom: var(--s4);
+  font-size: 0.875rem;
+}
+
+.searched p {
+  margin: 0 0 var(--s2);
+}
+
+.searched p:last-child {
+  margin-bottom: 0;
+}
+
+.term {
+  font-family: var(--mono);
+  font-size: 0.9375em;
+  background: var(--sourced-dim);
+  padding: 0.05em 0.35em;
+  border-radius: 2px;
+}
+
+.foundhead {
+  margin-top: 0;
+}
+
+.absent {
+  color: var(--ink-soft);
+}
+
+/* -- the library, the catalogue and the reading view --------------------------------------- */
+
+.packs {
+  list-style: none;
+  margin: 0 0 var(--s5);
+  padding: 0;
+}
+
+.packs li + li {
+  margin-top: 1px;
 }
 
 .packs a {
   display: block;
-  padding: 1rem 0;
-  min-height: 3rem;
   text-decoration: none;
-  color: var(--ink);
+  background: var(--raise);
+  border-left: var(--rule) solid var(--edge);
+  border-inline-start: var(--rule) solid var(--edge);
+  padding: var(--s3);
+  min-height: 3rem;
+}
+
+.packs a:hover,
+.packs a:focus-visible {
+  border-left-color: var(--sourced);
+  border-inline-start-color: var(--sourced);
 }
 
 .packs .title {
-  font-weight: 600;
+  display: block;
 }
 
-.packs .meta {
-  display: block;
+.packname {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.packmeta {
   font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
-.packmeta {
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
+.find {
+  margin-bottom: var(--s5);
 }
 
-/* Provenance and licence. CONTENT_PACKS.md requires both to be recorded per title, and a
-   reader has to be able to see them for the thing in front of them. The upstream address
-   is set as text and never as a link: on a hub with no internet a link to the web is a
-   dead end that looks like a way out. */
-.record {
-  margin: var(--step) 0;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: var(--panel);
-}
-
-.record h2 {
-  margin: 0 0 0.6rem;
+.find label {
+  display: block;
   font-size: 0.8125rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-soft);
+  margin-bottom: var(--s2);
+}
+
+.find input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--edge);
+  border-radius: 0;
+  padding: var(--s2) 0;
+  min-height: 2.75rem;
+}
+
+.find input[type="search"]:focus {
+  outline: none;
+  border-bottom-color: var(--sourced);
+}
+
+.find button {
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  border: 0;
+  border-radius: 4px;
+  min-height: 2.75rem;
+  padding: 0 var(--s4);
+  margin-top: var(--s3);
+  cursor: pointer;
+}
+
+.catalogue,
+.pager {
+  font-size: 0.9375rem;
+}
+
+.pager {
+  display: flex;
+  gap: var(--s3);
+  margin: var(--s4) 0;
+}
+
+.held {
+  color: var(--sourced);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+/* Provenance and licence, behind a fold. CONTENT_PACKS.md requires both to be visible for the
+   title being read, and they are -- one tap away, rather than seventeen field labels under
+   every book on the hub in front of a reader who came to read one paragraph. */
+.record {
+  border-top: 1px solid var(--edge);
+  margin-top: var(--s4);
+}
+
+.record summary {
+  font-size: 0.75rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  padding: var(--s3) 0;
 }
 
 .record dl {
-  margin: 0;
-  font-size: 0.9375rem;
+  margin: 0 0 var(--s3);
+  font-size: 0.875rem;
 }
 
 .record dt {
-  font-weight: 600;
   color: var(--ink-soft);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .record dd {
-  margin: 0 0 0.7rem;
-}
-
-.record dd:last-child {
-  margin-bottom: 0;
+  margin: 0 0 var(--s2);
 }
 
 .record .url {
@@ -285,835 +890,164 @@ p {
   word-break: break-all;
 }
 
-/* The reading view. Blocks keep the line span they came from, so the path-and-line anchor
-   RETRIEVAL.md returns -- content/example.md#L9-L13 -- lands on the passage that was cited
-   rather than near it. */
+.backout {
+  margin-top: var(--s4);
+  font-size: 0.9375rem;
+}
+
+/* The reading view. This is the one page that is almost entirely somebody else's words, so the
+   hub gets out of the way: the measure is the only thing it contributes. */
 .doc {
   font-family: var(--serif);
   font-size: 1.125rem;
   line-height: 1.7;
-  margin-top: var(--step);
 }
 
-.doc h2,
 .doc h3 {
-  font-family: var(--sans);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  margin-top: var(--s4);
+}
+
+.booktitle {
+  font-family: var(--serif);
+}
+
+.byline {
+  font-family: var(--serif);
+  color: var(--ink-soft);
+  margin-top: calc(var(--s3) * -1);
 }
 
 .block {
   position: relative;
-  scroll-margin-top: 1rem;
 }
 
-/* Line numbers are how a citation finds its passage, not something a reader asked for. On a
-   phone they are shown only on the block a citation actually pointed at; a screen with room
-   beside the text can afford all of them. */
+/* Line numbers are how a citation finds its passage, not something a reader asked for. Quiet,
+   and out of the measure entirely once there is room beside it. */
 .block .lines {
-  display: none;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: var(--ink-soft);
   user-select: none;
 }
 
-.block.cited .lines {
-  display: inline;
-  margin-right: 0.5rem;
-  margin-inline-end: 0.5rem;
-}
-
-/* A reader who followed a citation has to be able to see which passage was cited without
-   comparing line numbers. The tint alone is too quiet for that on a phone in daylight, so
-   the cited block also carries the rule. */
 .block.cited {
-  background: var(--signal-tint);
-  border-left: 3px solid var(--signal);
-  border-inline-start: 3px solid var(--signal);
-  margin-left: -0.85rem;
-  margin-inline-start: -0.85rem;
-  padding: 0.4rem 0.6rem 0.4rem 0.75rem;
+  background: var(--sourced-dim);
+  border-left: var(--rule) solid var(--sourced);
+  border-inline-start: var(--rule) solid var(--sourced);
+  padding-left: var(--s3);
+  padding-inline-start: var(--s3);
+  margin-left: calc(var(--s3) * -1);
+  margin-inline-start: calc(var(--s3) * -1);
 }
 
-.doc ul {
-  margin: 0 0 1rem;
-  padding-left: 1.25rem;
-  padding-inline-start: 1.25rem;
+.block.cited .lines {
+  color: var(--sourced);
 }
 
-/* On a screen with room beside the text, the line numbers move into the margin. On a phone
-   they stay in the flow, small and grey, above the block they belong to. */
+.doc ul,
+.doc ol {
+  padding-left: var(--s4);
+  padding-inline-start: var(--s4);
+}
+
 @media (min-width: 46rem) {
-  .block .lines,
-  .block.cited .lines {
-    display: block;
+  .block .lines {
     position: absolute;
-    left: -4.5rem;
-  inset-inline-start: -4.5rem;
-    top: 0.45rem;
-    width: 3.5rem;
-    margin-right: 0;
-    margin-inline-end: 0;
-    text-align: right;
-  text-align: end;
+    left: -3.5rem;
+    inset-inline-start: -3.5rem;
+    top: 0.35rem;
   }
 }
 
-/* The author belongs to the work, so it is set in the reading face beside the title rather
-   than filed with the provenance record below it. */
-.byline {
-  margin: -0.25rem 0 0.75rem;
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  color: var(--ink-soft);
-}
+/* -- the one large action, used where a page has a single way out -------------------------- */
 
-/* The language dropdown, in the head of the front page beside the shelves.
-
-   It is the only control on this interface that is not about the library, and it is deliberately
-   quiet: a reader who wants it is looking for their own language written in their own script and
-   will find it, and a reader who does not should not have to read past it to reach the question.
-
-   The button is not optional. A select that needs JavaScript to submit itself would be the one
-   thing on this hub a reader without it could not use, and the rule here is that script may
-   improve a page that already works and may never be what makes it work. */
-.pick {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.6rem;
-  font-size: 0.875rem;
-}
-
-.pick label {
-  color: var(--ink-soft);
-}
-
-.pick select {
-  min-height: 2.5rem;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  /* The list is a dozen names in a dozen scripts, and the device's own fonts are all there
-     are to set them in. Inheriting the interface sans rather than the form default is what
-     keeps a name legible when the browser would otherwise pick something narrower. */
-  font-family: var(--sans);
-}
-
-.pick select:focus {
-  border-color: var(--signal);
-}
-
-.pick button {
-  min-height: 2.5rem;
-  padding: 0.25rem 0.7rem;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-}
-
-.pick button:hover,
-.pick button:focus {
-  border-color: var(--signal);
-  background: var(--signal-tint);
-}
-
-/* What the hub actually searched for, above the passages it found. It is set small and in
-   the mono face for the words themselves: the point is that a reader can compare what they
-   typed against what was looked for, and a word in a different face is a word they can find
-   in their own sentence without reading a paragraph about it.
-
-   No colour carries any of this. On an e-ink screen the rule down the left and the mono
-   words are the whole distinction, which is the test the palette is built against. */
-.searched {
-  margin: var(--step) 0;
-  padding-left: 0.9rem;
-  padding-inline-start: 0.9rem;
-  border-left: 2px solid var(--edge);
-  border-inline-start: 2px solid var(--edge);
-  font-size: 0.9375rem;
-}
-
-.searched p {
-  margin: 0 0 0.35rem;
-}
-
-.searched p:last-child {
-  margin-bottom: 0;
-}
-
-.searched .aside {
-  color: var(--ink-soft);
-}
-
-.searched .term {
-  font-family: var(--mono);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.foundhead {
-  margin-top: var(--step);
-  font-size: 1rem;
-  color: var(--ink-soft);
-}
-
-/* The way from an answer into the index behind it. Quiet on purpose: it is for the reader
-   who has already read what came back and wants the passages without the paragraph. */
-.searchout {
-  margin-top: var(--step);
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-}
-
-/* The catalogue search. A form and a list -- no script, because a reader with none still has
-   to be able to find out whether the hub has the book. */
-.find {
-  margin: var(--step) 0;
-}
-
-.find label {
+.action {
   display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-}
-
-.find input {
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid var(--edge);
-  border-radius: 3px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-}
-
-.find input:focus {
-  border-color: var(--signal);
-}
-
-.find button {
-  margin-top: 0.6rem;
-  min-height: 3rem;
-  padding: 0.6rem 1.25rem;
-  border: 2px solid var(--signal);
-  border-radius: 3px;
-  background: var(--signal);
-  color: var(--paper);
-  font: inherit;
-  font-weight: 700;
-}
-
-.catalogue li {
-  padding: 0.9rem 0;
-}
-
-.catalogue .held,
-.catalogue .absent {
-  display: block;
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-}
-
-.catalogue .held {
-  font-weight: 600;
-}
-
-.catalogue .absent {
-  color: var(--ink-soft);
-}
-
-.pager {
-  margin-top: var(--step);
-  font-size: 0.9375rem;
-}
-
-/* The navigation across the shelves. It is a row of links and nothing else: a menu that
-   needs a script to open is a menu that does not open for the reader this hub is for. */
-.sitehead .wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1.25rem;
-}
-
-.sitehead a.site {
-  margin-right: auto;
-  margin-inline-end: auto;
-}
-
-.shelves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-}
-
-.shelves a {
-  padding: 0.35rem 0;
-  font-weight: 500;
-  color: var(--ink-soft);
   text-decoration: none;
-  border-bottom: 2px solid transparent;
-}
-
-.shelves a:hover {
-  color: var(--ink);
-}
-
-.shelves a[aria-current="page"] {
-  color: var(--ink);
-  border-bottom-color: var(--signal);
-}
-
-
-/* The front page.
-
-   One screen, three things on it: the question, the box, and four questions a reader can tap
-   instead of typing. Everything the hub can also do is below them, quiet, in the same shape as
-   the four questions -- one gesture repeated rather than three components competing. The page
-   used to open with the hub's name in 30 px type above a form; a reader arriving from a phone
-   that has just said "no internet" does not need to be told the brand, they need to be asked
-   something. */
-
-/* The one thing on this page that is not asking. It is deliberately not shaped like the four
-   questions above it: those are things to ask, this is somewhere else to go, and a reader
-   should be able to see that difference without reading either. */
-.readbooks {
-  display: inline-block;
-  margin-top: 2.5rem;
-  padding: 0.7rem 1.4rem;
+  background: var(--raise);
+  border-left: var(--rule) solid var(--edge);
+  border-inline-start: var(--rule) solid var(--edge);
+  padding: var(--s3);
+  margin: var(--s4) 0;
   min-height: 3rem;
-  border: 2px solid var(--edge);
-  border-radius: 3px;
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: none;
 }
 
-.readbooks:hover,
-.readbooks:focus {
-  border-color: var(--signal);
-  background: var(--signal-tint);
+.action:hover,
+.action:focus-visible {
+  border-left-color: var(--sourced);
+  border-inline-start-color: var(--sourced);
 }
 
-/* The question box. Same shape as the catalogue search, because they are the same gesture,
-   but given the room at the top of the front page that the main thing deserves. */
-.ask {
-  margin: var(--step) 0;
-}
-
-.ask label {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-}
-
-.ask input {
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.7rem 0.85rem;
-  border: 2px solid var(--edge);
-  border-radius: 3px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.0625rem;
-}
-
-.ask input:focus {
-  border-color: var(--signal);
-}
-
-.ask button {
-  margin-top: 0.6rem;
-  min-height: 3rem;
-  padding: 0.6rem 1.5rem;
-  border: 2px solid var(--signal);
-  border-radius: 3px;
-  background: var(--signal);
-  color: var(--paper);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* The front page's version of the box. The label is the page's heading -- one element doing
-   one job, and a screen reader announcing the same sentence that is on the screen instead of a
-   heading and a label saying two different things.
-
-   It is set in the reading face. Everywhere else on this interface sans is the hub talking and
-   serif is what people and books say, so a question in serif reads as somebody asking the
-   reader something rather than a product naming its feature. It is the largest type the hub
-   sets, and it is the only place that size is used. */
-.ask.hero {
-  margin: 0 0 var(--step);
-}
-
-.ask.hero h1 {
-  margin: 0 0 0.5rem;
-}
-
-.ask.hero label {
+.action .label {
   display: block;
   font-family: var(--serif);
-  font-size: 2.125rem;
-  line-height: 1.12;
-  letter-spacing: -0.015em;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.askhint {
-  margin: 0 0 0.9rem;
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  color: var(--ink-soft);
-}
-
-.ask.hero input {
-  min-height: 3.75rem;
   font-size: 1.125rem;
 }
 
-/* Full width, because on a phone this is the button the whole page exists to have pressed and
-   a thumb should not have to find it. */
-.ask.hero button {
-  width: 100%;
-  min-height: 3.25rem;
-  font-size: 1.0625rem;
-}
-
-.asknudge {
-  margin: 1.25rem 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-/* Four questions a reader can tap instead of typing one. Rules above and below, a serif face
-   and a thumb-sized row -- the same shape a title in the library has, because they are the
-   same gesture and a reader who has learnt one has learnt the other. The arrow says the row
-   goes somewhere without relying on the link colour, which the e-ink reader in the audience
-   renders in grey along with everything else. */
-.examples {
-  margin: 0 0 var(--step);
-  padding: 0;
-  list-style: none;
-}
-
-.examples li {
-  border-top: 1px solid var(--edge);
-}
-
-.examples li:last-child {
-  border-bottom: 1px solid var(--edge);
-}
-
-.examples a {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding: 0.95rem 0;
-  min-height: 3rem;
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.examples a::after {
-  content: "\2192";
-  flex: none;
-  font-family: var(--sans);
-  color: var(--signal);
-}
-
-.examples a:hover,
-.examples a:focus {
-  background: var(--signal-tint);
-}
-
-h1.question {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-}
-
-/* The answer. Set apart from the sources below it, because it is the part the hub wrote
-   rather than the part it holds, and a reader should be able to see which is which. */
-.answer {
-  margin: var(--step) 0;
-  padding: 1.25rem;
-  border-left: 3px solid var(--signal);
-  border-inline-start: 3px solid var(--signal);
-  background: var(--signal-tint);
-  border-radius: 0 3px 3px 0;
-}
-
-.answer p {
-  margin: 0 0 0.85rem;
-}
-
-.answer p:last-child {
-  margin-bottom: 0;
-}
-
-.answer .took,
-.answer .why {
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-}
-
-/* The model's answer and the library's answer are different kinds of thing, and the page has
-   to say which is which without relying on colour -- the e-ink reader in the audience renders
-   both of these in grey. So the model's answer carries a label and a dashed rule, and the
-   library's carries the solid one the citations hang off. */
-.answer .from,
-.library .from {
-  margin: 0 0 0.6rem;
-  font-family: var(--sans);
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
-}
-
-.answer.direct {
-  border-left-style: dashed;
-  border-inline-start-style: dashed;
-}
-
-/* The second answer: written from books this hub can show you. It gets the solid rule and the
-   tint, because it is the one a reader can check. */
-.library {
-  margin: var(--step) 0;
-  padding: 1.25rem;
-  border-left: 3px solid var(--signal);
-  border-inline-start: 3px solid var(--signal);
-  background: var(--signal-tint);
-  border-radius: 0 3px 3px 0;
-}
-
-.library p {
-  margin: 0 0 0.85rem;
-}
-
-.library p:last-child {
-  margin-bottom: 0;
-}
-
-.library:not(.waiting):not(.uncovered) p:not(.from) {
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-
-/* Still checking, or checked and found nothing. Neither is a failure and neither should look
-   like one, so both drop the tint and keep the quiet border the waiting states use. */
-.library.waiting,
-.library.uncovered {
-  border: 1px solid var(--edge);
-  border-left: 3px solid var(--edge);
-  border-inline-start: 3px solid var(--edge);
-  background: var(--panel);
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-}
-
-.library.uncovered strong {
-  color: var(--ink);
-}
-
-/* Waiting, refusing and failing all look calm on purpose. None of them is the reader's
-   fault and in every one of them the sources below are still worth reading. */
-.answer.working,
-.answer.nomodel,
-.answer.failed,
-.answer.interrupted,
-.answer.refusal {
-  border-left-color: var(--edge);
-  border-inline-start-color: var(--edge);
-  background: var(--panel);
-  border: 1px solid var(--edge);
-  border-left: 3px solid var(--edge);
-  border-inline-start: 3px solid var(--edge);
-}
-
-/* A half-written answer is set in exactly the type the finished one is set in. The page
-   reloads every four seconds while the model writes, and if the partial text were styled
-   as a notice the whole paragraph would change face and reflow the moment it finished. It
-   grows instead: the same words stay in the same place. */
-.answer.working p,
-.answer.interrupted p {
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-
-/* ...except the line that says it is still going, which is the hub talking rather than the
-   model, and is set in the hub's own sans like every other thing the hub says. */
-.answer.working .took,
-.answer.interrupted .took {
-  font-family: var(--sans);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
-/* What a model writes, once it is rendered rather than printed. Headings, numbered steps and
-   bullets all come back in the reading face at reading size: an answer is prose with structure
-   in it, not a console dump, and a reader who is shown `1. **Stay calm**:` is being shown the
-   model's transport instead of its answer. */
-.answer h3,
-.library h3 {
-  margin: 1.25rem 0 0.4rem;
-  font-family: var(--sans);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-}
-
-.answer h3:first-child,
-.library h3:first-child {
-  margin-top: 0;
-}
-
-.answer ol,
-.answer ul,
-.library ol,
-.library ul {
-  margin: 0 0 0.85rem;
-  padding-left: 1.35rem;
-  padding-inline-start: 1.35rem;
-}
-
-.answer li,
-.library li {
-  margin-bottom: 0.5rem;
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-
-.answer li:last-child,
-.library li:last-child {
-  margin-bottom: 0;
-}
-
-/* The marker is the one part of a list that is the page talking rather than the model. */
-.answer ol,
-.library ol {
-  list-style-position: outside;
-}
-
-.answer li::marker,
-.library li::marker {
-  color: var(--ink-soft);
-  font-family: var(--sans);
-  font-size: 0.875rem;
-}
-
-.answer code,
-.library code {
-  font-family: var(--mono);
-  font-size: 0.875em;
-  word-break: break-word;
-}
-
-/* A citation marker inside the prose, taking the reader to the passage it claims. Marked
-   with weight and a rule under it rather than with colour alone, because on the e-ink
-   reader in the audience there is no colour to see. */
-.cite {
-  font-family: var(--mono);
-  font-size: 0.875em;
-  font-weight: 600;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-  white-space: nowrap;
-}
-
-.cite:hover,
-.cite:focus {
-  color: var(--signal);
-  background: var(--signal-tint);
-}
-
-/* The passage a reader just jumped to. `:target` is the one piece of state a page with no
-   JavaScript can still hold, and landing on an unmarked list of three books is landing
-   nowhere. */
-.sources li:target {
-  background: var(--signal-tint);
-  box-shadow: inset 3px 0 0 var(--signal);
-  padding-left: 0.75rem;
-  padding-inline-start: 0.75rem;
-}
-
-/* The sources. These are the part the library is certain of, so they are given the same
-   weight as the answer rather than tucked underneath it as footnotes. */
-.sources {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sources li {
-  margin-bottom: var(--step);
-  padding-bottom: var(--step);
-  border-bottom: 1px solid var(--edge);
-}
-
-.sources li:last-child {
-  border-bottom: 0;
-}
-
-.sources .source {
-  display: grid;
-  grid-template-columns: 2.25rem 1fr;
-  gap: 0.15rem 0.6rem;
-  text-decoration: none;
-}
-
-.sources .mark {
-  grid-row: 1 / span 3;
-  align-self: start;
-  padding: 0.15rem 0;
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--signal);
-}
-
-.sources .title {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.sources .by,
-.sources .where {
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-}
-
-.sources blockquote {
-  margin: 0.5rem 0 0 2.85rem;
-  padding-left: 0.85rem;
-  padding-inline-start: 0.85rem;
-  border-left: 2px solid var(--edge);
-  border-inline-start: 2px solid var(--edge);
-  font-family: var(--serif);
-  color: var(--ink-soft);
-  /* Paragraphs kept, source wrapping dropped -- see pages.passage_text. A quote hard-wrapped
-     at the source file's column width breaks mid-sentence on every line of a phone. */
-  white-space: pre-line;
-}
-
-/* A conversation. The turns behind this question sit above it, quiet and set apart: they are
-   what the reader has already read, and the reason they are on the page at all is so that a
-   follow-up whose own words say almost nothing -- "what about for a child?" -- can be seen to
-   be a follow-up to something. */
-.thread {
-  margin: var(--step) 0 0;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: var(--panel);
-}
-
-.thread h2 {
-  margin: 0 0 0.6rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.turns {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.turns li + li {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--edge);
-}
-
-.turns .asked {
-  margin: 0;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.0625rem;
-}
-
-.turns .asked a {
-  color: var(--ink);
-}
-
-/* The answer being continued, folded away. `<details>` is the one disclosure a page with no
-   script can have, and the reader has already read this text on the page they came from --
-   printing it in full here would push the new answer off a phone's screen. A browser too old
-   to know the element shows the contents open, which is the safe direction to fail in. */
-.followed {
-  margin-top: 0.4rem;
-}
-
-.followed summary {
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-
-.followed p {
-  margin: 0.5rem 0 0;
-  padding-left: 0.85rem;
-  padding-inline-start: 0.85rem;
-  border-left: 2px solid var(--edge);
-  border-inline-start: 2px solid var(--edge);
-  font-family: var(--serif);
-  color: var(--ink-soft);
-}
-
-/* The follow-up box, under the answer it continues. Quieter than the question box at the top
-   of the page: that one starts a conversation and this one carries it on. */
-.ask.followup {
-  margin: 0 0 var(--step);
-  padding: 0 0 0 1.25rem;
-  border-left: 3px solid var(--edge);
-  border-inline-start: 3px solid var(--edge);
-}
-
-.ask.followup label {
-  font-size: 0.875rem;
-}
-
-.ask.followup input {
-  min-height: 2.75rem;
-  font-size: 1rem;
-}
-
-.ask.followup button {
-  min-height: 2.75rem;
-}
-
-/* What the hub does with a conversation, said where one is about to be started rather than in
-   a policy nobody opens. */
-.keepnote {
-  margin: 0 0 var(--step);
+.action .detail {
+  display: block;
   font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
-.note.forgotten {
-  margin-bottom: var(--step);
+/* -- wider screens -------------------------------------------------------------------------
+
+   The measure does not grow. A line of text longer than about seventy characters is harder to
+   read, and the extra width on a laptop is better spent as margin than as line length. */
+
+@media (min-width: 46rem) {
+  body {
+    font-size: 1.09375rem;
+  }
+
+  .wrap {
+    padding: 0 var(--s4);
+  }
+}
+
+/* -- motion --------------------------------------------------------------------------------
+
+   There is almost none, and what there is goes away when a device asks. An e-ink screen
+   redraws for seconds and a phone four Android versions behind repaints badly; neither is a
+   place to put a transition a reader did not ask for. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* -- print -----------------------------------------------------------------------------------
+
+   Somebody will print an answer and carry it to somebody who cannot come to the hub. */
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .sitehead,
+  .pick,
+  .ask,
+  .skip,
+  .searchout,
+  .readbooks {
+    display: none;
+  }
+
+  .answer,
+  .library,
+  .sources li {
+    border-left: 2px solid #000;
+    border-inline-start: 2px solid #000;
+    background: none;
+  }
 }
