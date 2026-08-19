@@ -157,6 +157,35 @@ more about what the books say* costs two English words on two pages. The check r
 ceilings were raised deliberately, and the reason sits next to the numbers in
 `scripts/validate_reader_path.py` rather than in a commit message nobody will find.
 
+## The archive says something the fixture cannot
+
+Run again on the build machine (`Linux 6.1.0-52-cloud-arm64`, Python 3.11.2, 4 cores) against
+the real 59,585-title pack and its 16 GB index, on 19 August 2026:
+
+| Page | Choices, fixture | Choices, archive |
+|---|---|---|
+| library | 10 | **59,593** |
+| search | 13 | 18 |
+
+**`/library` puts every title on one page** — 59,593 links and 909,547 words of it. The
+interface-word count is unchanged at 20, correctly: those are the books' names, not the hub's
+words, and cutting them would not be simplification. The *choices* number is the one that
+matters, and it is the number a fixture of two titles can never show. The check fails it
+against a ceiling of 10, which is the check working.
+
+That is now a row in [`TASKS.md`](../../TASKS.md). `/catalogue` already solves the same problem
+for a larger set with a paginated `GET` form, so the shape exists.
+
+Two smaller things the archive showed: `/search` runs 73 English interface words against the
+fixture's 66, because ten real results carry more furniture than two, and its untranslated
+count is 52 rather than 50 for the same reason. Both are over the fixture-set ceilings, and
+both are `/search`, which is the page already recorded as untranslated and awaiting its turn.
+
+**The refusal state had to be provoked differently.** `soap` finds nothing in a nine-chunk
+fixture and obviously finds a great deal in 59,585 books, so the first archive run stopped
+rather than quietly measuring an answered page under the refusal's name. The question is now
+nonsense that no book can match at any scale.
+
 ## What this does not show
 
 - **Nobody has read any of these pages on a phone**, in any language. That is where a script a

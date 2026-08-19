@@ -22,13 +22,15 @@ Every page is counted **in all twelve languages**, and the worst one is what a p
 translation is not the same size as its original: `Preguntar` is longer than `Ask`, and a page
 that fits on a phone in English may not in Portuguese.
 
-**This runs over `examples/content-packs`, which is a fixture** -- nine chunks, two titles, no
-model attached. That is deliberate and it is the rule in `CLAUDE.md`: nothing heavy runs on the
-development machine, and counting words in markup is not heavy. It means the numbers here are
-*not* a measurement of the archive. A library page listing 59,585 works has more words on it
-than this one does. What is measured here is the interface's own furniture, which is the same
-on a fixture and on an archive, and the answer states are built from real fixture passages with
-the model's half filled in by hand, because there is no model on this machine to write one.
+**`--library-root` decides what is being measured, and the two answers are not the same.**
+Over `examples/content-packs` -- nine chunks, two titles -- this counts the interface's own
+furniture, which is identical at any scale, and it runs on a development machine because
+counting words in markup is not heavy. Over the real archive on the build machine it also
+counts what the library *does with* 59,585 titles, and that is where `/library` was found
+putting 59,593 links on one page. Run it both ways; the output names which one it was.
+
+The answer states are built from real passages out of whichever library is given, with the
+model's half filled in by hand, because neither machine is asked to run a model here.
 
 The machine is named in the output. Nothing here contacts a network.
 """
@@ -54,10 +56,16 @@ from enable_ai_web.words import LANGUAGES  # noqa: E402
 #: states below are built over real retrieval instead of over an empty list.
 QUESTION = "how do I make drinking water safe"
 
-#: A question this fixture has nothing at all for, so the refusal page is measured on a real
-#: refusal. Every state a reader can reach has to be rendered by something here, or it is a
-#: page whose words nobody counts and nobody checks for still being English.
-REFUSED_QUESTION = "soap"
+#: A question no library has anything for, so the refusal page is measured on a real refusal.
+#: Every state a reader can reach has to be rendered by something here, or it is a page whose
+#: words nobody counts and nobody checks for still being English.
+#:
+#: **It is nonsense rather than a word, and that is the point.** This started as `soap`, which
+#: the nine-chunk fixture genuinely had nothing for -- and which 59,585 books obviously do, so
+#: the first run against the real archive stopped rather than quietly measuring the answered
+#: page under the refusal's name. A refusal has to be provoked by something no book can match,
+#: at any scale.
+REFUSED_QUESTION = "qzzwxjv nrrkplth"
 
 #: Tags whose text is never on the page.
 INVISIBLE_TAGS = {"script", "style", "head", "title", "meta", "link"}
@@ -563,7 +571,16 @@ def main(argv=None):
         "{0} of {1} interface words on the path are still English after a reader picks "
         "another language.".format(left, total)
     )
-    print("Fixture packs, not the archive. No model was asked anything.")
+    # Which library this was, said in the output rather than assumed by whoever reads it. The
+    # line used to read "fixture packs, not the archive" unconditionally, which stopped being
+    # true the first time this was pointed at 59,585 books.
+    print(
+        "Measured over {0}: {1} pack(s), {2} title(s). No model was asked anything.".format(
+            args.library_root,
+            len(packs),
+            sum(len(pack.get("titles") or []) for pack in packs),
+        )
+    )
     return 0
 
 

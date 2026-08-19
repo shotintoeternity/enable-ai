@@ -260,6 +260,20 @@ workstation; the first row below waits on nothing and constrains all of them.
       the detector. Done when the answer language is recorded as a measurement naming the
       machine, across several languages and both passes, and the insufficiency sentinel is
       proved to survive a non-English answer.
+- [ ] WP5: Stop `/library` putting the whole archive on one page. **Measured on the build
+      machine against the 59,585-title pack on 19 August 2026: 59,593 things for a reader to
+      choose between, and 909,547 words, on a single page.** The fixture says ten choices and
+      twenty interface words, which is why nothing caught this until the reader-path check was
+      pointed at a real library — `scripts/validate_reader_path.py --library-root` over the
+      archive fails it against a ceiling of 10, and that is the check working rather than the
+      ceiling being wrong. The audience for this is somebody on a cheap phone, several Android
+      versions behind, on a page the hub renders whole and sends complete; the pages are
+      server-rendered precisely so a reader gets something rather than a blank screen, and this
+      is the one page where that promise costs a megabyte of markup. `/catalogue` already
+      solves the same problem for a bigger set — a `GET` form with server-rendered, paginated
+      results — so this is a shape that exists rather than one to invent. Done when `/library`
+      is inside the reader-path budget over the archive rather than over the fixture, and the
+      number is re-measured on the build machine rather than argued about.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
