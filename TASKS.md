@@ -241,39 +241,31 @@ workstation; the first row below waits on nothing and constrains all of them.
       and `/?lang=ar` is all it would take and nobody has done it. Done when every page a
       reader can reach is in the language they picked, each language has been read by somebody
       who speaks it, and a non-Latin and a right-to-left page have been read on a real phone.
-- [ ] WP5: Answer in the language the question was asked in. Separate from the row above, and
-      deliberately so: that one is the hub's own words and this one is the model's. **The two
-      system prompts in
-      [`tools/enable_ai_content/answer.py`](tools/enable_ai_content/answer.py) are written in
-      English and neither says a word about which language to answer in**, so what a hub's
-      model does with a question typed in Kiswahili or Bengali is unknown here — nobody has
-      asked it one. That is the first thing to find out and the cheapest: a question asked on
-      the build machine and an answer read, and it decides whether this is a prompt change or a
-      model choice. The front page now makes it reachable rather than hypothetical, because the
-      four tappable questions are translated with the page, so a reader who picks Español taps
-      a Spanish question and the model gets one. There is a trap in the grounded pass:
-      `library_status` is set to *uncovered* by matching the English phrase `does not contain
-      enough information`, which the grounded system prompt asks the model to produce, so a
-      model told to answer in Arabic that translated that sentence too would have *we have
-      nothing on this* presented to the reader as an answer the books back up. The fix belongs
-      in the prompt — an exact sentinel sentence, whatever the answer's language — and not in
-      the detector. Done when the answer language is recorded as a measurement naming the
-      machine, across several languages and both passes, and the insufficiency sentinel is
-      proved to survive a non-English answer.
-- [ ] WP5: Stop `/library` putting the whole archive on one page. **Measured on the build
-      machine against the 59,585-title pack on 19 August 2026: 59,593 things for a reader to
-      choose between, and 909,547 words, on a single page.** The fixture says ten choices and
-      twenty interface words, which is why nothing caught this until the reader-path check was
-      pointed at a real library — `scripts/validate_reader_path.py --library-root` over the
-      archive fails it against a ceiling of 10, and that is the check working rather than the
-      ceiling being wrong. The audience for this is somebody on a cheap phone, several Android
-      versions behind, on a page the hub renders whole and sends complete; the pages are
-      server-rendered precisely so a reader gets something rather than a blank screen, and this
-      is the one page where that promise costs a megabyte of markup. `/catalogue` already
-      solves the same problem for a bigger set — a `GET` form with server-rendered, paginated
-      results — so this is a shape that exists rather than one to invent. Done when `/library`
-      is inside the reader-path budget over the archive rather than over the fixture, and the
-      number is re-measured on the build machine rather than argued about.
+- [x] WP5: Answer in the language the question was asked in. **Built 19 August 2026, and the
+      measurement is bad news.** Both system prompts now carry the reader's language, the
+      language is part of the record key so two readers who chose differently do not share one
+      written answer, and the library's *we have nothing on this* is an exact
+      `INSUFFICIENT_SOURCES` token rather than an English sentence a model translates along
+      with everything else. English adds no instruction, being what the prompts were measured
+      in. Asked on the build machine against the whole archive with `Qwen3-4B-Q4_K_M`:
+      **English, Spanish and Arabic come back correct; Kiswahili collapses into a repetition
+      loop at a 0.12 unique-word ratio; Hindi, Urdu and Bengali come back fluent and wrong** —
+      the Hindi answer says boiling removes impurities *like soil or space*
+      ([`measurements/wp5-answer-language/`](measurements/wp5-answer-language/answer-language.md)).
+      The plumbing is not implicated: the three that work take the same path and the same
+      instruction. It is a 4B model at Q4 with weak coverage of exactly the languages these
+      hubs are for. What is left is the decision that follows, below.
+- [ ] WP5: Stop offering languages this hub cannot answer in. Putting a language in the
+      dropdown is a promise a hub can answer in it, and on the measurement above four of the
+      twelve cannot be kept. Fluent and wrong is the worst of the failures, not the least: a
+      reader who cannot check the claim reads a confident Bengali paragraph and has no way to
+      tell it from the Spanish one, which is correct, and *No book here says this* over the top
+      is true and not enough. Three ways out, none free: a larger or differently-trained model,
+      which changes both `docs/HARDWARE.md` and a wait already at ~60 s on four CPU cores; a
+      recorded per-language capability, so a hub offers what it can do and tells a reader
+      plainly that it can show them books but not write for them; or books-only for those
+      languages, since retrieval is language-independent and already works. Done when a hub
+      cannot offer a language it has not been measured to answer in.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
