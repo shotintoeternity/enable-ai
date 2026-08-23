@@ -300,30 +300,28 @@ def test_a_reader_is_never_asked_to_know_what_a_model_is(interface):
     machine wrote a paragraph -- it is which of the two answers a book on this hub backs up."""
     for name in ("from_model", "uncovered", "uncovered_rest", "no_model", "no_model_rest",
                  "no_source", "refusal_why", "failed", "failed_rest", "interrupted",
-                 "follow_answer", "follow_books", "followed_answer", "followed_books"):
+                 "follow_answer", "followed_answer", "followed_books"):
         assert "model" not in WORDS["en"][name].lower(), name
 
 
-def test_the_two_follow_up_boxes_never_carry_the_same_words():
-    """Both can be on one page at once, and two boxes reading the same is an ambiguity a reader
-    resolves by picking either -- which is the one thing a follow-up must not be."""
+def test_the_two_things_a_turn_can_have_followed_never_read_the_same():
+    """A thread turn's `<summary>` says which answer it continued, and an address bookmarked
+    before the one-box change still carries `on=books`. Two summaries reading identically
+    would tell a reader nothing."""
     for language in FULL_LANGUAGES:
         words = WORDS[language["code"]]
-        assert words["follow_answer"] != words["follow_books"], language["code"]
         assert words["followed_answer"] != words["followed_books"], language["code"]
 
 
 def test_a_follow_up_names_the_answer_it_continues_and_not_the_thing_behind_it():
-    """A follow-up continues an *answer*. The books box read *Ask more about the books*, which
-    offers a reader something this hub does not do: it cannot be asked about the books in
-    general, only about what they were just quoted as saying. The English pair is checked
+    """A follow-up continues an *answer*. The box that read *Ask more about what the books
+    say* is gone with the fork it was half of -- a follow-up never goes near the books -- and
+    what is left names the answer above it and nothing else. The English string is checked
     literally because it is the one every translation was written from."""
-    assert WORDS["en"]["follow_books"] == "Ask more about what the books say"
+    assert WORDS["en"]["follow_answer"] == "Ask more about this answer"
     assert WORDS["en"]["followed_books"] == "Following what the books said"
-    # And neither box names a book, a model, or anything else a reader is not looking at.
     for language in FULL_LANGUAGES:
-        for key in ("follow_answer", "follow_books"):
-            assert WORDS[language["code"]][key], (language["code"], key)
+        assert WORDS[language["code"]]["follow_answer"], language["code"]
 
 
 def test_what_the_hub_keeps_says_both_the_count_and_the_power_cycle():

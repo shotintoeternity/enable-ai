@@ -439,19 +439,15 @@ def ask_form(question="", autofocus=False, hero=False, label=None, words=None):
     )
 
 
-#: Which of the two answers a box continues, and which one a thread turn followed.
+#: Which of the two answers a thread turn followed.
 #:
-#: **There are two of these and there have to be two.** Both boxes can be on one page at once,
-#: and two boxes carrying the same words is an ambiguity a reader would resolve by picking
-#: either -- which is the one thing a follow-up must not be, because the two answers are
-#: different kinds of thing and a question aimed at the wrong one comes back wrong.
+#: There were two boxes here until 19 August 2026, one under each answer, and the argument for
+#: two was that a single box would be ambiguous about which answer it continued. The argument
+#: was answered by removing the fork rather than by labelling it: there is one box and one
+#: conversation now, and `follow_answer` is the only label a page renders.
 #:
-#: The word *model* is gone from both, and that is the change of 19 August 2026: it named the
-#: machinery to a reader who has no reason to know there is any. What replaced it names the
-#: thing on the page instead -- the answer just above, or the books -- which is what a reader
-#: is actually choosing between.
-FOLLOWING = ("model", "books")
-FOLLOW_KEYS = {"model": "follow_answer", "books": "follow_books"}
+#: This survives because a turn may still *have* followed either -- an address bookmarked
+#: before the change carries `on=books` -- and the `<summary>` over that turn has to say which.
 FOLLOWED_KEYS = {"model": "followed_answer", "books": "followed_books"}
 
 
@@ -460,13 +456,13 @@ def followup_form(record, on, words=None):
 
     A plain GET form with the turn it follows in two hidden fields, so a thread is an address
     and nothing else -- no session, no cookie, nothing kept on the reader's side. That is what
-    makes it survive the reload path: with no JavaScript the answer page reloads itself every
-    four seconds, and a thread that lived anywhere but the URL would not come back.
+    makes it survive the reload path: with no JavaScript the answer page reloads itself while
+    it waits, and a thread that lived anywhere but the URL would not come back.
 
-    These are rendered only under a **finished** answer, and that is a rule about typing rather
+    This is rendered only under a **finished** answer, and that is a rule about typing rather
     than about taste. While anything is still being written, `ask.js` replaces this whole region
-    once a second and the page's own `meta refresh` replaces it every four; a box a reader had
-    started typing into would be wiped mid-word.
+    once a second and the scriptless page reloads over it; a box a reader had started typing
+    into would be wiped mid-word.
     """
     words = words or Words(DEFAULT_LANGUAGE)
     return """      <form class="ask followup" method="get" action="/ask">
@@ -864,8 +860,10 @@ def ask_page(hub, record, question="", searchable=True, words=None, here=None):
         script=SCRIPT,
     )
 
-    # Without JavaScript the page asks for itself again; with it, `ask.js` replaces the region
-    # above and removes this tag before it ever fires. Both paths end at the same page.
+    # Without JavaScript the page asks for itself again; with it, the tag is inside
+    # `<noscript>` and is never parsed, and `ask.js` replaces the region above instead. Both
+    # paths end at the same page.
+    #
     # How long a scriptless reader waits between reloads, and it is not one number.
     #
     # Four seconds while the answer itself is still being written: there is nothing to read

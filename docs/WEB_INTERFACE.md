@@ -62,20 +62,41 @@ cannot run our script has no way to tell that apart from a hub that has broken. 
 needs script should need it for something a reader gains, not for something that already
 worked without it.
 
-`/ask.js` is the first and so far only script the hub serves. It was built under the old rule —
-script may improve a page that already works, and may never be what makes it work — and it
-still holds to it, because the fallback is worth keeping on its own merits:
+The hub serves two scripts, `/ask.js` and `/lang.js`, and both were built under the old rule —
+script may improve a page that already works, and may never be what makes it work. Both still
+hold to it, because the fallback is worth keeping on its own merits:
 
 - The answer page is rendered whole on the hub, exactly as it was before. With scripting off it
-  carries a `meta refresh` and the entire answer arrives four seconds at a time, which is what
-  it did before this existed.
+  carries a `meta refresh` and the entire answer arrives a reload at a time, which is what it
+  did before this existed.
 - The script asks for `/ask.json` once a second and swaps one element. That fragment is
   rendered by `pages.answer_region`, **the same function that renders it into the page**, so the
   scripted reader and the unscripted reader cannot be served different HTML.
-- The first thing it does is remove the `meta refresh`, and the first thing it checks is that
-  `fetch` exists. A browser too old for the enhancement never loses the fallback.
+- The first thing it checks is that `fetch` exists. A browser too old for the enhancement never
+  loses the fallback.
 - After five consecutive failed polls it reloads the page, which puts the reader back on the
   unscripted path rather than in front of a frozen answer.
+- `/lang.js` submits the language picker when a reader changes it and **removes** the button
+  that would otherwise have to be pressed. Removed rather than hidden: a hidden button is still
+  in the accessibility tree, so a screen reader would announce a control that does nothing.
+  With scripting off the button is there and works.
+
+### The fallback ran for everybody, invisibly, for two days
+
+`ask.js` used to remove the `<meta refresh>` tag and a comment in it claimed that cancelled the
+pending reload. **It does not.** A meta refresh is acted on when it is parsed; removing the
+element afterwards changes nothing. So every answer page hard-reloaded on the timer whether or
+not the script was running, for as long as the grounded pass took — which over the whole archive
+is minutes. Each reload threw away whatever the reader had typed into the follow-up box and
+wherever they had scrolled, and the tag was gone from the DOM every time anybody looked for it.
+
+The fix belongs in the markup rather than in the script: the hub emits the tag inside
+`<noscript>`, which browsers honour at parse time. With script it is never parsed at all.
+
+**And the fallback backs off, because one interval is wrong.** Four seconds while the answer
+itself is still being written costs a reader nothing — there are no words on the page yet. Once
+the answer is there and only the books' pass is outstanding, a reload interrupts somebody who is
+reading, so it goes to twenty and stops when the record is done.
 
 `Content-Security-Policy` moves from `script-src 'none'` to `script-src 'self'`. That still
 refuses every inline script and every other origin, so a reflected `<script>` is as dead as it
@@ -95,13 +116,34 @@ serif. Nothing is downloaded, and a reader can tell what the hub said from what 
 without being told which is which. Line spans and upstream addresses are set in the device's
 monospace face, because they are strings to be compared and typed rather than read.
 
-One colour carries meaning — a deep green used for the state band, links, the cited passage
-and focus rings — and everything else is ink on paper. Contrast survives being rendered in
-grey, because some of these screens have no colour at all.
+**Colour means exactly one thing: a book on this hub backs this.** That is the only fact a
+reader has to understand here and the only one they cannot check for themselves, so it takes
+the whole colour budget and nothing else gets any. The hub's answer and the books' answer are
+the same shape — a rule down the inside edge, same width, same indent — differing only in
+whether that rule is lit. One lit and one not, side by side, is a comparison the eye makes
+before it reads a word, and the citations carry the lit rule too because they are the same
+claim. Links are underlined rather than coloured: a coloured link would spend the signal on
+navigation.
 
-There are no animations, and no large flooded dark areas. That is for the e-ink readers: an
-animation on a display that redraws in seconds is a page that flickers for a minute, and a
-full-bleed dark band is a slow, ugly refresh. Neither is a sacrifice on a phone.
+The accent is lamplight (`#e8b063`) rather than a signal colour, which is what the room this is
+read in actually looks like. Contrast survives being rendered in grey, because some of these
+screens have no colour at all — see [both palettes](#dark-by-default-light-when-the-device-asks)
+for what carries the same distinctions without hue.
+
+**The question is the hero.** The page's head used to be a name, four shelves and a dropdown
+stacked above the box — three decisions in front of somebody who came to ask something — and is
+now one line of small type. The question is set in the reading face as large as the screen
+allows, over a field with a heavy underline: a line to write on is a thing a reader recognises
+without ever having used a search engine. The four tappable questions are full-width rows whose
+rule lights on hover, which teaches the page's one idea before a reader has asked anything. Only
+the hero button is full width; the follow-up is a field and a button on one line, at the size of
+a control rather than a call to action.
+
+There are no animations beyond a focus ring, no gradient, no shadow, and no large flooded dark
+areas. That is for the e-ink readers: an animation on a display that redraws in seconds is a
+page that flickers for a minute, and a full-bleed dark band is a slow, ugly refresh. Neither is
+a sacrifice on a phone. Every target is at least 48 px, and there is a print stylesheet, because
+somebody will carry an answer to someone who cannot come to the hub.
 
 The only graphic is the icon, a few hundred bytes of SVG served by the hub. Images are allowed
 now and would be served the same way, out of `assets/`, but none has been added: a decorative
@@ -295,7 +337,7 @@ reader holding one, that is the measurement that matters.
 
 | Path | What it is |
 |---|---|
-| `/` | The front page. The question, the box, four questions to tap, one link to the books, and the language dropdown. `?lang=` puts the interface into any of twelve languages. |
+| `/` | The front page. The question, the box, four questions to tap, one link to the books, and the language dropdown. `?lang=` puts the interface into any of fifty-eight languages. |
 | `/ask?q=` | One question: its passages, and its answer when the hub has written one. Translated with the rest of the interface, in every state it can be reached in. |
 | `/search?q=` | The words in the books themselves: the passages that match, the terms the hub actually searched for, and no model. |
 | `/library` | Every content pack on the hub and every title in it. |
@@ -520,7 +562,7 @@ it says so plainly rather than hiding the box.
 ### The answer is read from the model as it is written
 
 The model is asked for `stream: true` and the hub keeps what has arrived so far, so each of
-those four-second reloads carries **the answer as far as it has got** rather than another
+those reloads carries **the answer as far as it has got** rather than another
 apology for not having one. It is server-sent events read with nothing but the standard
 library, because this package declares no runtime dependencies and the image keeps that
 promise.
@@ -666,7 +708,7 @@ rather than about the plumbing.
 `/ask?q=…&after=<key>&on=model|books` is the whole of it. No session, no cookie, nothing kept
 on the reader's side. The key a turn is filed under is a hash of the question **and** the turn
 it follows, which is what makes the two waiting paths agree: the scriptless page reloads itself
-every four seconds and `ask.js` polls `/ask.json` once a second, and both resolve the same
+on its own timer and `ask.js` polls `/ask.json` once a second, and both resolve the same
 address to the same record instead of starting a second answer. A bookmark and the back button
 land there too.
 
@@ -731,34 +773,60 @@ getting a thread's turns onto the slot that holds its prefix — a routing decis
 not currently influence. All of it is in
 [`measurements/wp5-follow-up/`](../measurements/wp5-follow-up/follow-up.md).
 
-### Two boxes, each naming the answer it continues
+### One box, at the end, continuing one conversation
 
-There are two follow-up boxes and there have to be two: both can be on one page at once, and
-two boxes carrying the same words is an ambiguity a reader resolves by picking either — which
-is the one thing a follow-up must not be, because the two answers are different kinds of thing
-and a question aimed at the wrong one comes back wrong.
+**Reversed on 19 August 2026.** The answer page carried three forms: ask again at the top, and
+a follow-up box under each of the two answers. Every reply was a decision about which thread to
+continue, which is not what anybody means by a follow-up.
 
-> **Ask more about this answer** · **Ask more about what the books say**
+One of the three could not have worked even in principle. `ask.py` decided on 17 August that
+[a follow-up never searches the books](#a-follow-up-does-not-go-near-the-books) — so the box
+labelled *Ask more about what the books say* was offering something this hub does not do, and
+had been from the day it was added. The argument that there had to be two boxes because a
+single one would be ambiguous about which answer it continued was answered by removing the
+fork, not by labelling it better.
 
-They read *Ask a follow-up about the model's answer* and *…about the books' answer* until 19
-August 2026. The word *model* went for the reason it went everywhere else on this page. The
-second label then spent a few hours as *Ask more about the books*, which was shorter and
-wrong: it offers a reader something this hub does not do. A follow-up continues an **answer**,
-and this hub cannot be asked about the books in general — only about what they were just
-quoted as saying. The longer label costs two English words on the answer page and one ceiling
-raise, both recorded in
-[`scripts/validate_reader_path.py`](../scripts/validate_reader_path.py).
+> **Ask more about this answer**
 
-The `<summary>` over an earlier turn is the same pair in the past tense — *Following the
-answer above*, *Following what the books said* — because it is answering the same question
-about a turn a reader has scrolled back to.
+It sticks to the bottom of the screen, because somebody who has just read an answer should not
+scroll back past three passages to reply. The top form went with the other two: the question is
+already the `h1` directly above it, and the way to start over is the same navigation that was
+always there.
 
-### The box only appears under a finished answer
+The books are support for the answer rather than a second answer beside it. They keep the lit
+rule, because that is still the one thing colour means on this page, and they sit under the
+answer at reading size instead of competing with it.
 
-While anything is still being written, the answer region is replaced once a second by the script
-and every four seconds by the page's own reload. A follow-up box rendered into that would be
-wiped mid-word for a reader typing into it, so both boxes appear together when the whole record
-is done — which is the same `done` the poller stops on.
+**The budget went down, which it had not done before**: fifteen fewer interface words and four
+fewer things to choose between, on the page a reader spends all their time on.
+
+The `<summary>` over an earlier turn still says which answer that turn followed — *Following the
+answer above*, *Following what the books said* — because an address bookmarked before this
+change carries `on=books` and the reader is entitled to know which of the two they are reading
+back.
+
+### The box only appears once nothing is still moving
+
+While anything is being written, the answer region is replaced once a second by the script and
+on the fallback's timer by the page's own reload. A follow-up box rendered into that would be
+wiped mid-word for a reader typing into it, so it appears when the whole record is done — which
+is the same `done` the poller stops on. A **half-written** answer gets the box too, because a
+model that stopped halfway still wrote something worth asking about.
+
+### How the top box was found to be broken before it was removed
+
+Worth keeping, because the report is the only reason the fork above was looked at at all.
+
+It came in as *the enter key isn't even working*, and that is exactly what it looked like. The
+box at the top of an answer page arrived **pre-filled with the question just asked**, so a
+reader pressed Enter and navigated to the identical address: the page reloaded, nothing
+changed, and the reasonable conclusion is that the key is broken. The mechanism was never
+broken — Enter submits in both Chromium and WebKit at 390 px, before and after. What was broken
+was handing somebody a control whose obvious use is a no-op.
+
+Emptying it fixed that. Removing it, a few hours later, was the better answer: the question is
+already the heading above the box, so pre-filling it was also saying it twice, and a page
+already inside a conversation does not need a second way to leave one.
 
 ### What the hub keeps, said where a reader can see it
 
@@ -783,8 +851,8 @@ in a policy nobody opens.
 Every page here was argued for on its own, and every one of those arguments was good. Nothing
 counted what a reader meets across all of them at once until 19 August 2026, and by then the
 interface had a language dropdown — which made the count urgent for a second reason. **Every
-word on a page is a word that has to be translated, twelve times, by somebody who speaks the
-language.** The size of this interface is now a price paid once per language.
+word on a page is a word that has to be translated, once per language, by somebody who speaks
+it.** The size of this interface is a price paid over and over.
 
 So it is counted, and there is a ceiling, and the ceiling is a check rather than a paragraph
 asking the next person to be careful. `make reader-path-check` fails a page that has grown past
@@ -795,9 +863,17 @@ ceilings are in [`scripts/validate_reader_path.py`](../scripts/validate_reader_p
 ### Two numbers, and what is deliberately not counted
 
 **Interface words** are the hub's own text — headings, labels, buttons, the sentence saying
-where an answer came from. **Choices** are the links, buttons, boxes and dropdown options a
-reader has to decide between; two pages with the same word count are not equally easy if one
-asks a reader to pick between nineteen things and the other between nine.
+where an answer came from. **Choices** are the links, buttons and boxes a reader has to decide
+between; two pages with the same word count are not equally easy if one asks a reader to pick
+between nineteen things and the other between nine.
+
+**A `<select>` counts once, and its options count for nothing.** That was a correction, and it
+mattered more than the numbers it changed. The counter had been reading every `<option>` as a
+word on the page and a decision in front of the reader, which is not what a collapsed select
+is: it shows one value until somebody opens it. With fifty-eight languages that made the
+language picker the single most expensive thing on the hub, and put the budget's pressure on
+exactly the wrong lever — *offer fewer languages* — to satisfy a check whose entire purpose is
+protecting readers. The front page went from 77 interface words to 63 the moment it was fixed.
 
 What is *not* counted is what the reader came for: the answer, the passages, a book, a title
 and its author, and their own question printed back at them. Cutting those would not be
@@ -809,7 +885,7 @@ came off a pack manifest rather than out of this interface.
 ### The ceiling is set on English *and* on the worst language
 
 Two numbers per page, and the second one was not enough on its own — which was found by trying
-it rather than by reasoning about it. Chinese is counted by character, because it is written
+it rather than by reasoning about it. CJK is counted by character, because it is written
 without spaces and counting whitespace-separated words would report the Chinese front page as a
 third the size of the English one, making the language with the least room on a small screen
 look like the cheapest. That inflation is real but it is also headroom: a ceiling generous
@@ -825,14 +901,22 @@ aspirational, because a ceiling with slack in it is slack that gets spent. Raisi
 allowed and is meant to be a decision recorded here, not a number nudged to make a check go
 quiet.
 
+**The worst language changed when the pool did.** These ceilings were set when the most
+expensive of twelve was Chinese; the most expensive of fifty-eight is Japanese, which is denser
+still. No page got wordier — the pool it is measured against got harder — and the English
+column, which is the one that catches real growth, did not move except where a raise is written
+down beside it. The raises on record since are the language picker landing on every page (two
+words and one choice, everywhere) and the answer pages carrying the sentence that says this hub
+has not been measured to write in the reader's language.
+
 ### A string is only guarded on a page some state renders
 
 The check walks the pages a reader actually reaches, and that list is the weak point rather
 than the counting. Two things were found by growing it:
 
 - **The sentence in the phone's sign-in window** — the first thing a reader ever reads from
-  this hub, and the one that tells them the window is about to close — was English in all
-  twelve languages, because nothing had ever rendered the front page in that state.
+  this hub, and the one that tells them the window is about to close — was English in every
+  language, because nothing had ever rendered the front page in that state.
 - **The refusal**, which a reader gets when the hub has neither a passage nor a model, was
   worse than untranslated. The sentence was written into the *record* by `ask.py` when the
   question was asked, and a record is cached per question and handed to every reader who asks
@@ -894,26 +978,62 @@ half-broken and because they are where a reader learns what the box is for. Tapp
 therefore sends a non-English question to the model — which is exactly the unmeasured
 behaviour above, arrived at from the interface side.
 
-### Twelve languages, each named in its own script
+### Fifty-eight languages, in two tiers, each named in its own script
 
-`English`, `Español`, `Français`, `Português`, `العربية`, `हिन्दी`, `বাংলা`, `中文`, `Русский`,
-`Kiswahili`, `Bahasa Indonesia`, `اردو`.
+**Twelve until 19 August 2026, and the reasoning that held it at twelve was wrong twice over.**
+
+The first error was structural. *Reading the interface* and *the model writing prose* are
+different promises, and they were conflated. `Qwen3-4B` was measured writing badly in Kiswahili
+and the conclusion drawn was that the hub should not offer Kiswahili — which punishes a reader
+for a limitation in a subsystem they were not asking to use. Somebody with a Kiswahili
+interface can navigate, search the books, open a title and read it. Somebody without one cannot
+use the hub at all. The thing that makes answers pretty was given a veto over the thing that
+decides whether the door opens.
+
+The second was the font argument now struck from this section. Stock Android and iOS render
+Devanagari, Bengali, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Khmer, Burmese, Ethiopic,
+Arabic, Hebrew, CJK and Hangul with nothing downloaded, and a large share of the world's
+most-spoken languages are Latin-script anyway. A handful of genuinely rare scripts had been
+generalised into a blanket blocker.
+
+So there are two tiers, and they are the same table read at two depths:
+
+- **`words.STRINGS` holds the whole interface in twelve languages** — every sentence a reader
+  can reach, down to a licence field label.
+- **`more_languages.CORE` holds the words a reader touches in forty-six more** — the
+  navigation, the question, the box, the button, the four examples, the two answer labels.
+
+Anything missing falls back to English, which is what the fallback has always been for. A
+reader gets their own language for everything they touch and English for a field label behind a
+fold, instead of English for all of it.
 
 **Never the English name of a language.** A reader who cannot read the interface cannot read
 `Arabic` written in English either, and can read `العربية`. The endonym is the one string on
 the page guaranteed to be legible to the person looking for it.
 
-The type they are set in is the device's own. The hub serves no web font — `--sans` and
-`--serif` are the platform stacks — so a script the phone has renders and one it has not shows
-boxes. Shipping a font per script is megabytes against a 512 MiB `/library`, so which scripts a
-hub carries type for is a decision with a cost, and this section does not pretend it has been
-made.
+The type they are set in is still the device's own — the hub serves no web font, and `--sans`
+and `--serif` are the platform stacks — so a script the phone has renders and one it has not
+shows boxes. Shipping a font per script is megabytes against a 512 MiB `/library`. That is a
+real cost for the scripts stock devices genuinely lack; it is not a reason to withhold the
+fifteen writing systems above, which they do not.
+
+### Both promises are now kept, rather than one refused
+
+Every language record carries the answer capability this hub was **measured** at:
+`measured`, `poor` or `untested`, from
+[`measurements/wp5-answer-language/`](../measurements/wp5-answer-language/answer-language.md).
+Where this hub has not been measured to write well, the answer page says so over the answer —
+it can still find books. A smaller promise, kept, rather than a bigger one implied and broken.
+
+None of the forty-six has been read by somebody who speaks it. Neither have the twelve. That is
+a reason to get them reviewed, and not a reason to leave a reader with a page they cannot read
+at all.
 
 ### The choice lives in the URL and nowhere else
 
 `?lang=sw` is the whole of it. No cookie, no session, nothing kept on the reader's side — the
 same rule [a conversation](#a-thread-is-a-url-and-nothing-else) is held to. So a language
-survives a bookmark, the back button, the scriptless four-second reload and a hub restart, and
+survives a bookmark, the back button, the scriptless reload and a hub restart, and
 a hub that keeps no record of what anyone read has nothing new to keep.
 
 It costs two things, and both are paid rather than avoided:
@@ -929,27 +1049,46 @@ A `lang` nobody recognises — a typo, a stale bookmark, something hostile — i
 English rather than with an error. It is a value that arrived over the network, and the page a
 reader would have got without it is the only sane answer to all three.
 
-### The dropdown is a form with a button, and that is deliberate
+### The dropdown is a form with a button, and the script only takes the button away
 
-A `<select>` that submits itself on change needs JavaScript, and would be the one control on
-this hub a reader without it could not use. The rule this project set for script in advance is
-that it may improve a page that already works and may never be what makes it work, so the
-picker is a plain GET form with a submit button beside it.
+A `<select>` that submits itself on change needs JavaScript, and a picker that *only* worked
+that way would be the one control on this hub a reader without script could not use. The rule
+this project set for script in advance is that it may improve a page that already works and may
+never be what makes it work — so the picker is a plain GET form with a submit button, and
+`/lang.js` is the improvement layered on top: picking a language submits immediately, and the
+button is **removed** rather than hidden, because a hidden button is still in the accessibility
+tree and a screen reader would announce a control that does nothing. With scripting off the
+button is there and works.
 
-It is on the front page and nowhere else. It is a form, and a form on a page whose address
-already carries a question would either throw that question away when it submitted or have to
-copy every parameter the page arrived with. The front page has no such address; once the choice
-is made there, every link on every other page carries it, so the rest of the interface follows
-without a control of its own.
+The word *Language* above the control is for a screen reader only. The control is a list of
+language names in their own scripts: it says what it is to anyone who can see it, and the label
+was one more English word on a page a reader may not read English on.
+
+**It is on every page, as of 19 August 2026.** It was on the front page alone, and the reason
+written down for that was that a GET form on a page whose address already carries a question
+would throw that question away when it submitted — *unless it carried a copy of every parameter
+the page arrived with*. That last clause is the answer rather than the objection. The parameters
+are in the request; copying them into hidden fields is four lines, and nobody had written them.
+
+What it cost in the meantime: a reader who landed on an answer, a book or a search in a language
+they could not read had no way to change it. They had to find their way back to the front page
+and start over, in a language they could not read. With twelve languages that was a nuisance.
+With fifty-eight it is the difference between the interface being translated and the translation
+being reachable. `lang` is the one parameter the picker does not copy, because the `<select>` is
+the field that carries it. Two words and one choice on every page, and the budget records it as
+worth paying.
 
 ### What has been checked here, and what has not
 
 Every language has been rendered and asserted in tests: the words change, the links and forms
 carry the choice, `lang` and `dir` land on the document, and an unrecognised `lang` comes back
-in English. **None of these pages has been looked at by a person in a browser** — not the
-right-to-left layout, not the Chinese or Bengali type, not the dropdown with a dozen scripts in
-it. `make web-ui-serve` then `/?lang=ar` is the whole of what that would take on a desktop; on
-a phone it waits on the same access point everything else in this document waits on.
+in English.
+
+**The pages have now been looked at, at 390 px, in a browser** — which is how the
+right-to-left defect in the next section but one was found, in the first minute. What has not
+happened is a phone: a real device, held by a person, with the mobile data off. That waits on
+the same access point everything else in this document waits on. Nor has any translation been
+read by somebody who speaks the language.
 
 ### What is translated so far, and what is not
 
@@ -972,10 +1111,10 @@ words on the reader's path were English whatever language a reader picked. They 
 all fifty are on `/search`.** A hand-written list of what to translate is how a string gets
 missed; this cannot miss one, and `make reader-path-check` fails if one comes back.
 
-The strings live in `words.py` **one row per sentence, with its twelve renderings under it**,
-rather than one dictionary per language. That is for the job the table has rather than the one
-a program wants: somebody has to read every one of these in a language they speak, and they
-should not have to find a sentence in twelve places two hundred lines apart to check it.
+The strings live in `words.py` **one row per sentence, with its renderings under it**, rather
+than one dictionary per language. That is for the job the table has rather than the one a
+program wants: somebody has to read every one of these in a language they speak, and they
+should not have to find a sentence in a dozen places two hundred lines apart to check it.
 
 **None of these translations has been reviewed by a native speaker.** They are written to be
 plain rather than clever. Every one of them should be read by somebody who speaks it before

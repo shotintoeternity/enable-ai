@@ -17,9 +17,11 @@ questions a reader can tap and a language dropdown**, and everything else on it 
 long: the seven headings a reader used to get past are down to two, and one link goes to the
 books. A hub whose main capability is that it will answer you should not open by describing
 itself. The dropdown is the only thing that has gone back onto the page, because a reader who
-cannot read it cannot use anything else on it. All of it has been read in a desktop browser and
-none of it on a phone. `enable-ai-client` remains a terminal shell rather than something to hand a
-reader.
+cannot read it cannot use anything else on it — and it is now on every page rather than that one,
+so a reader who lands somewhere in a language they cannot read can change it where they are. The
+pages have been read in a desktop browser and rendered at 390px, which is how the Arabic layout
+was found to be ten thousand pixels wide; none of them has been read on a real phone.
+`enable-ai-client` remains a terminal shell rather than something to hand a reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
 network, can open a page and ask a question **in a language its owner reads**, receive an
@@ -65,8 +67,12 @@ workstation; the first row below waits on nothing and constrains all of them.
       framework and no build step — and `make web-ui-serve` serves those pages on the local
       network. The clause about JavaScript being unavailable was **reversed on 13 August
       2026**: script and images are allowed, the hub still serves every byte of both, and no
-      page has been given a scripted-only path yet. What is left is the last clause and only
-      that clause: nobody has read one on a phone.
+      page has been given a scripted-only path yet. A second script joined `ask.js` on 19
+      August — `lang.js`, which submits the language picker and removes the button underneath
+      it — and it is held to the same rule: the form works without it. What is left is the last
+      clause and only that clause: **nobody has read one on a phone.** The pages have now been
+      rendered headless at 390px, which found a right-to-left defect in its first minute and is
+      still not a device somebody is holding — it uses this Mac's fonts, not an old Android's.
 - [ ] WP5: Serve the interface from the image, as a service the health check can see. The
       [Service Set](docs/OS_IMAGE.md#service-set) names an OpenAI-compatible API and a retrieval
       service; a hub also has to serve the pages themselves, and nothing in the build installs a
@@ -150,6 +156,31 @@ workstation; the first row below waits on nothing and constrains all of them.
       line on the way in, with every inline marker needing its pair so a half-written answer
       never turns bold halfway. Two labels tell the answers apart — *From the model* and
       *From the books on this hub* — replacing a disclaimer sentence over the first of them.
+      **Asking is now one conversation with one box.** The answer page carried three forms —
+      ask again at the top, follow the hub's answer, follow the books' answer — so every reply
+      was a decision about which thread to continue, which is not what anybody means by a
+      follow-up; and one of the three could not have worked even in principle, because
+      `ask.py` decided on 17 August that a follow-up never searches the books. There is one box
+      now, at the end, stuck to the bottom of the screen so somebody who has just read an
+      answer does not scroll back past three passages to reply. **The budget went down, which
+      it had not done before**: fifteen fewer interface words and four fewer choices on the
+      page a reader spends all their time on
+      ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#one-box-at-the-end-continuing-one-conversation)).
+      That fork was looked at at all because of a report — *the enter key isn't even working* —
+      against the box at the top, which arrived pre-filled with the question just asked, so
+      pressing Enter navigated to the identical address. The key was fine in both Chromium and
+      WebKit at 390px; what was broken was handing somebody a control whose obvious use is a
+      no-op. **And the page no longer reloads itself on top of the reader.** It hard-reloaded
+      every four seconds, with or without JavaScript, for as long as the grounded pass ran —
+      minutes, over the whole archive — throwing away whatever had been typed and wherever the
+      reader had scrolled. The cause was a false statement in a comment: `ask.js` removed the
+      `<meta refresh>` tag and claimed that cancelled the pending reload, and it does not, so
+      the scriptless fallback was running for everybody, invisibly, with the tag gone from the
+      DOM every time anybody looked. The tag is emitted inside `<noscript>` now, which browsers
+      honour at parse time, and the fallback itself backs off from four seconds to twenty once
+      there is an answer on the page to interrupt
+      ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-fallback-ran-for-everybody-invisibly-for-two-days)).
       What is left is the phone: nothing has been read on one.
 - [ ] WP5: Let a reader search the books themselves. **Built, and not yet run at archive
       scale.** `/search?q=` is the same index, the same planner and the same citation links
@@ -175,7 +206,7 @@ workstation; the first row below waits on nothing and constrains all of them.
       machine against the 16.96 GB index and recorded. And nothing has been read on a phone.
 - [ ] WP5: Hold the interface to as little as it can be, and make that a check rather than a
       habit. **Built on 19 August 2026, and it has already refused things.** Every page a
-      reader can reach is counted in all twelve languages —
+      reader can reach is counted in every language the hub offers —
       [`scripts/measure_reader_path.py`](scripts/measure_reader_path.py) — and
       [`scripts/validate_reader_path.py`](scripts/validate_reader_path.py) fails one that has
       grown past what it was measured at, the way
@@ -192,6 +223,15 @@ workstation; the first row below waits on nothing and constrains all of them.
       a link, and the seventeen licence labels that sat under every book
       ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#what-a-reader-has-to-get-through-and-the-ceiling-on-it),
       [`measurements/wp5-reader-path/`](measurements/wp5-reader-path/reader-path.md)).
+      **The budget was also wrong once, and the correction is worth more than the numbers it
+      changed.** It counted every `<option>` in the language picker as a word on the page and a
+      decision in front of the reader. A collapsed `<select>` shows one value until somebody
+      opens it. Counting fifty-eight of them made the picker the most expensive thing on the
+      hub and put pressure on exactly the wrong lever — *offer fewer languages* — to satisfy a
+      check whose whole purpose is protecting readers. A select counts once now and its options
+      for nothing, and the front page went from 77 interface words to 63. The worst language
+      also changed with the pool: it was Chinese out of twelve and is Japanese out of
+      fifty-eight, which is denser still, and no page got wordier to cause it.
       What is left is two things. **The ceilings are numbers, not judgements**: each is what its
       page cost the day it was measured, and nobody has said what a page *should* cost to a
       reader who has never used an interface — that answer comes from watching one, which has
@@ -201,9 +241,9 @@ workstation; the first row below waits on nothing and constrains all of them.
       sentence a reader meets in the phone's sign-in window. Done when a page has been read by
       somebody who has not used an interface before and the ceilings have been revised, or kept,
       against what that showed.
-- [ ] WP5: Put the interface into the reader's language. **The front page is built; nobody has
-      looked at it.** A dropdown on the front page, added 19 August at the owner's
-      direction, offers twelve languages — English, Español, Français, Português, العربية,
+- [ ] WP5: Put the interface into the reader's language. **Fifty-eight languages, on every
+      page, and now looked at.** A dropdown, added 19 August at the owner's
+      direction, first offered twelve languages — English, Español, Français, Português, العربية,
       हिन्दी, বাংলা, 中文, Русский, Kiswahili, Bahasa Indonesia, اردو — each named in its own
       script, because a reader who cannot read the interface cannot read *Arabic* written in
       English either. Picking one changes the question the page asks, the hint and button under
@@ -215,9 +255,37 @@ workstation; the first row below waits on nothing and constrains all of them.
       so every internal link carries it and every form carries it as a hidden field, and a
       `lang` nobody recognises is answered in English rather than with an error. The dropdown
       is a plain GET form with a button: a `<select>` that needs a script to submit itself
-      would be the one control here a reader without scripting could not use
+      would be the one control here a reader without scripting could not use, and
+      [`lang.js`](tools/enable_ai_web/assets/lang.js) is layered on top of that rather than
+      under it — picking a language submits, and the button is *removed* rather than hidden,
+      because a hidden button is still in the accessibility tree
       ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-reader-picks-the-language-and-the-interface-changes-words)).
+      **Twelve became fifty-eight on 19 August 2026, and the reasoning that held it at twelve
+      was wrong twice over.** Reading the interface and having the model write prose are
+      different promises, and they had been conflated: the model was measured writing badly in
+      Kiswahili and the conclusion drawn was that the hub should not offer Kiswahili, which
+      punishes a reader for a limitation in a subsystem they were not asking to use. Somebody
+      with a Kiswahili interface can navigate, search, open a title and read it; somebody
+      without one cannot use the hub at all. The font argument was lazy too — stock Android and
+      iOS render Devanagari, Bengali, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Khmer,
+      Burmese, Ethiopic, Arabic, Hebrew, CJK and Hangul with nothing downloaded, and a handful
+      of genuinely rare scripts had been generalised into a blanket blocker. So: two tiers.
+      `words.STRINGS` keeps the whole interface in twelve; `more_languages.CORE` carries the
+      words a reader touches — navigation, the question, the box, the button, the four
+      examples, the two answer labels — in forty-six more, with English underneath for anything
+      missing. Every language record now carries its **measured** answer capability, and where
+      this hub has not been measured to write well the answer page says so over the answer: it
+      can still find books ([`tools/enable_ai_web/more_languages.py`](tools/enable_ai_web/more_languages.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#fifty-eight-languages-in-two-tiers-each-named-in-its-own-script)).
+      **The picker is on every page**, as of the same day. It was on the front page alone, and
+      the reason written into the code was that a GET form on a page whose address carries a
+      question would throw that question away — *unless it carried a copy of every parameter
+      the page arrived with*. That last clause was the answer rather than the objection: the
+      parameters are in the request and copying them into hidden fields is four lines. Until
+      somebody wrote them, a reader who landed on an answer, a book or a search in a language
+      they could not read had to find their way back to the front page and start over, in a
+      language they could not read.
       **The reader's own path is now translated end to end**, as of 19 August 2026: the front
       page, the sentence that reaches a reader before it in the phone's sign-in window, `/ask`
       in all nine states it can be reached in, `/library`, the reading view down to its
@@ -230,15 +298,24 @@ workstation; the first row below waits on nothing and constrains all of them.
       The strings also moved into one row per sentence with its twelve renderings under it,
       rather than one dictionary per language, because the next thing that has to happen to
       them is that somebody reads each one in a language they speak.
+      **They have now been rendered, and the first minute of it found a defect every check
+      here had passed over.** The skip link was hidden with `left: -9999px`, which is the usual
+      trick and is wrong in a right-to-left document: the inline start is the right edge, so an
+      element pushed 9999px left creates ten thousand pixels of scrollable page. In Arabic at
+      390px the whole interface was a narrow strip down the right of a **20,778-pixel-wide**
+      document. It cost nothing in English, which is why nothing found it — the tests assert on
+      markup, the origin check parses documents and the budget counts words, three true
+      statements about a page nobody had looked at
+      ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#rendering-it-is-a-check-nothing-else-replaces)).
       What is left is three things. **`/search` is still English underneath a translated
       navigation** — deliberately last, because it is the page for a reader who wants to hold
       the words themselves rather than the one every reader lands on; its fifty words are
       counted and have a ceiling so they cannot grow. **No translation has been read by anyone
       who speaks the language**; they are written to be plain rather than clever and that is
-      not the same as being right, and there are now about eighty rows of them. And **no page
-      in any of these languages has been read on a phone**, which is where a script the device
-      has no font for shows as boxes — nor, for that matter, on a desktop: `make web-ui-serve`
-      and `/?lang=ar` is all it would take and nobody has done it. Done when every page a
+      not the same as being right, and with the second tier there are now several hundred of
+      them. And **no page in any of these languages has been read on a real phone** — a
+      headless browser at 390px is not a device somebody is holding, and it renders whatever
+      fonts this Mac has rather than whatever an old Android has. Done when every page a
       reader can reach is in the language they picked, each language has been read by somebody
       who speaks it, and a non-Latin and a right-to-left page have been read on a real phone.
 - [x] WP5: Answer in the language the question was asked in. **Built 19 August 2026, and the
@@ -255,17 +332,33 @@ workstation; the first row below waits on nothing and constrains all of them.
       The plumbing is not implicated: the three that work take the same path and the same
       instruction. It is a 4B model at Q4 with weak coverage of exactly the languages these
       hubs are for. What is left is the decision that follows, below.
-- [ ] WP5: Stop offering languages this hub cannot answer in. Putting a language in the
-      dropdown is a promise a hub can answer in it, and on the measurement above four of the
-      twelve cannot be kept. Fluent and wrong is the worst of the failures, not the least: a
-      reader who cannot check the claim reads a confident Bengali paragraph and has no way to
-      tell it from the Spanish one, which is correct, and *No book here says this* over the top
-      is true and not enough. Three ways out, none free: a larger or differently-trained model,
-      which changes both `docs/HARDWARE.md` and a wait already at ~60 s on four CPU cores; a
-      recorded per-language capability, so a hub offers what it can do and tells a reader
-      plainly that it can show them books but not write for them; or books-only for those
-      languages, since retrieval is language-independent and already works. Done when a hub
-      cannot offer a language it has not been measured to answer in.
+- [x] WP5: Stop the model's weakness deciding who gets an interface. **This row asked for the
+      wrong thing and the answer is a reversal of it.** It was written as *stop offering
+      languages this hub cannot answer in*, with a Done clause reading "a hub cannot offer a
+      language it has not been measured to answer in" — and that clause is the error. Putting a
+      language in the dropdown is two promises, not one: that a reader can *read* the interface,
+      and that the model can *write* prose. Withholding the first because the second is weak
+      punishes somebody for a limitation in a subsystem they were not asking to use. A reader
+      with a Kiswahili interface can navigate, search the books, open a title and read it; a
+      reader without one cannot use the hub at all.
+      **So both promises are now kept separately rather than one refused.** Every language
+      record carries the answer capability this hub was measured at — `measured`, `poor` or
+      `untested`, from
+      [`measurements/wp5-answer-language/`](measurements/wp5-answer-language/answer-language.md) —
+      and where this hub has not been measured to write well, the answer page says so over the
+      answer: *This hub has not been checked for writing in this language. It can still find
+      books for you.* A smaller promise, kept, instead of a bigger one implied and broken. The
+      interface went the other way at the same time, from twelve languages to fifty-eight
+      ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
+      [`tools/enable_ai_web/more_languages.py`](tools/enable_ai_web/more_languages.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#both-promises-are-now-kept-rather-than-one-refused)).
+      Fluent and wrong is still the worst of the model's failures and the label above it is
+      still not a fix for it; what changed is that it is no longer treated as a reason to shut
+      a reader out. The three ways out the original row listed — a larger or differently-trained
+      model, a recorded per-language capability, books-only for the weak languages — are still
+      the three, and the second is the one that got built. Forty-six of the fifty-eight are
+      `untested` and the page says `untested` rather than implying anything, which is the
+      remaining honest gap: measuring them is the answer-language row's work, not this one's.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
