@@ -655,7 +655,7 @@ The page says all three, in that order, above the passages:
 > Searched for `snake`, `bite`, `treat`.
 > Not searched for: `how`, `i`, `a` — ordinary words that appear in almost every book, and so
 > cannot tell one from another.
-> Set aside as too common in this library to narrow anything down: `do`.
+> Set aside as too common in the books here to narrow anything down: `do`.
 
 A reader who cannot see this cannot tell a bad match from a dropped word, and will conclude the
 library does not have something it has.
@@ -670,12 +670,20 @@ are the closest thing there was*, so the page says which:
 
 > Every passage below has all of them.
 
-> Only 1 passage has all of the words, so this also shows passages with any one of them.
+> Passages with all of these words: 1. So this also shows passages with any one of them.
 
 A reader shown the widened set as though it were the strict one concludes the library is worse
 than it is. A count is used rather than an adjective because the planner widens whenever the
 strict rung returns fewer than the limit, which on a ten-result page is most of the time — it
 is a normal thing that happened, not a failure, and it should read like one.
+
+**The count is its own sentence because of translation, and the English is better for it.** It
+used to read *Only 1 passage has all of the words, so this also shows…* — one sentence built
+from two fragments assembled in English word order, which no other language survives. Splitting
+it also removed the plural agreement: *Passages with all of these words: 1.* takes a bare
+integer, so one row per language covers zero, one and many in languages whose plurals do not
+work like English's. When the hub does not have the count, the sentence is simply left out
+rather than degrading into a third fragment.
 
 ### Where the box is, and where it is not
 
@@ -1090,26 +1098,41 @@ happened is a phone: a real device, held by a person, with the mobile data off. 
 the same access point everything else in this document waits on. Nor has any translation been
 read by somebody who speaks the language.
 
-### What is translated so far, and what is not
+### What is translated: all of it
 
-**Everything on the reader's path, as of 19 August 2026.** The front page and the sentence
-that arrives before it in a phone's sign-in window; `/ask` in all nine states a reader can
-land on it in, including the two failures, the refusal, and a page carrying a conversation; `/library`; the
-reading view, down to the provenance and licence field labels; and the page a reader gets at an
-address the hub does not serve.
+**Every page a reader can reach, as of 23 August 2026.** The front page and the sentence that
+arrives before it in a phone's sign-in window; `/ask` in all nine states a reader can land on it
+in, including the two failures, the refusal, and a page carrying a conversation; `/library`; the
+reading view, down to the provenance and licence field labels; the page a reader gets at an
+address the hub does not serve; and `/search` in all four of its states.
 
-**`/search` is not**, and that is a decision rather than an oversight. It is the page for a
-reader who wants to hold the words themselves rather than the one every reader lands on, and
-its fifty English words are the whole of what is left — they are counted, they have a ceiling
-so they cannot grow, and they are a row in [`TASKS.md`](../TASKS.md).
+`/search` was the exception until then, and it was a decision rather than an oversight — it is
+the page for a reader who wants to hold the words themselves rather than the one every reader
+lands on, so it went last. Its fifty English words were counted and had a ceiling so they could
+not grow while they waited.
 
 That claim is not a reading of the source. It is
 [measured](../measurements/wp5-reader-path/reader-path.md): each page is rendered in English
 and in Kiswahili and compared run by run, and a sentence that comes out identical in two
 languages that share no vocabulary is one still sitting in the markup. **322 of 516 interface
-words on the reader's path were English whatever language a reader picked. They are now 50, and
-all fifty are on `/search`.** A hand-written list of what to translate is how a string gets
-missed; this cannot miss one, and `make reader-path-check` fails if one comes back.
+words on the reader's path were English whatever language a reader picked on 19 August. It is
+now 0 of 946.** A hand-written list of what to translate is how a string gets missed; this
+cannot miss one, and `make reader-path-check` fails if one comes back.
+
+**Two English sentences on `/search` were rewritten rather than translated.** The count line was
+assembled from *Only 3 passages has all of* plus *the words, so this also shows…* — one sentence
+built out of two fragments in English word order, which no other language survives. It is two
+whole sentences now, and the count one takes a bare integer so a single row per language covers
+zero, one and many. And the no-results advice ended *so `lockjaw` finds what `tetanus
+prophylaxis` may not*: a good sentence made of two English medical words, where choosing the
+equivalent pair in Bengali is authorship rather than translation and getting it wrong teaches a
+reader the wrong word for a disease. The advice stands without the example.
+
+**Three of `/search`'s four states had never been rendered by anything**, so their words were
+guarded by nothing — the same weak point recorded above under
+[a string is only guarded on a page some state renders](#a-string-is-only-guarded-on-a-page-some-state-renders).
+The empty box, the no-results advice and the not-yet-indexed notice are all in the measurement
+now, which is what makes their words translatable in practice rather than in principle.
 
 The strings live in `words.py` **one row per sentence, with its renderings under it**, rather
 than one dictionary per language. That is for the job the table has rather than the one a

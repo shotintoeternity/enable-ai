@@ -41,6 +41,17 @@ def _text(value):
     return escape(str(value or ""))
 
 
+def _format(template, *parts):
+    """A translated sentence with already-safe markup dropped into its `{0}` slots.
+
+    The sentence is the hub's own and is escaped; the parts are markup this module built
+    itself, such as the `<span class="term">` list of search terms. Escaping the whole thing
+    after substitution would print the tags at the reader; escaping neither would let a
+    translation with a `<` in it write markup. So: escape the template, substitute the parts.
+    """
+    return escape(str(template)).format(*parts)
+
+
 #: A citation marker as the model is asked to write them: `[C1]`.
 CITATION_MARKER = re.compile(r"\[(C\d+)\]")
 
@@ -1070,7 +1081,7 @@ def _terms(words):
     return ", ".join('<span class="term">{0}</span>'.format(_text(word)) for word in words)
 
 
-def _plan_notes(plan, everyday=()):
+def _plan_notes(plan, everyday=(), words=None):
     """What one index did with the words, as sentences a reader can act on.
 
     Three things can happen to a word between the box and the index, and only the first is
@@ -1079,22 +1090,31 @@ def _plan_notes(plan, everyday=()):
     too much of this library to narrow anything down. A reader who is shown only the passages
     cannot tell a bad match from a word that was never used, which is the whole reason this
     block is on the page.
+
+    **The count and what follows it are two sentences, and they used to be one.** The page
+    assembled *Only 3 passages has all of* and *the words, so this also shows...* into a single
+    line built out of two fragments in English word order, which no other language survives.
+    Each half is a whole sentence now, so each can be written the way its own language writes
+    it -- and the count sentence is simply left out when the hub does not have the number,
+    rather than turning into a fourth English fragment.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     answered = plan.get("answered_by")
     notes = []
     if not answered or not answered.get("terms"):
         return notes
 
-    notes.append("<p>Searched for {0}.</p>".format(_terms(answered["terms"])))
+    notes.append(
+        "<p>{0}</p>".format(_format(words["searched_for"], _terms(answered["terms"])))
+    )
     # Second, because it is the other half of the same sentence: these are the words the
     # reader typed that the first line does not account for.
-    notes.extend(_everyday_note(everyday))
+    notes.extend(_everyday_note(everyday, words))
 
     dropped = list(plan.get("dropped") or [])
     if dropped:
         notes.append(
-            """<p class="aside">Set aside as too common in this library to narrow anything
-        down: {0}.</p>""".format(_terms(dropped))
+            '<p class="aside">{0}</p>'.format(_format(words["set_aside"], _terms(dropped)))
         )
 
     # How hard the search had to be to fill the page. The planner requires every word first
@@ -1109,40 +1129,46 @@ def _plan_notes(plan, everyday=()):
 
     if answered.get("operator") == "OR":
         notes.append(
-            """<p class="aside">{count} the words, so this also shows passages with any one
-        of them.</p>""".format(count=_all_of_them(strictest))
+            '<p class="aside">{0}{1}</p>'.format(
+                _how_many_had_all(strictest, words), _text(words["widened_any"])
+            )
         )
     elif given_up:
         notes.append(
-            """<p class="aside">{count} the words, so {terms} was given up and these are the
-        passages with the rest.</p>""".format(
-                count=_all_of_them(strictest), terms=_terms(given_up)
+            '<p class="aside">{0}{1}</p>'.format(
+                _how_many_had_all(strictest, words),
+                _format(words["widened_drop"], _terms(given_up)),
             )
         )
     elif len(answered["terms"]) > 1:
-        notes.append('<p class="aside">Every passage below has all of them.</p>')
+        notes.append('<p class="aside">{0}</p>'.format(_text(words["all_have"])))
     return notes
 
 
-def _all_of_them(hits):
-    """How many passages had every word, when the search had to widen past requiring them."""
+def _how_many_had_all(hits, words):
+    """The count sentence, or nothing at all when the hub does not have the count.
+
+    No plural forms and no agreement: *Passages with all of these words: 3.* takes a bare
+    integer, so one row per language covers zero, one and many, in languages whose plurals do
+    not work like English's.
+    """
     if hits is None:
-        return "Not enough passages have all of"
-    if hits == 0:
-        return "No passage has all of"
-    return "Only {0} passage{1} has all of".format(hits, "" if hits == 1 else "s")
+        return ""
+    return _format(words["with_all"], str(hits)) + " "
 
 
-def _everyday_note(everyday):
+def _everyday_note(everyday, words=None):
+    words = words or Words(DEFAULT_LANGUAGE)
     if not everyday:
         return []
     return [
-        """<p class="aside">Not searched for: {0} &mdash; ordinary words that appear in
-        almost every book, and so cannot tell one from another.</p>""".format(_terms(everyday))
+        '<p class="aside">{0}</p>'.format(
+            _format(words["not_searched_for"], _terms(everyday))
+        )
     ]
 
 
-def _searched_block(account):
+def _searched_block(account, words=None):
     """The words the hub searched for, above the passages they found.
 
     A plan belongs to an index, and a hub can carry several packs whose term statistics differ,
@@ -1151,6 +1177,7 @@ def _searched_block(account):
     when they actually diverge, because a reader should not be made to read the same sentence
     twice to find out they are the same.
     """
+    words = words or Words(DEFAULT_LANGUAGE)
     packs = account.get("packs") or []
     everyday = account.get("everyday") or []
 
@@ -1174,14 +1201,17 @@ def _searched_block(account):
     for group in grouped:
         # The everyday words are a property of the question, not of an index, so they are said
         # once under the first plan rather than repeated under every pack.
-        notes = _plan_notes(group["plan"], everyday if not blocks else ())
+        notes = _plan_notes(group["plan"], everyday if not blocks else (), words)
         if not notes:
             continue
         if len(grouped) > 1:
             notes.insert(
                 0,
-                "<p class=\"aside\">In {0}:</p>".format(
-                    ", ".join(_text(str(pack.get("id"))) for pack in group["packs"])
+                '<p class="aside">{0}</p>'.format(
+                    _format(
+                        words["in_pack"],
+                        ", ".join(_text(str(pack.get("id"))) for pack in group["packs"]),
+                    )
                 ),
             )
         blocks.extend(notes)
@@ -1192,7 +1222,9 @@ def _searched_block(account):
         # can do, and it is more useful than an empty result list.
         if not everyday:
             return ""
-        blocks = ["<p>There was nothing in that to search for.</p>"] + _everyday_note(everyday)
+        blocks = [
+            "<p>{0}</p>".format(_text(words["nothing_to_search"]))
+        ] + _everyday_note(everyday, words)
     return """      <div class="searched">
         {notes}
       </div>
@@ -1212,12 +1244,15 @@ def search_page(hub, terms, hits, account, searchable=True, words=None, here=Non
     """
     words = words or Words(DEFAULT_LANGUAGE)
     form = """      <form class="find" method="get" action="/search">
-        <label for="q">Search the words in the books themselves</label>
+        <label for="q">{label}</label>
         <input id="q" type="search" name="q" value="{terms}" autocomplete="off"
-               placeholder="splint a broken arm"{autofocus}>{carried}
-        <button type="submit">Search</button>
+               placeholder="{placeholder}"{autofocus}>{carried}
+        <button type="submit">{find}</button>
       </form>
 """.format(
+        label=_text(words["find_label"]),
+        placeholder=_attr(words["find_placeholder"]),
+        find=_text(words["find"]),
         terms=_attr(terms or ""),
         autofocus=" autofocus" if not (terms or "").strip() else "",
         carried=_carried(words),
@@ -1226,52 +1261,58 @@ def search_page(hub, terms, hits, account, searchable=True, words=None, here=Non
     if not searchable:
         body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
     <div class="wrap">
-      <h1>Search the books</h1>
-      <p class="lede">Nothing on this hub is searchable yet. A collection has to be indexed
-      before its text can be searched; the library itself is still readable.</p>
+      <h1>{title}</h1>
+      <p class="lede">{lede}</p>
       <a class="action" href="{library}">
-        <span class="label">Browse the library</span>
+        <span class="label">{back}</span>
       </a>
     </div>
   </main>
-""".format(library=words.link("/library"))
-        return document(hub, "Search the books", body, words=words)
+""".format(
+            title=_text(words["search_title"]),
+            lede=_text(words["not_searchable"]),
+            back=_text(words["back_to_library"]),
+            library=words.link("/library"),
+        )
+        return document(hub, words["search_title"], body, words=words)
 
     if not (terms or "").strip():
-        results = """      <p class="lede">This searches the text inside the books, not their titles.
-      Type the words you would expect to find in the passage you are looking for, and the
-      hub shows the passages that have them, with the book each one came from. No model is
-      involved and nothing is written for you.</p>
-      <p class="lede">Looking for a book by name instead? That is
-      <a href="{catalogue}">the catalogue</a>.</p>""".format(
-            catalogue=words.link("/catalogue")
+        results = """      <p class="lede">{lede}</p>
+      <p class="lede">{by_name} <a href="{catalogue}">{catalogue_label}</a>.</p>""".format(
+            lede=_text(words["search_lede"]),
+            by_name=_text(words["search_by_name"]),
+            catalogue_label=_text(words["search_catalogue"]),
+            catalogue=words.link("/catalogue"),
         )
         searched = ""
     elif hits:
-        results = """      <h2 class="foundhead">{count} passage{plural}</h2>
+        results = """      <h2 class="foundhead">{count}</h2>
 {sources}""".format(
-            count=len(hits),
-            plural="" if len(hits) == 1 else "s",
+            count=_format(words["search_found"], str(len(hits))),
             sources=_citation_list(hits, marks=False, words=words),
         )
-        searched = _searched_block(account)
+        searched = _searched_block(account, words)
     else:
-        results = """      <p class="lede">No passage in the books on this hub has those words.
-      Try fewer words, or a plainer one: the index holds the words the books actually use,
-      so <em>lockjaw</em> finds what <em>tetanus prophylaxis</em> may not.</p>"""
-        searched = _searched_block(account)
+        # The advice used to end *so `lockjaw` finds what `tetanus prophylaxis` may not*,
+        # which is a good sentence and two English medical words. Picking the equivalent pair
+        # in Bengali is authorship rather than translation, and getting it wrong teaches a
+        # reader the wrong word for a disease. The advice stands without the example.
+        results = """      <p class="lede">{none} {rest}</p>""".format(
+            none=_text(words["search_none"]), rest=_text(words["search_none_rest"])
+        )
+        searched = _searched_block(account, words)
 
     body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
     <div class="wrap">
-      <h1>Search the books</h1>
+      <h1>{title}</h1>
 {form}{searched}
 {results}
     </div>
   </main>
-""".format(form=form, searched=searched, results=results)
+""".format(title=_text(words["search_title"]), form=form, searched=searched, results=results)
     return document(
         hub,
-        "Search the books",
+        words["search_title"],
         body,
         description=(
             "Search the words inside every book on this hub, and read the passages that "

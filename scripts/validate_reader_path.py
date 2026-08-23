@@ -20,9 +20,10 @@ What is checked, per page:
 - **Interface words in English** -- the hub's own text, which a reader must get through before
   reaching what they came for. Not the answer, not the passages, not a book: cutting those
   would not be simplification.
-- **Interface words in the most expensive of the twelve languages.** Both are needed; see
+- **Interface words in the most expensive language the hub offers.** Both are needed; see
   `CEILINGS`.
-- **Choices** -- links, buttons, boxes and dropdown options a reader must decide between.
+- **Choices** -- links, buttons and boxes a reader must decide between. A `<select>` counts
+  once and its options for nothing: a collapsed one shows a single value until it is opened.
 - **That nothing on the page is still English** after a reader picks another language, which is
   decided by rendering it twice and comparing rather than by anybody keeping a list.
 
@@ -104,14 +105,26 @@ CEILINGS = {
     "library":             ( 25,   35,   12),
     "reading":             ( 45,   70,   11),
     "not-found":           ( 40,   55,    9),
-    # `/search` is the page for a reader who wants to hold the words themselves, and the one
-    # still written in English underneath a translated navigation.
-    "search":              ( 70,   75,   15),
+    # `/search` is the page for a reader who wants to hold the words themselves. It was
+    # measured at ( 70,  75,  15) while it was still written in English underneath a translated
+    # navigation; translating it on 23 August 2026 raised the worst-language number and nothing
+    # else, because Chinese is counted by character and the English page did not move.
+    "search":              ( 70,  100,   15),
+    # Its other three states, none of which anything rendered until the same day. They are the
+    # weak point this check has always had -- a string is only guarded on a page some state
+    # renders -- and they were English in every language the whole time nobody looked.
+    "search-empty":        ( 75,   90,   11),
+    "search-nothing":      ( 70,  105,   10),
+    "search-unindexed":    ( 45,   60,    9),
 }
 
-#: Pages whose words a reader gets in the language they picked. Everything on the reader's own
-#: path is here; `/search` is not, and that is written down rather than tolerated quietly.
-MUST_BE_TRANSLATED = tuple(name for name in CEILINGS if name != "search")
+#: Pages whose words a reader gets in the language they picked.
+#:
+#: **This is every page now.** `/search` was the one exception, written down here rather than
+#: tolerated quietly, from 19 to 23 August 2026: it is the page for a reader who wants to hold
+#: the words themselves rather than the one every reader lands on, so it was left until last.
+#: Nothing is left.
+MUST_BE_TRANSLATED = tuple(CEILINGS)
 
 
 def check(interface, question=QUESTION):

@@ -18,8 +18,8 @@ is for may never have used an interface before, may be reading their second or t
 and is holding a phone in a room with one bulb.
 
 Counting also stopped being optional on 19 August, when the interface got a language dropdown:
-**every word on a page is a word that has to be translated**, twelve times, by somebody who
-speaks the language. The size of the interface is now a price paid once per language.
+**every word on a page is a word that has to be translated**, once per language, by somebody
+who speaks it. The size of the interface is a price paid over and over.
 
 ## What is counted, and what is not
 
@@ -29,11 +29,15 @@ speaks the language. The size of the interface is now a price paid once per lang
 - **Content words** — what they came for: the answer, the passages, a book, a title and its
   author, and their own question printed back at them. Cutting these would not be
   simplification; it would be removing the answer.
-- **Choices** — links, buttons, boxes and dropdown options a reader must decide between. Two
-  pages with the same word count are not equally easy if one asks a reader to pick between
-  nineteen things and the other between nine.
+- **Choices** — links, buttons and boxes a reader must decide between. Two pages with the same
+  word count are not equally easy if one asks a reader to pick between nineteen things and the
+  other between nine. **A `<select>` counts once and its options count for nothing**, corrected
+  on 19 August after fifty-eight `<option>` elements made the language picker the most
+  expensive thing on the hub: a collapsed select shows one value until somebody opens it, and
+  counting the options pointed the budget at *offer fewer languages*, which is the opposite of
+  what it is for.
 
-Every page is counted in **all twelve languages**. Chinese is counted by character, because it
+Every page is counted in **every language the hub offers**. CJK is counted by character, because it
 is written without spaces and splitting on whitespace would report the Chinese front page as a
 third the size of the English one — making the language with the least room on a small screen
 look like the cheapest. One Han character is not one word, but it is far closer than one
@@ -116,7 +120,7 @@ compared run by run: Kiswahili is written in the Latin alphabet and shares no vo
 English, so a sentence that comes out identical in both is one still sitting in the markup
 instead of in `words.py`. A hand-written list of what to translate is how a string gets missed.
 
-Three kinds of run are allowed to match and are not counted: the hub's own name, the twelve
+Three kinds of run are allowed to match and are not counted: the hub's own name, the
 language names in the dropdown — written in their own script precisely so they do *not* change
 with the interface — and citation markers like `C1`, which have to match what the model wrote
 in the paragraph above.
@@ -186,11 +190,56 @@ fixture and obviously finds a great deal in 59,585 books, so the first archive r
 rather than quietly measuring an answered page under the refusal's name. The question is now
 nonsense that no book can match at any scale.
 
+## 23 August 2026: `/search` translated, and the three states nothing rendered
+
+Same machine, same fixture, same command. `/search` was the one page deliberately left in
+English under a translated navigation, and it is the last one.
+
+| Page | English words (worst) | Choices | Still English |
+|---|---|---|---|
+| search | 69 (98 zh) | 15 | 50 → **0** |
+| search, empty box | 71 (87 zh) | 11 | — → **0** |
+| search, nothing found | 70 (104 zh) | 10 | — → **0** |
+| search, books not indexed | 44 (57 zh) | 9 | — → **0** |
+
+**0 of 946 interface words on the reader's path are still English after a reader picks another
+language.** Every page the check knows about is in `MUST_BE_TRANSLATED` now; there is no
+exception left to write down.
+
+**Three of these four states had never been rendered by anything.** The measurement only ever
+asked `/search` for a page of hits, so the empty box, the no-results advice and the
+not-yet-indexed notice were English in every language the whole time, guarded by nothing —
+which is the same weak point that had left the sign-in window sentence and the refusal English
+in the run above. Adding a state to this measurement is what makes its words translatable in
+practice rather than in principle.
+
+**Two English sentences were rewritten rather than translated, and both for the same reason.**
+
+- The count line was assembled from *Only 3 passages has all of* plus *the words, so this also
+  shows passages with any one of them* — one sentence built out of two fragments in English
+  word order, which no other language survives. It is two whole sentences now, *Passages with
+  all of these words: 3.* and *So this also shows passages with any one of them.*, and the
+  first is left out entirely when the hub does not have the count rather than degrading into a
+  third fragment. It also takes a bare integer, so one row per language covers zero, one and
+  many in languages whose plurals do not work like English's.
+- The no-results advice ended *so `lockjaw` finds what `tetanus prophylaxis` may not*. That is
+  a good sentence and it is two English medical words. Choosing the equivalent pair in Bengali
+  is authorship rather than translation, and getting it wrong teaches a reader the wrong word
+  for a disease. The advice stands without the example.
+
+`/search` cost 66 English words in the 19 August run and 69 here. Six of that is the fourth and
+fifth rungs of furniture the translated page needs; the worst-language number is what actually
+moved, 75 to 98, because Chinese is counted by character and there was three times as much
+Chinese on the page as there had been. **The English column did not move meaningfully, which is
+the column that catches real growth.**
+
 ## What this does not show
 
-- **Nobody has read any of these pages on a phone**, in any language. That is where a script a
-  device has no font for shows as boxes, and it is still the largest untested thing about this
-  interface.
+- **Nobody has read any of these pages on a phone**, in any language. They have been rendered
+  headless at 390 px, which found the Arabic layout running twenty thousand pixels wide; a
+  headless browser on this Mac is not a device somebody is holding, and it has this Mac's fonts
+  rather than an old Android's. A script the device lacks still shows as boxes, and that is
+  still the largest untested thing about this interface.
 - **No translation has been read by anyone who speaks the language.** They are written to be
   plain rather than clever, which is not the same as being right.
 - **These are fixture counts.** A `/library` listing 59,585 works has more words on it than one

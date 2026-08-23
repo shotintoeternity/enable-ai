@@ -1,13 +1,13 @@
 {
   "measurement": "wp5-reader-path",
-  "taken_at": "2026-08-19T14:06:18-0400",
+  "taken_at": "2026-08-23T07:26:19+0200",
   "machine": {
     "platform": "macOS-26.2-arm64-arm-64bit-Mach-O",
     "machine": "arm64",
     "python": "3.14.6"
   },
   "library": {
-    "root": "/Users/kevincarter/oi/enable-ai/examples/content-packs",
+    "root": "examples/content-packs",
     "fixture": true,
     "packs": [
       "demo-public-domain"
@@ -4462,39 +4462,30 @@
       "page": "search",
       "note": "The books' own index, with the reader holding the words",
       "english": {
-        "interface_words": 68,
+        "interface_words": 69,
         "content_words": 393,
         "choices": 15
       },
       "worst": {
         "interface_words": {
           "language": "zh",
-          "count": 74
+          "count": 98
         },
         "choices": {
           "language": "en",
           "count": 15
         }
       },
-      "untranslated": [
-        "5 passages",
-        "No passage has all of the words, so this also shows passages with any one of them.",
-        "Not searched for:",
-        "Search",
-        "Search the books",
-        "Search the words in the books themselves",
-        "Searched for",
-        "\u2014 ordinary words that appear in almost every book, and so cannot tell one from another."
-      ],
-      "untranslated_words": 50,
+      "untranslated": [],
+      "untranslated_words": 0,
       "languages": {
         "en": {
-          "interface_words": 68,
+          "interface_words": 69,
           "content_words": 393,
           "choices": 15
         },
         "es": {
-          "interface_words": 67,
+          "interface_words": 70,
           "content_words": 393,
           "choices": 15
         },
@@ -4504,279 +4495,1218 @@
           "choices": 15
         },
         "pt": {
-          "interface_words": 68,
+          "interface_words": 66,
           "content_words": 393,
           "choices": 15
         },
         "ar": {
-          "interface_words": 67,
+          "interface_words": 63,
           "content_words": 393,
           "choices": 15
         },
         "hi": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "bn": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "zh": {
           "interface_words": 74,
           "content_words": 393,
           "choices": 15
         },
+        "bn": {
+          "interface_words": 64,
+          "content_words": 393,
+          "choices": 15
+        },
+        "zh": {
+          "interface_words": 98,
+          "content_words": 393,
+          "choices": 15
+        },
         "ru": {
-          "interface_words": 67,
+          "interface_words": 63,
           "content_words": 393,
           "choices": 15
         },
         "sw": {
-          "interface_words": 66,
+          "interface_words": 59,
           "content_words": 393,
           "choices": 15
         },
         "id": {
-          "interface_words": 67,
+          "interface_words": 68,
           "content_words": 393,
           "choices": 15
         },
         "ur": {
-          "interface_words": 67,
+          "interface_words": 85,
           "content_words": 393,
           "choices": 15
         },
         "ja": {
-          "interface_words": 71,
+          "interface_words": 72,
           "content_words": 393,
           "choices": 15
         },
         "de": {
-          "interface_words": 66,
+          "interface_words": 67,
           "content_words": 393,
           "choices": 15
         },
         "ko": {
-          "interface_words": 65,
+          "interface_words": 66,
           "content_words": 393,
           "choices": 15
         },
         "vi": {
-          "interface_words": 68,
-          "content_words": 393,
-          "choices": 15
-        },
-        "tr": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "it": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "fa": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "pl": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "uk": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ta": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "te": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "mr": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "pa": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "gu": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "kn": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ml": {
-          "interface_words": 65,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ne": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "si": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "my": {
-          "interface_words": 65,
-          "content_words": 393,
-          "choices": 15
-        },
-        "th": {
-          "interface_words": 65,
-          "content_words": 393,
-          "choices": 15
-        },
-        "km": {
-          "interface_words": 65,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ms": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "tl": {
-          "interface_words": 68,
-          "content_words": 393,
-          "choices": 15
-        },
-        "jv": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ha": {
-          "interface_words": 68,
-          "content_words": 393,
-          "choices": 15
-        },
-        "yo": {
-          "interface_words": 68,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ig": {
-          "interface_words": 68,
-          "content_words": 393,
-          "choices": 15
-        },
-        "am": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "so": {
           "interface_words": 69,
           "content_words": 393,
           "choices": 15
         },
-        "zu": {
+        "tr": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "it": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "fa": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "pl": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "uk": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ta": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "te": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "mr": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "pa": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "gu": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "kn": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ml": {
           "interface_words": 66,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ne": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "si": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "my": {
+          "interface_words": 66,
+          "content_words": 393,
+          "choices": 15
+        },
+        "th": {
+          "interface_words": 66,
+          "content_words": 393,
+          "choices": 15
+        },
+        "km": {
+          "interface_words": 66,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ms": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "tl": {
+          "interface_words": 69,
+          "content_words": 393,
+          "choices": 15
+        },
+        "jv": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ha": {
+          "interface_words": 69,
+          "content_words": 393,
+          "choices": 15
+        },
+        "yo": {
+          "interface_words": 69,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ig": {
+          "interface_words": 69,
+          "content_words": 393,
+          "choices": 15
+        },
+        "am": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "so": {
+          "interface_words": 70,
+          "content_words": 393,
+          "choices": 15
+        },
+        "zu": {
+          "interface_words": 67,
           "content_words": 393,
           "choices": 15
         },
         "xh": {
-          "interface_words": 66,
+          "interface_words": 67,
           "content_words": 393,
           "choices": 15
         },
         "sn": {
-          "interface_words": 68,
+          "interface_words": 69,
           "content_words": 393,
           "choices": 15
         },
         "ny": {
-          "interface_words": 68,
+          "interface_words": 69,
           "content_words": 393,
           "choices": 15
         },
         "rw": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "om": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "mg": {
-          "interface_words": 67,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ht": {
           "interface_words": 68,
           "content_words": 393,
           "choices": 15
         },
+        "om": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "mg": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ht": {
+          "interface_words": 69,
+          "content_words": 393,
+          "choices": 15
+        },
         "he": {
-          "interface_words": 66,
+          "interface_words": 67,
           "content_words": 393,
           "choices": 15
         },
         "el": {
-          "interface_words": 67,
+          "interface_words": 68,
           "content_words": 393,
           "choices": 15
         },
         "ro": {
-          "interface_words": 67,
+          "interface_words": 68,
           "content_words": 393,
           "choices": 15
         },
         "nl": {
-          "interface_words": 67,
+          "interface_words": 68,
           "content_words": 393,
           "choices": 15
         },
         "az": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "uz": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "kk": {
-          "interface_words": 66,
-          "content_words": 393,
-          "choices": 15
-        },
-        "ps": {
           "interface_words": 67,
           "content_words": 393,
           "choices": 15
         },
-        "ku": {
-          "interface_words": 66,
+        "uz": {
+          "interface_words": 67,
           "content_words": 393,
           "choices": 15
+        },
+        "kk": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ps": {
+          "interface_words": 68,
+          "content_words": 393,
+          "choices": 15
+        },
+        "ku": {
+          "interface_words": 67,
+          "content_words": 393,
+          "choices": 15
+        }
+      }
+    },
+    {
+      "page": "search-empty",
+      "note": "The search box before anything has been typed into it",
+      "english": {
+        "interface_words": 71,
+        "content_words": 0,
+        "choices": 11
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 87
+        },
+        "choices": {
+          "language": "en",
+          "count": 11
+        }
+      },
+      "untranslated": [],
+      "untranslated_words": 0,
+      "languages": {
+        "en": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "es": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "fr": {
+          "interface_words": 73,
+          "content_words": 0,
+          "choices": 11
+        },
+        "pt": {
+          "interface_words": 66,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ar": {
+          "interface_words": 58,
+          "content_words": 0,
+          "choices": 11
+        },
+        "hi": {
+          "interface_words": 72,
+          "content_words": 0,
+          "choices": 11
+        },
+        "bn": {
+          "interface_words": 58,
+          "content_words": 0,
+          "choices": 11
+        },
+        "zh": {
+          "interface_words": 87,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ru": {
+          "interface_words": 54,
+          "content_words": 0,
+          "choices": 11
+        },
+        "sw": {
+          "interface_words": 59,
+          "content_words": 0,
+          "choices": 11
+        },
+        "id": {
+          "interface_words": 61,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ur": {
+          "interface_words": 78,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ja": {
+          "interface_words": 74,
+          "content_words": 0,
+          "choices": 11
+        },
+        "de": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ko": {
+          "interface_words": 68,
+          "content_words": 0,
+          "choices": 11
+        },
+        "vi": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "tr": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "it": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "fa": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "pl": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "uk": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ta": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "te": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "mr": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "pa": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "gu": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "kn": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ml": {
+          "interface_words": 68,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ne": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "si": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "my": {
+          "interface_words": 68,
+          "content_words": 0,
+          "choices": 11
+        },
+        "th": {
+          "interface_words": 68,
+          "content_words": 0,
+          "choices": 11
+        },
+        "km": {
+          "interface_words": 68,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ms": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "tl": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "jv": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ha": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "yo": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ig": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "am": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "so": {
+          "interface_words": 72,
+          "content_words": 0,
+          "choices": 11
+        },
+        "zu": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "xh": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "sn": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ny": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "rw": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "om": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "mg": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ht": {
+          "interface_words": 71,
+          "content_words": 0,
+          "choices": 11
+        },
+        "he": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "el": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ro": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "nl": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "az": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "uz": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "kk": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ps": {
+          "interface_words": 70,
+          "content_words": 0,
+          "choices": 11
+        },
+        "ku": {
+          "interface_words": 69,
+          "content_words": 0,
+          "choices": 11
+        }
+      }
+    },
+    {
+      "page": "search-nothing",
+      "note": "A search the books have nothing for",
+      "english": {
+        "interface_words": 70,
+        "content_words": 2,
+        "choices": 10
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 104
+        },
+        "choices": {
+          "language": "en",
+          "count": 10
+        }
+      },
+      "untranslated": [],
+      "untranslated_words": 0,
+      "languages": {
+        "en": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "es": {
+          "interface_words": 74,
+          "content_words": 2,
+          "choices": 10
+        },
+        "fr": {
+          "interface_words": 75,
+          "content_words": 2,
+          "choices": 10
+        },
+        "pt": {
+          "interface_words": 67,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ar": {
+          "interface_words": 64,
+          "content_words": 2,
+          "choices": 10
+        },
+        "hi": {
+          "interface_words": 74,
+          "content_words": 2,
+          "choices": 10
+        },
+        "bn": {
+          "interface_words": 65,
+          "content_words": 2,
+          "choices": 10
+        },
+        "zh": {
+          "interface_words": 104,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ru": {
+          "interface_words": 65,
+          "content_words": 2,
+          "choices": 10
+        },
+        "sw": {
+          "interface_words": 61,
+          "content_words": 2,
+          "choices": 10
+        },
+        "id": {
+          "interface_words": 72,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ur": {
+          "interface_words": 84,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ja": {
+          "interface_words": 73,
+          "content_words": 2,
+          "choices": 10
+        },
+        "de": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ko": {
+          "interface_words": 67,
+          "content_words": 2,
+          "choices": 10
+        },
+        "vi": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "tr": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "it": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "fa": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "pl": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "uk": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ta": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "te": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "mr": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "pa": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "gu": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "kn": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ml": {
+          "interface_words": 67,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ne": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "si": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "my": {
+          "interface_words": 67,
+          "content_words": 2,
+          "choices": 10
+        },
+        "th": {
+          "interface_words": 67,
+          "content_words": 2,
+          "choices": 10
+        },
+        "km": {
+          "interface_words": 67,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ms": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "tl": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "jv": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ha": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "yo": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ig": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "am": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "so": {
+          "interface_words": 71,
+          "content_words": 2,
+          "choices": 10
+        },
+        "zu": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "xh": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "sn": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ny": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "rw": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "om": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "mg": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ht": {
+          "interface_words": 70,
+          "content_words": 2,
+          "choices": 10
+        },
+        "he": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "el": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ro": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "nl": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "az": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "uz": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "kk": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ps": {
+          "interface_words": 69,
+          "content_words": 2,
+          "choices": 10
+        },
+        "ku": {
+          "interface_words": 68,
+          "content_words": 2,
+          "choices": 10
+        }
+      }
+    },
+    {
+      "page": "search-unindexed",
+      "note": "A hub whose books are copied but not yet indexed",
+      "english": {
+        "interface_words": 44,
+        "content_words": 0,
+        "choices": 9
+      },
+      "worst": {
+        "interface_words": {
+          "language": "zh",
+          "count": 57
+        },
+        "choices": {
+          "language": "en",
+          "count": 9
+        }
+      },
+      "untranslated": [],
+      "untranslated_words": 0,
+      "languages": {
+        "en": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "es": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "fr": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "pt": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ar": {
+          "interface_words": 37,
+          "content_words": 0,
+          "choices": 9
+        },
+        "hi": {
+          "interface_words": 46,
+          "content_words": 0,
+          "choices": 9
+        },
+        "bn": {
+          "interface_words": 37,
+          "content_words": 0,
+          "choices": 9
+        },
+        "zh": {
+          "interface_words": 57,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ru": {
+          "interface_words": 39,
+          "content_words": 0,
+          "choices": 9
+        },
+        "sw": {
+          "interface_words": 33,
+          "content_words": 0,
+          "choices": 9
+        },
+        "id": {
+          "interface_words": 37,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ur": {
+          "interface_words": 47,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ja": {
+          "interface_words": 47,
+          "content_words": 0,
+          "choices": 9
+        },
+        "de": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ko": {
+          "interface_words": 41,
+          "content_words": 0,
+          "choices": 9
+        },
+        "vi": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "tr": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "it": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "fa": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "pl": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "uk": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ta": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "te": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "mr": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "pa": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "gu": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "kn": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ml": {
+          "interface_words": 41,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ne": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "si": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "my": {
+          "interface_words": 41,
+          "content_words": 0,
+          "choices": 9
+        },
+        "th": {
+          "interface_words": 41,
+          "content_words": 0,
+          "choices": 9
+        },
+        "km": {
+          "interface_words": 41,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ms": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "tl": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "jv": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ha": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "yo": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ig": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "am": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "so": {
+          "interface_words": 45,
+          "content_words": 0,
+          "choices": 9
+        },
+        "zu": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "xh": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "sn": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ny": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "rw": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "om": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "mg": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ht": {
+          "interface_words": 44,
+          "content_words": 0,
+          "choices": 9
+        },
+        "he": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "el": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ro": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "nl": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "az": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "uz": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "kk": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ps": {
+          "interface_words": 43,
+          "content_words": 0,
+          "choices": 9
+        },
+        "ku": {
+          "interface_words": 42,
+          "content_words": 0,
+          "choices": 9
         }
       }
     }

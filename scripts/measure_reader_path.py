@@ -18,7 +18,8 @@ A third number, **choices**, counts the things a reader has to decide between: l
 boxes to type in, options in a dropdown. Two pages with the same word count are not equally
 easy if one of them asks a reader to pick from fourteen things and the other from two.
 
-Every page is counted **in all twelve languages**, and the worst one is what a page costs. A
+Every page is counted **in every language the hub offers**, and the worst one is what a page
+costs. A
 translation is not the same size as its original: `Preguntar` is longer than `Ask`, and a page
 that fits on a phone in English may not in Portuguese.
 
@@ -458,11 +459,39 @@ def pages(interface, question):
                 served("/library/{0}/{1}".format(first.get("id"), title.get("id"))),
             )
         )
+    def unsearchable_search():
+        """`/search` on a hub whose packs are copied but not indexed.
+
+        There is no request that reaches this branch here -- the fixture library carries an
+        index, and `pages()` refuses to run against one that does not -- so it is rendered
+        directly. It is the same reason the answer states above are built by hand: a state
+        nobody renders is a state whose words nobody counts and nobody checks for still being
+        English, which is exactly how the sentence in the phone's sign-in window stayed English
+        in every language for as long as it did.
+        """
+        from enable_ai_web.pages import search_page  # noqa: PLC0415
+        from enable_ai_web.words import Words  # noqa: PLC0415
+
+        def render(code):
+            return search_page(hub, "", [], {}, searchable=False, words=Words(code))
+
+        return render
+
     entries.extend(
         [
             ("not-found", "An address the hub does not serve", served("/nowhere")),
             ("search", "The books' own index, with the reader holding the words",
              served("/search", q=question)),
+            # The three states `/search` has besides a page of hits. Each carries sentences
+            # the answered page does not, and until 23 August 2026 none of them was rendered
+            # by anything -- so all three were English in every language and the check that
+            # exists to catch exactly that was walking past them.
+            ("search-empty", "The search box before anything has been typed into it",
+             served("/search")),
+            ("search-nothing", "A search the books have nothing for",
+             served("/search", q=REFUSED_QUESTION)),
+            ("search-unindexed", "A hub whose books are copied but not yet indexed",
+             unsearchable_search()),
         ]
     )
     # `/catalogue` is only a page on a hub that carries a catalogue, and the fixture does not.

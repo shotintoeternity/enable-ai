@@ -199,6 +199,14 @@ workstation; the first row below waits on nothing and constrains all of them.
       ([`tools/enable_ai_web/pages.py`](tools/enable_ai_web/pages.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#searching-the-books-with-the-reader-holding-the-words),
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md#the-plan-is-something-a-reader-can-be-shown)).
+      **The page is now in the reader's language too**, as of 23 August 2026 — it was the
+      last English page on the hub, left until last on purpose and no longer left. Its four
+      states are all measured, where only the page of hits had ever been rendered by anything,
+      and the two sentences that could not be translated as they stood were rewritten in
+      English first: a count line assembled out of two fragments in English word order, and an
+      advice line whose example was two English medical words
+      ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
+      [`measurements/wp5-reader-path/`](measurements/wp5-reader-path/reader-path.md)).
       What is left is the two things a fixture cannot show. **Nothing has been searched at
       archive scale from the page**: every number in this row's design comes from the 22 ms
       retrieval measured under `/ask`, and a ten-result search that widens through every rung
@@ -236,9 +244,12 @@ workstation; the first row below waits on nothing and constrains all of them.
       page cost the day it was measured, and nobody has said what a page *should* cost to a
       reader who has never used an interface — that answer comes from watching one, which has
       not happened. And **the check only guards a page some state renders**, which is its weak
-      point rather than the counting: two strings were English in twelve languages purely
+      point rather than the counting: two strings were English in every language purely
       because nothing had ever rendered the state that shows them, including the very first
-      sentence a reader meets in the phone's sign-in window. Done when a page has been read by
+      sentence a reader meets in the phone's sign-in window — and the same thing was true again
+      on 23 August of three of `/search`'s four states, which nothing had rendered either. The
+      count is now 18 pages rather than 15. Each addition is a state somebody thought of; the
+      weak point is the states nobody has. Done when a page has been read by
       somebody who has not used an interface before and the ceilings have been revised, or kept,
       against what that showed.
 - [ ] WP5: Put the interface into the reader's language. **Fifty-eight languages, on every
@@ -286,18 +297,27 @@ workstation; the first row below waits on nothing and constrains all of them.
       somebody wrote them, a reader who landed on an answer, a book or a search in a language
       they could not read had to find their way back to the front page and start over, in a
       language they could not read.
-      **The reader's own path is now translated end to end**, as of 19 August 2026: the front
-      page, the sentence that reaches a reader before it in the phone's sign-in window, `/ask`
-      in all nine states it can be reached in, `/library`, the reading view down to its
-      licence field labels, and the not-found page. That is not a reading of the source, it is
+      **Every page a reader can reach is now translated**, `/search` included as of 23 August
+      2026: the front page, the sentence that reaches a reader before it in the phone's
+      sign-in window, `/ask` in all nine states it can be reached in, `/library`, the reading
+      view down to its licence field labels, the not-found page, and `/search` in all four of
+      its states. That is not a reading of the source, it is
       [measured](measurements/wp5-reader-path/reader-path.md) — every page rendered in English
       and in Kiswahili and compared run by run, because a sentence identical in two languages
       that share no vocabulary is one still sitting in the markup. **322 of 516 interface words
-      on the path were English whatever a reader picked; 50 are, and all fifty are on
-      `/search`.** `make reader-path-check` fails if one comes back.
-      The strings also moved into one row per sentence with its twelve renderings under it,
-      rather than one dictionary per language, because the next thing that has to happen to
-      them is that somebody reads each one in a language they speak.
+      on the path were English whatever a reader picked on 19 August; it is now 0 of 946.**
+      `make reader-path-check` fails if one comes back, and there is no page left exempt from
+      it.
+      Two sentences on `/search` were rewritten in English rather than translated, both because
+      they could not survive translation as they stood: the count line was assembled from
+      *Only 3 passages has all of* plus *the words, so this also shows…*, one sentence built
+      from two fragments in English word order, and the no-results advice ended *so `lockjaw`
+      finds what `tetanus prophylaxis` may not* — two English medical words whose equivalent
+      pair in Bengali is authorship rather than translation, and where being wrong teaches a
+      reader the wrong word for a disease.
+      The strings also moved into one row per sentence with its renderings under it, rather
+      than one dictionary per language, because the next thing that has to happen to them is
+      that somebody reads each one in a language they speak.
       **They have now been rendered, and the first minute of it found a defect every check
       here had passed over.** The skip link was hidden with `left: -9999px`, which is the usual
       trick and is wrong in a right-to-left document: the inline start is the right edge, so an
@@ -307,10 +327,7 @@ workstation; the first row below waits on nothing and constrains all of them.
       markup, the origin check parses documents and the budget counts words, three true
       statements about a page nobody had looked at
       ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#rendering-it-is-a-check-nothing-else-replaces)).
-      What is left is three things. **`/search` is still English underneath a translated
-      navigation** — deliberately last, because it is the page for a reader who wants to hold
-      the words themselves rather than the one every reader lands on; its fifty words are
-      counted and have a ceiling so they cannot grow. **No translation has been read by anyone
+      What is left is two things. **No translation has been read by anyone
       who speaks the language**; they are written to be plain rather than clever and that is
       not the same as being right, and with the second tier there are now several hundred of
       them. And **no page in any of these languages has been read on a real phone** — a

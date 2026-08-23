@@ -19,6 +19,7 @@ from enable_ai_web import ask as ask_module
 from enable_ai_web.ask import SEARCH_RESULTS, AnswerDesk, open_indexes
 from enable_ai_web.pages import library_page, search_page
 from enable_ai_web.server import HubInterface, hub_config
+from enable_ai_web.words import WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
@@ -105,7 +106,7 @@ def test_the_everyday_words_that_were_dropped_are_named(interface):
 def test_a_question_made_only_of_everyday_words_says_so(interface):
     page = _page(interface, "the and of a")
 
-    assert "There was nothing in that to search for." in page
+    assert WORDS["en"]["nothing_to_search"] in page
 
 
 def test_the_words_come_back_in_the_box_to_be_corrected(interface):
@@ -118,14 +119,14 @@ def test_the_words_come_back_in_the_box_to_be_corrected(interface):
 def test_an_empty_search_explains_itself_and_finds_nothing(interface):
     page = _page(interface, "")
 
-    assert "searches the text inside the books" in page
+    assert WORDS["en"]["search_lede"] in page
     assert "<ol class=\"sources\">" not in page
 
 
 def test_a_search_with_no_passages_suggests_what_to_do(interface):
     page = _page(interface, "quantum zebra")
 
-    assert "No passage in the books on this hub has those words" in page
+    assert WORDS["en"]["search_none"] in page
 
 
 def test_an_unsearchable_hub_says_so_rather_than_failing(tmp_path):
@@ -140,7 +141,7 @@ def test_an_unsearchable_hub_says_so_rather_than_failing(tmp_path):
 
     page = _page(interface, "headache rash")
 
-    assert "Nothing on this hub is searchable yet" in page
+    assert WORDS["en"]["not_searchable"] in page
 
 
 def test_a_reader_is_shown_more_passages_than_a_model_is(interface):
@@ -155,7 +156,7 @@ def test_the_search_widening_to_any_word_is_said_rather_than_hidden(interface):
     library is worse than it is."""
     page = _page(interface, "quantum zebra")
 
-    assert "so this also shows passages with any one" in page
+    assert WORDS["en"]["widened_any"] in page
 
 
 def test_the_library_page_carries_the_box(interface):

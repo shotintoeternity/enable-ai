@@ -337,6 +337,14 @@ def test_every_page_a_reader_walks_through_is_inside_its_budget(interface):
     assert reader_path.check(interface) == []
 
 
+def test_no_page_is_exempt_from_being_translated():
+    """`/search` was exempt from 19 to 23 August 2026, written down rather than tolerated
+    quietly, because it is the page for a reader who wants to hold the words themselves and it
+    went last. It is translated now, and an exemption that comes back should have to be argued
+    for here rather than added to a tuple."""
+    assert set(reader_path.MUST_BE_TRANSLATED) == set(reader_path.CEILINGS)
+
+
 # -- the answer's language, not just the interface's --------------------------------------
 
 def test_the_model_is_told_which_language_to_answer_in():

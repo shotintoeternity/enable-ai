@@ -34,7 +34,7 @@ help:
 	@echo "make web-ui-serve [PORT=8080] [LIBRARY=/path] - serve the WP5 reader interface on this machine"
 	@echo "make web-ui-render [PAGE=/library] - print one interface page without opening a socket"
 	@echo "make web-external-origin-check - fail if anything the hub serves reaches for the internet"
-	@echo "make reader-path-measure [OUTPUT=/path] - count what a reader must read, in twelve languages"
+	@echo "make reader-path-measure [OUTPUT=/path] - count what a reader must read, in every language the hub offers"
 	@echo "make reader-path-check - fail a page that has grown past what a reader was measured to get through"
 	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
 	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path UPDATE_PUBLIC_KEY_FILE=/path - build the WP1 image on Linux"
