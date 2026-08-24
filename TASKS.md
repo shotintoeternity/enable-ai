@@ -5,7 +5,10 @@ Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROA
 ## Now
 
 Everything here can be picked up today, on a development machine, with no hardware this project
-does not already have.
+does not already have — **but several rows below no longer *finish* here.** Speaking a question,
+hearing an answer and watching somebody use the interface all end on a phone this project does
+not own, which is a row under [Blocked on hardware](#blocked-on-hardware). Build here, prove
+there, and say which is which in the row, the way the access point already does.
 
 ### The product UI
 
@@ -24,62 +27,51 @@ was found to be ten thousand pixels wide; none of them has been read on a real p
 `enable-ai-client` remains a terminal shell rather than something to hand a reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
-network, can open a page and ask a question **in a language its owner reads**, receive an
-answer with citations it can open and read, browse the library, and play a Piper voice answer —
-with the whole interface served from the hub, no CDN and no web font fetched from anywhere.
-Every row below is one part of that sentence, and none of them is done on a description: each
-names what has to be served, run or demonstrated before it counts.
+network, can open a page and ask a question **in a language its owner reads** — **by speaking
+it, if they cannot type it** — receive an answer with citations it can open and read, **hear
+that answer read aloud in the same language**, browse the library, and **play a piece of music
+and watch a film off the two shelves the navigation has been offering since the day it was
+drawn** — with the whole interface served from the hub, no CDN and no web font fetched from
+anywhere. Every row below is one part of that sentence, and none of them is done on a
+description: each names what has to be served, run or demonstrated before it counts.
 
-These are not in dependency order, because they do not all have the same dependency. The
-answering rows wait on the API row in
-[Making the hub serve something](#making-the-hub-serve-something); the reading and browsing
-rows can start today against the retrieval and grounded-answer paths `tools/` already has on a
-workstation; the first row below waits on nothing and constrains all of them.
+**That sentence grew on 23 August 2026, at the owner's direction, and both additions are
+corrections rather than new scope.**
 
-- [ ] WP5: Finish HTTPS by putting a real certificate through it. **The serving path is built
-      and verified; the certificate is not.** The interface serves HTTPS wherever
-      `fullchain.pem` and `privkey.pem` are present and HTTP always, with no redirect between
-      them — verified on the build machine against the whole archive: TLS 1.3 negotiated,
-      TLS 1.1 refused, a question answered over HTTPS in 0.056 s, and `/generate_204` still
-      answering 204 unredirected, because a portal that intercepts HTTPS is indistinguishable
-      from an attacker. It is `ssl` from the standard library and no new dependency, because
-      the hub consumes certificates and never speaks ACME
-      ([`tools/enable_ai_web/tls.py`](tools/enable_ai_web/tls.py),
-      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#serving-over-https)).
-      What is left is everything that needs a domain: **no Let's Encrypt certificate has been
-      issued or served.** DNS-01 is the only challenge type that works — no CA issues for
-      `.local` or private addresses, and neither HTTP-01 nor TLS-ALPN-01 can reach a hub — so
-      this needs a real domain name, resolved locally to the hub's own address by a DNS service
-      that does not exist yet either. Done when a certificate obtained by DNS-01 is served by a
-      hub, a phone gets a padlock rather than an interstitial, and the ninety-day renewal has
-      been carried to a hub in an update bundle at least once, because a certificate that
-      expires in the field produces the same warning as no certificate.
-- [ ] WP5: Decide what the interface is made of, and record why. The constraint is unusual
-      enough to settle before anything is built: every byte is served by the hub, at read time
-      there is no CDN, no font host and no package registry, and the audience includes a phone
-      several Android versions behind and an e-ink reader that redraws in seconds. A
-      server-rendered page and a JavaScript application are different products under that
-      constraint, not two ways to build one. Done when the decision is recorded with its
-      reasoning, states what a reader gets when JavaScript is unavailable or broken, and one
-      page built the chosen way is served from a workstation on the local network and read on a
-      phone browser with the phone's mobile data off. **The decision is recorded** in
-      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) — whole pages rendered on the hub, no
-      framework and no build step — and `make web-ui-serve` serves those pages on the local
-      network. The clause about JavaScript being unavailable was **reversed on 13 August
-      2026**: script and images are allowed, the hub still serves every byte of both, and no
-      page has been given a scripted-only path yet. A second script joined `ask.js` on 19
-      August — `lang.js`, which submits the language picker and removes the button underneath
-      it — and it is held to the same rule: the form works without it. What is left is the last
-      clause and only that clause: **nobody has read one on a phone.** The pages have now been
-      rendered headless at 390px, which found a right-to-left defect in its first minute and is
-      still not a device somebody is holding — it uses this Mac's fonts, not an old Android's.
-- [ ] WP5: Serve the interface from the image, as a service the health check can see. The
-      [Service Set](docs/OS_IMAGE.md#service-set) names an OpenAI-compatible API and a retrieval
-      service; a hub also has to serve the pages themselves, and nothing in the build installs a
-      web service or a unit for one. Done when the image carries the service, the boot test
-      fetches the page from the console over the loopback, the health check fails a slot whose
-      web service does not start, and a promotion carries the interface into the other slot
-      without carrying `/library` with it.
+The first is the reader. This interface has never had anything but a text box, and the person it is
+for may be unable to use one: a first-language keyboard on a cheap Android, in a script they were
+taught to read and never to type, held by somebody who has not used a computer before.
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has named Whisper a default model since the first
+draft — *Speech to text — matters enormously for low-literacy users*, which is the table cell
+verbatim — and [`docs/LICENSING.md`](docs/LICENSING.md) cleared it on 6 August 2026 as MIT for the
+code **and** the weights, which is the rare case where nothing is in the way. Until today nothing
+in this file asked for it. A hub only usable by somebody who can type is a hub for the part of this
+audience that needs it least.
+
+The second is the shelves. The navigation offers **Ask, Books, Music and Film**, the goal has
+always been all four, and only two of them are being built. Music and Film were written here as
+*decide whether* rows; the owner has now decided, so they are build rows below. That leaves the
+outward-facing documents behind the navigation: neither [`FUNDING_BRIEF.md`](FUNDING_BRIEF.md),
+nor [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md), nor the README's problem statement mentions music
+or film anywhere. Three outward-facing documents describing half a project.
+
+These rows are not in dependency order, because they do not all have the same dependency. They
+are in **reader order** as of 23 August 2026 — the sentence above, read left to right. Somebody
+joins the network, reaches a page, asks it something in whatever way they can manage, gets an
+answer they can hear as well as read, and opens what it cited. The rows that gate all of it —
+the access point and the names, and the web service in the image — come first, because nothing
+below them is reachable by anybody until they exist. The answering rows still wait on the API
+row in [Making the hub serve something](#making-the-hub-serve-something); the reading and
+browsing rows can still start today against the retrieval and grounded-answer paths `tools/`
+already has on a workstation.
+
+**HTTPS moved from the top of this list to the bottom, and that is a recommendation rather than
+a decision already taken.** The row is unchanged apart from where it sits. It was first because
+it constrained everything; it is last because what remains of it needs a public domain name and
+a DNS service that do not exist, while no reader is kept off this hub by the absence of a
+padlock and several are kept off it by the absence of a radio. Move it back if the certificate
+is wanted before the shelves.
+
 - [ ] WP1/WP4/WP5: Let a reader join the hub and find the page. The Service Set names a Wi-Fi
       access point and nothing builds one, so the first sentence of this section's acceptance
       test — a phone joined to the hub's network — has nothing behind it. A name has to be
@@ -100,6 +92,32 @@ workstation; the first row below waits on nothing and constrains all of them.
       here — an access point is a radio, and neither this machine nor qemu has one — so it is a
       companion row under [Blocked on hardware](#blocked-on-hardware) rather than a condition on
       this one.
+- [ ] WP5: Serve the interface from the image, as a service the health check can see. The
+      [Service Set](docs/OS_IMAGE.md#service-set) names an OpenAI-compatible API and a retrieval
+      service; a hub also has to serve the pages themselves, and nothing in the build installs a
+      web service or a unit for one. Done when the image carries the service, the boot test
+      fetches the page from the console over the loopback, the health check fails a slot whose
+      web service does not start, and a promotion carries the interface into the other slot
+      without carrying `/library` with it.
+- [ ] WP5: Decide what the interface is made of, and record why. The constraint is unusual
+      enough to settle before anything is built: every byte is served by the hub, at read time
+      there is no CDN, no font host and no package registry, and the audience includes a phone
+      several Android versions behind and an e-ink reader that redraws in seconds. A
+      server-rendered page and a JavaScript application are different products under that
+      constraint, not two ways to build one. Done when the decision is recorded with its
+      reasoning, states what a reader gets when JavaScript is unavailable or broken, and one
+      page built the chosen way is served from a workstation on the local network and read on a
+      phone browser with the phone's mobile data off. **The decision is recorded** in
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) — whole pages rendered on the hub, no
+      framework and no build step — and `make web-ui-serve` serves those pages on the local
+      network. The clause about JavaScript being unavailable was **reversed on 13 August
+      2026**: script and images are allowed, the hub still serves every byte of both, and no
+      page has been given a scripted-only path yet. A second script joined `ask.js` on 19
+      August — `lang.js`, which submits the language picker and removes the button underneath
+      it — and it is held to the same rule: the form works without it. What is left is the last
+      clause and only that clause: **nobody has read one on a phone.** The pages have now been
+      rendered headless at 390px, which found a right-to-left defect in its first minute and is
+      still not a device somebody is holding — it uses this Mac's fonts, not an old Android's.
 - [ ] WP5: Ask a question and get an answer that cites the library. **Built and run against
       the whole archive, on a real model, with one clause left.** `/ask?q=` returns the
       passages in **30 ms** and the answer when it is ready; a Qwen3-4B on the build machine's
@@ -182,6 +200,70 @@ workstation; the first row below waits on nothing and constrains all of them.
       ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-fallback-ran-for-everybody-invisibly-for-two-days)).
       What is left is the phone: nothing has been read on one.
+- [ ] WP3/WP5: Let a reader ask by speaking, because a text box is the wrong question to put
+      in front of this reader. **Nothing exists, and nothing in this file had asked for it until
+      23 August 2026.** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has named Whisper
+      small/base via whisper.cpp a default model since the first draft, and says why in the table
+      itself — *Speech to text — matters enormously for low-literacy users* — while
+      [`docs/LICENSING.md`](docs/LICENSING.md) passed both the runtime and the weights on 6
+      August 2026 under MIT, which is the unusual case where the licence work finished before the
+      product work started. The [Service Set](docs/OS_IMAGE.md#service-set) even names "related
+      speech services" in its model supervisor line. There is no service, no unit, no control on
+      any page and no measurement.
+      Three things have to be decided rather than assumed, and each is where this gets hard.
+      **A phone's microphone is not reachable from a page served over plain HTTP**: `getUserMedia`
+      is gated behind a secure context in every current browser, so this row and the HTTPS row at
+      the bottom of this list share one problem, and a hub reached at
+      `http://enable-ai-hub.local:8080` has neither a certificate nor an exemption. Recording
+      through `<input type="file" accept="audio/*" capture>` is the fallback that survives an
+      insecure context, and whether it works on the Android versions this project targets is a
+      measurement nobody has taken. **Whisper is not free on this hardware**: the 62.6 s a 4B took
+      to write one answer on four CPU cores is the warning, and what a Pi 5 costs to transcribe
+      thirty seconds of speech *before generation starts* is a number this project does not have.
+      **And the languages are the same trap as the answer languages**: Whisper's error rate in
+      Kiswahili, Bengali or Urdu is not its rate in English, and a hub that mishears a question
+      answers a different one fluently.
+      Done when a page on the hub takes a spoken question in at least English and one
+      non-Latin-script target language, **the transcription is shown to the reader before it is
+      asked**, so a misheard question can be corrected rather than answered, the time to
+      transcription is recorded as a measurement naming the machine it was taken on, and the whole
+      path works on a phone joined to a hub with no internet.
+- [ ] WP3/WP5: Play the answer aloud, in the language it was written in. **Moved up this list
+      on 23 August 2026, and as the row stood it would have shipped a hub that speaks to English
+      readers only.** [`docs/TTS.md`](docs/TTS.md) is a reviewed voice decision and a local
+      benchmark: Piper is the runtime, `en_US-ljspeech-medium` is the one voice whose
+      `MODEL_CARD` anyone has read, and that review deliberately refuses to let other voices
+      inherit its verdict — correctly, since the `lessac` voices failed the same test on a
+      research-only licence. Against that, the interface now offers **fifty-eight languages**,
+      and the doc itself notes Piper supports thirty-five. One reviewed English voice behind a
+      fifty-eight-language interface is the mistake this project already made and reversed once,
+      in the closed row below where a model's weak languages were deciding which readers got an
+      interface. It is worse here: for a reader who cannot read the answer, hearing it is not a
+      convenience.
+      There is still no speech service on the hub and no way to hear anything from a page.
+      Done when the image carries Piper and the reviewed `en_US-ljspeech-medium` voice with its
+      licence text, **a per-voice `MODEL_CARD` review has been run for the languages this hub is
+      most for and recorded per voice the way the English one was**, a page can play an answer on
+      a phone with no network, the time to first audio is recorded as a measurement naming the
+      machine it was taken on, and the build ships the GPL-3.0 source offer that shipping Piper
+      obliges. The audio element this needs is the one the music shelf needs; whichever row is
+      built first should build it for both.
+- [ ] WP5: Say what the hub is answering from in the documents, not only on the page. **The
+      two-answers change made a sentence in [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) false, and it
+      is the sentence a partner uses to decide whether to put this in front of children.** It
+      reads: *There is no content filter today. Choosing the library is currently the main
+      control a site has over what the assistant draws on.* That was true while every answer was
+      grounded in the library and refused when the library could not cover the question. It
+      stopped being true when the hub began answering from the model first, before a passage is
+      read, for every question — which was the right decision, was made on a measurement, and is
+      labelled honestly *on the page* as *From the model*. The other half was not done: the
+      partner who owns the hub is still being told the library is their control, and the library
+      no longer governs the first thing a reader reads.
+      This is not a request to reverse the change or to build a filter; the brief's position that
+      there is no filter is a defensible one to publish. It is that a brief which *overstates* a
+      partner's control is worse than one that says plainly there is none. Done when the brief
+      says what the two answers are and which of them the library governs, and the same
+      correction is made everywhere else the claim appears.
 - [ ] WP5: Let a reader search the books themselves. **Built, and not yet run at archive
       scale.** `/search?q=` is the same index, the same planner and the same citation links
       `/ask` uses, with the model taken out of the path entirely: nothing is generated, nothing
@@ -212,46 +294,6 @@ workstation; the first row below waits on nothing and constrains all of them.
       retrieval measured under `/ask`, and a ten-result search that widens through every rung
       is a different query plan from a three-result one, so it has to be run on the build
       machine against the 16.96 GB index and recorded. And nothing has been read on a phone.
-- [ ] WP5: Hold the interface to as little as it can be, and make that a check rather than a
-      habit. **Built on 19 August 2026, and it has already refused things.** Every page a
-      reader can reach is counted in every language the hub offers —
-      [`scripts/measure_reader_path.py`](scripts/measure_reader_path.py) — and
-      [`scripts/validate_reader_path.py`](scripts/validate_reader_path.py) fails one that has
-      grown past what it was measured at, the way
-      [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)
-      fails a page that reaches for the internet. `make reader-path-check`. Two numbers per
-      page, interface words and choices, and what a reader *came for* is deliberately not
-      counted, so the budget cannot create pressure to cut an answer; the seam is in the markup
-      and `class="packname"`, `class="booktitle"` and `class="byline"` were added for it. The
-      ceiling is set on English **and** on the worst language, which was found by trying only
-      the second: Chinese is counted by character and runs a third high, and a ceiling generous
-      enough for it let twenty-one English words onto the front page unnoticed. The first thing
-      the budget refused was a translation — `lines 3-7` under every citation, which turned out
-      not to deserve one — and it also took out the lede over the ask box, a clause explaining
-      a link, and the seventeen licence labels that sat under every book
-      ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#what-a-reader-has-to-get-through-and-the-ceiling-on-it),
-      [`measurements/wp5-reader-path/`](measurements/wp5-reader-path/reader-path.md)).
-      **The budget was also wrong once, and the correction is worth more than the numbers it
-      changed.** It counted every `<option>` in the language picker as a word on the page and a
-      decision in front of the reader. A collapsed `<select>` shows one value until somebody
-      opens it. Counting fifty-eight of them made the picker the most expensive thing on the
-      hub and put pressure on exactly the wrong lever — *offer fewer languages* — to satisfy a
-      check whose whole purpose is protecting readers. A select counts once now and its options
-      for nothing, and the front page went from 77 interface words to 63. The worst language
-      also changed with the pool: it was Chinese out of twelve and is Japanese out of
-      fifty-eight, which is denser still, and no page got wordier to cause it.
-      What is left is two things. **The ceilings are numbers, not judgements**: each is what its
-      page cost the day it was measured, and nobody has said what a page *should* cost to a
-      reader who has never used an interface — that answer comes from watching one, which has
-      not happened. And **the check only guards a page some state renders**, which is its weak
-      point rather than the counting: two strings were English in every language purely
-      because nothing had ever rendered the state that shows them, including the very first
-      sentence a reader meets in the phone's sign-in window — and the same thing was true again
-      on 23 August of three of `/search`'s four states, which nothing had rendered either. The
-      count is now 18 pages rather than 15. Each addition is a state somebody thought of; the
-      weak point is the states nobody has. Done when a page has been read by
-      somebody who has not used an interface before and the ceilings have been revised, or kept,
-      against what that showed.
 - [ ] WP5: Put the interface into the reader's language. **Fifty-eight languages, on every
       page, and now looked at.** A dropdown, added 19 August at the owner's
       direction, first offered twelve languages — English, Español, Français, Português, العربية,
@@ -376,6 +418,92 @@ workstation; the first row below waits on nothing and constrains all of them.
       the three, and the second is the one that got built. Forty-six of the fifty-eight are
       `untested` and the page says `untested` rather than implying anything, which is the
       remaining honest gap: measuring them is the answer-language row's work, not this one's.
+- [ ] WP2/WP5: Measure the model in the languages this hub is for, and pick one on the result.
+      **The two closed rows above ended the honest way — the hub says `untested` where it is
+      untested — and closing them honestly did not make the finding go away.** On the build machine
+      against the whole archive, `Qwen3-4B-Q4_K_M` came back correct in English, Spanish and
+      Arabic; collapsed into a repetition loop in Kiswahili at a 0.12 unique-word ratio; and came
+      back **fluent and wrong** in Hindi, Urdu and Bengali, one answer explaining that boiling
+      water removes impurities *like soil or space*
+      ([`measurements/wp5-answer-language/`](measurements/wp5-answer-language/answer-language.md)).
+      Those are not incidental languages. Hindi, Bengali, Urdu and Kiswahili are four of the
+      largest first languages in exactly the places a hub is meant to go, and **forty-six of the
+      fifty-eight the interface offers have never been measured at all**. Fluent and wrong is the
+      worst failure a small model has, and a label above it is a disclosure rather than a fix. The
+      reversal row listed three ways out of this and named the one that got built. The first of the
+      three has never been tried: **the model is a choice, not a constant.** Qwen3 at 8B, and
+      anything else that passes [`docs/LICENSING.md`](docs/LICENSING.md), are one file swap on a
+      hub that already picks its own backend, and the difference between them in Bengali is unknown
+      because nobody has asked. It is also the row that decides how much memory a hub tier has to
+      have, so it belongs in front of the hardware purchases rather than behind them.
+      Done when the twelve fully-translated languages have a measured answer-quality row per
+      candidate model, on the same questions and the same archive, the default model for each
+      tier is chosen against that table rather than against English, and the remaining forty-six
+      are either measured or still say `untested` for a reason somebody wrote down.
+- [ ] WP5: Hold the interface to as little as it can be, and make that a check rather than a
+      habit. **Built on 19 August 2026, and it has already refused things.** Every page a
+      reader can reach is counted in every language the hub offers —
+      [`scripts/measure_reader_path.py`](scripts/measure_reader_path.py) — and
+      [`scripts/validate_reader_path.py`](scripts/validate_reader_path.py) fails one that has
+      grown past what it was measured at, the way
+      [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)
+      fails a page that reaches for the internet. `make reader-path-check`. Two numbers per
+      page, interface words and choices, and what a reader *came for* is deliberately not
+      counted, so the budget cannot create pressure to cut an answer; the seam is in the markup
+      and `class="packname"`, `class="booktitle"` and `class="byline"` were added for it. The
+      ceiling is set on English **and** on the worst language, which was found by trying only
+      the second: Chinese is counted by character and runs a third high, and a ceiling generous
+      enough for it let twenty-one English words onto the front page unnoticed. The first thing
+      the budget refused was a translation — `lines 3-7` under every citation, which turned out
+      not to deserve one — and it also took out the lede over the ask box, a clause explaining
+      a link, and the seventeen licence labels that sat under every book
+      ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#what-a-reader-has-to-get-through-and-the-ceiling-on-it),
+      [`measurements/wp5-reader-path/`](measurements/wp5-reader-path/reader-path.md)).
+      **The budget was also wrong once, and the correction is worth more than the numbers it
+      changed.** It counted every `<option>` in the language picker as a word on the page and a
+      decision in front of the reader. A collapsed `<select>` shows one value until somebody
+      opens it. Counting fifty-eight of them made the picker the most expensive thing on the
+      hub and put pressure on exactly the wrong lever — *offer fewer languages* — to satisfy a
+      check whose whole purpose is protecting readers. A select counts once now and its options
+      for nothing, and the front page went from 77 interface words to 63. The worst language
+      also changed with the pool: it was Chinese out of twelve and is Japanese out of
+      fifty-eight, which is denser still, and no page got wordier to cause it.
+      What is left is two things. **The ceilings are numbers, not judgements**: each is what its
+      page cost the day it was measured, and nobody has said what a page *should* cost to a
+      reader who has never used an interface — that answer comes from watching one, which has
+      not happened. And **the check only guards a page some state renders**, which is its weak
+      point rather than the counting: two strings were English in every language purely
+      because nothing had ever rendered the state that shows them, including the very first
+      sentence a reader meets in the phone's sign-in window — and the same thing was true again
+      on 23 August of three of `/search`'s four states, which nothing had rendered either. The
+      count is now 18 pages rather than 15. Each addition is a state somebody thought of; the
+      weak point is the states nobody has. Done when a page has been read by
+      somebody who has not used an interface before and the ceilings have been revised, or kept,
+      against what that showed.
+- [ ] WP5: Watch somebody who has never used an interface use this one. **Every row in this
+      section ends in the same missing clause: nobody has read any of this on a phone, and nobody
+      who is not already fluent in interfaces has read it at all.** The pages have been rendered
+      headless at 390px, which found a right-to-left defect in its first minute and is still a
+      Mac's fonts rather than an old Android's. The word budget says the same thing about itself
+      — its ceilings are
+      [what each page cost the day it was measured](docs/WEB_INTERFACE.md#what-a-reader-has-to-get-through-and-the-ceiling-on-it),
+      not what a page *should* cost somebody who has never used one. Four rows in this section
+      carry that as a trailing caveat. It is not a caveat. For this audience it is the acceptance
+      test, and it is the only thing here that cannot be built, only done.
+      What makes it a task rather than a wish is that it needs a protocol, and the protocol can be
+      written today: which questions somebody is asked to attempt, what is recorded, what counts
+      as a failure of the interface rather than of the person, and the standing rule that a reader
+      who cannot do something is evidence about the page. **The five things worth watching for are
+      already named by the work above** — whether the box is understood as a question rather than
+      a search, whether the four tappable questions read as examples or as the only four things
+      the hub knows, whether the two answers are told apart, whether a citation is understood as
+      something openable at all, and whether the language picker can be found by somebody who
+      cannot read the page it sits on.
+      Done when at least three people who have not used an interface before have used this one on
+      a real phone in a language they read — the phone is bought under
+      [Blocked on hardware](#blocked-on-hardware) — what they could not do is recorded with the
+      phone and the browser named, and the reader-path ceilings have been revised or kept against
+      what that showed rather than against the day they were taken.
 - [ ] WP5: Browse the library, and open what an answer cited. One reader view over `/library`,
       entered either from a citation or from the pack list.
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md) already returns `citation.open` as a path and
@@ -407,12 +535,24 @@ workstation; the first row below waits on nothing and constrains all of them.
       downgrade a reader is never told about is worse than a rejection they are. Done when the
       three modes are selectable, each of the five admission outcomes has reader-facing copy,
       and a rejected request says what would make it succeed rather than only that it failed.
-- [ ] WP5: Play the answer aloud. [`docs/TTS.md`](docs/TTS.md) is a reviewed voice decision and
-      a local benchmark; there is no speech service on the hub and no way to hear anything from
-      a page. Done when the image carries Piper and the reviewed `en_US-ljspeech-medium` voice
-      with its licence text, a page can play an answer on a phone with no network, the time to
-      first audio is recorded as a measurement naming the machine it was taken on, and the build
-      ships the GPL-3.0 source offer that shipping Piper obliges.
+- [ ] WP5: Finish HTTPS by putting a real certificate through it. **The serving path is built
+      and verified; the certificate is not.** The interface serves HTTPS wherever
+      `fullchain.pem` and `privkey.pem` are present and HTTP always, with no redirect between
+      them — verified on the build machine against the whole archive: TLS 1.3 negotiated,
+      TLS 1.1 refused, a question answered over HTTPS in 0.056 s, and `/generate_204` still
+      answering 204 unredirected, because a portal that intercepts HTTPS is indistinguishable
+      from an attacker. It is `ssl` from the standard library and no new dependency, because
+      the hub consumes certificates and never speaks ACME
+      ([`tools/enable_ai_web/tls.py`](tools/enable_ai_web/tls.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#serving-over-https)).
+      What is left is everything that needs a domain: **no Let's Encrypt certificate has been
+      issued or served.** DNS-01 is the only challenge type that works — no CA issues for
+      `.local` or private addresses, and neither HTTP-01 nor TLS-ALPN-01 can reach a hub — so
+      this needs a real domain name, resolved locally to the hub's own address by a DNS service
+      that does not exist yet either. Done when a certificate obtained by DNS-01 is served by a
+      hub, a phone gets a padlock rather than an interstitial, and the ninety-day renewal has
+      been carried to a hub in an update bundle at least once, because a certificate that
+      expires in the field produces the same warning as no certificate.
 
 ### Making the hub serve something
 
@@ -423,6 +563,38 @@ to the section above, because a reader who cannot join the hub has no way to rea
 these rows produce. The rest are here, in dependency order — the API has nothing to retrieve
 until the library is on the hub, and the UI above has nothing to talk to until the API is.
 
+**The sizing row moved to the front of this list on 23 August 2026**, because it turned out to
+sit under every other row rather than beside them: a hub whose `/library` cannot hold the model
+it ships with cannot serve books, music, film, a voice or a transcriber either, and no amount of
+deciding what a shelf should contain gets around it.
+
+- [ ] WP1/WP5: Size a hub for what it is actually supposed to carry. **Every other row in this
+      section is waiting on this one, and the numbers stopped being arguable.** A hub's whole disk
+      image is **4096 MiB**, of which `/library` is **512 MiB**
+      ([`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)), and
+      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#image-layout) puts *content packs, search indexes,
+      model files and TTS voices* inside it. Measured against that, **the model alone does not
+      fit**: `Qwen3-4B-Q4_K_M.gguf` is 2,497,280,256 bytes
+      ([`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md)), which is **4.65× the entire `/library`** —
+      512 MiB is 536,870,912 bytes — and 58% of the whole disk image. The Gutenberg pack is 38.85
+      GB with a 16.96 GB index; a Piper voice, a Whisper model, a music shelf and a film shelf are
+      all still to come and none of them has anywhere to go either. **512 MiB is not too small for
+      the archive. It is too small for a hub that answers one question.** That is worth saying
+      plainly because it means the layout was never sized against a measurement — it was sized
+      before there was one, and nothing since has checked it.
+      So this is a product question rather than a storage one, and it now has three parts instead
+      of one. **What a hub carries**: a curated few thousand titles chosen for a place, or the
+      whole archive on a disk sized for it — and the query planning that made the archive
+      searchable would not have been needed at a few thousand books, which answered in 23 ms
+      before any of it existed. **What the floor is**: the smallest hub that still works is a
+      model, a voice, a transcriber and an index, and nobody has added those four up. **What the
+      shelves add**: music is ~40 MB and film is ~225 MB an hour, so the two rows below have to
+      be sized here rather than argued about there.
+      Done when the decision is recorded with its reasoning against the measured sizes above, the
+      partition layout either matches it or is changed to, and **the build refuses to produce an
+      image whose `/library` cannot hold the model that image ships with** — a guard rather than a
+      note, because the one thing this row has established is that nothing in the build was
+      checking.
 - [ ] WP1/WP2: Put a model service and the OpenAI-compatible API into the image. `tools/` has a
       working selector and admission path, and `docs/REQUEST_MODES.md` has the request contract,
       but the build installs none of it and the image has no llama.cpp. Until something serves,
@@ -471,47 +643,54 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       rebuild's census settles it. What is left is the last clause —
       **the archive has not been rebuilt**, so the archive-wide refusal rate after the fix is
       still the sample's estimate rather than a measurement over the same 77,597 works.
-- [ ] WP5: Decide what a hub is actually supposed to carry, now that the archive exists. The
-      whole Project Gutenberg pack is **38.85 GB with a 16.96 GB index**, and
-      [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#partition-layout) gives a hub a **512 MiB**
-      `/library`. Nothing can carry this, and the query planning that made the archive
-      searchable would not have been needed at a few thousand books — a curated pack that size
-      answered in 23 ms before any of it existed. So this is a product question rather than a
-      storage one: whether a hub carries a curated few thousand titles chosen for a place, or
-      the whole archive on a disk that has to be sized for it, changes what gets built next.
-      Done when the decision is recorded with its reasoning against the measured sizes, and the
-      partition layout either matches it or is changed to.
-- [ ] WP3: Decide what a music shelf is, and build it Golden-Record-shaped. The nav offers
-      Music and the hub has none, which is honest today and should not stay true. **The Voyager
-      Golden Record is the right shape**: twenty-seven pieces chosen to stand for a whole
-      civilisation, each with a reason — the same method as the twelve-title Gutenberg starter
-      pack, and the opposite of shipping whatever is free and large. **What it cannot be is the
-      Golden Record's own audio.** Under the Music Modernization Act's schedule, US recordings
-      published through 1925 are public domain as of 2026, 1926 arrives in 2027 and 1927 in
-      2028, and anything fixed from 1957 to February 1972 is protected until **2067**. The
-      Golden Record's earliest recordings are from 1927 and its newest are from the 1950s and
-      60s, so **none of it is free to ship now**, and the two oldest arrive one year at a time
-      from 2028. The shelf has to be built from what is actually free: US recordings published
-      through 1925, Musopen's deliberately public-domain classical performances, field
-      recordings on Wikimedia Commons and the Internet Archive, and CC-licensed modern music
-      whose attribution the manifest format already carries per title. Sizing is not the
-      problem — Opus at 64 kbps is about 0.5 MB a minute, so a twenty-seven-piece record of the
-      world is ~40 MB against the 38.85 GB of books. Two things it needs that do not exist: a
-      pack format for audio rather than text, and an audio element on a page — the interface
-      has never served a sound, and the Piper row below needs the same player. Done when the
-      selection and its reasoning are recorded, a pack carries per-track provenance and licence,
-      a hub serves it, and one piece plays on a phone with no network.
-- [ ] WP3: Decide whether a film shelf is worth the disk it costs. Video is the most expensive
-      thing a hub could carry: an hour at 500 kbps is ~225 MB, so ten films is roughly what
-      59,585 books cost after compression, and `/library` is **512 MiB** until the sizing row
-      above is settled. The case for it is narrow and real — **film earns its place where
-      showing beats telling**: splinting a limb, delivering a baby, grafting a tree, wiring a
-      pump. The case against is everything else, where an hour of video displaces a hundred
-      books. Sources that are actually free exist (the Prelinger Archives' ephemeral and
-      instructional films, pre-1930 features, US government footage), so this is a product and
-      storage decision rather than a licensing one. Done when the decision is recorded against
-      measured sizes and the settled partition layout, and either a shelf exists or the nav
-      stops offering Film.
+- [ ] WP3: Build the music shelf, Golden-Record-shaped. **The fork in this row is closed: the
+      owner named music as one of this project's four goals on 23 August 2026, so the question is
+      no longer whether.** The nav has offered Music since the shelves were drawn and the hub has
+      none, which was honest and is now merely late. **The Voyager Golden Record is the right
+      shape**: twenty-seven pieces chosen to stand for a whole civilisation, each with a reason —
+      the same method as the twelve-title Gutenberg starter pack, and the opposite of shipping
+      whatever is free and large. **What it cannot be is the Golden Record's own audio.** Under
+      the Music Modernization Act's schedule, US recordings published through 1925 are public
+      domain as of 2026, 1926 arrives in 2027 and 1927 in 2028, and anything fixed from 1957 to
+      February 1972 is protected until **2067**. The Golden Record's earliest recordings are from
+      1927 and its newest are from the 1950s and 60s, so **none of it is free to ship now**, and
+      the two oldest arrive one year at a time from 2028. The shelf has to be built from what is
+      actually free: US recordings published through 1925, Musopen's deliberately public-domain
+      classical performances, field recordings on Wikimedia Commons and the Internet Archive, and
+      CC-licensed modern music whose attribution the manifest format already carries per title.
+      Sizing is not the problem — Opus at 64 kbps is about 0.5 MB a minute, so a twenty-seven-piece
+      record of the world is ~40 MB against the 38.85 GB of books, and it is the one shelf that
+      would fit inside today's 512 MiB `/library` with room to spare.
+      Two things it needs that do not exist: a pack format for audio rather than text, and an
+      audio element on a page — the interface has never served a sound, and the *Play the answer
+      aloud* row needs the same player, so whichever is built first should be built for both. One
+      thing it needs that is not code: **none of the outward-facing documents mentions music**, so
+      [`FUNDING_BRIEF.md`](FUNDING_BRIEF.md), [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) and the
+      README all describe a project that is books and answers. Done when the selection and its
+      reasoning are recorded, a pack carries per-track provenance and licence, a hub serves it,
+      one piece plays on a phone with no network, and the briefs say what the hub carries.
+- [ ] WP3: Build the film shelf, and let its size be the argument rather than its existence.
+      **This row asked whether a film shelf is worth the disk it costs. The owner answered on 23
+      August 2026 that film is one of the four things this project is for**, so the open question
+      is what a shelf holds and what a hub has to grow to hold it, not whether the nav keeps
+      offering something that is not there. Video is still the most expensive thing a hub could
+      carry: an hour at 500 kbps is ~225 MB, so ten films is roughly what 59,585 books cost after
+      compression, and `/library` is **512 MiB** until the sizing row above is settled — which
+      makes film the shelf that *decides* that row rather than the one that waits on it.
+      **Film earns its place where showing beats telling**: splinting a limb, delivering a baby,
+      grafting a tree, wiring a pump — every one of them a thing a book on this hub already
+      describes worse. That is the selection principle as well as the case, and it is narrow on
+      purpose, because an hour of video displaces a hundred books and a film that could have been
+      a chapter should be the chapter. Sources that are actually free exist — the Prelinger
+      Archives' ephemeral and instructional films, pre-1930 features, US government footage — so
+      this is a product and storage decision rather than a licensing one.
+      Two things it needs that do not exist: nothing in the interface can play a video and nothing
+      in the pack format describes one. And one thing a book never needed — **subtitles**, because
+      a hub offering fifty-eight interface languages behind a single soundtrack has put its most
+      expensive content behind its narrowest door, and for a reader who cannot read, a film is the
+      one shelf that needs no reading at all. Done when the selection and its reasoning are
+      recorded against measured sizes and the settled partition layout, a pack carries per-title
+      provenance and licence, a hub serves it, and one film plays on a phone with no network.
 - [ ] WP3: Decide what the hub does for encyclopaedia content: a Kiwix ZIM snapshot or a
       writable MediaWiki. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) names ZIM archives, and
       the two are not the same product. A ZIM is a read-only snapshot that costs nothing to run
@@ -528,6 +707,26 @@ until the library is on the hub, and the UI above has nothing to talk to until t
       sizes — including whether `/library` belongs on the same disk at all — and there is a
       command that installs a pack onto `/library` from removable media with the signature and
       hash verification the update path already has.
+- [ ] WP1: Find out what a power cut costs, because the power will be cut. **The A/B design
+      covers an update that fails; nothing covers a hub that simply stops.** Both outward-facing
+      briefs describe a hub running on *15 to 25 W, which a 100 W solar panel and a 12 V battery
+      can supply where mains power is unreliable*, and
+      [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) asks a site for *one person who will look after it …
+      willing to learn to power it down safely*. Those two sentences are the same admission read
+      twice: the ordinary way this hub loses power is a battery running out at night, and there is
+      no safe shutdown for that.
+      What is at risk is named and none of it has been tested against this. `/library` is
+      read-write ext4 carrying a **16.96 GB SQLite index**; `/state` carries the slot state record
+      the bootloader reads back; and the update service *streams the root artifact into the
+      inactive slot* and relabels it, which is a long write with a correctness-critical ordering.
+      A hub that comes back with a damaged index is a hub with no library and no way for the
+      person looking after it to find out why — which is precisely the failure
+      [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) already names as the most important one to learn
+      about early: *a hub that fails in a way we cannot diagnose from the field.*
+      Done when power is pulled under three loads — idle, a question being answered, and a USB
+      update mid-install — at least ten times each under emulation, what survived each one is
+      recorded the way the boot tests are, and the first-boot health check either detects a
+      damaged library index or this row says in writing why it cannot.
 
 ## Blocked on hardware
 
@@ -551,6 +750,20 @@ The hardware these captures are waiting on, and what each purchase unblocks, is 
       the hub's access point, reaches the interface by the name a reader would be told to type,
       and the captive-portal prompt behaves the way the recorded decision says it should — with
       the phone, the Android version and the browser named in the capture.
+- [ ] WP5: Buy the phone this interface is for, and read the interface on it. **Six rows in the
+      product UI section carry the same last clause — that nothing here has been read on a phone
+      — and they carry it because there is no phone.** [`TOBUY.md`](TOBUY.md) lists a used Kobo or Kindle for the
+      e-ink tier and nothing else a reader would hold; the rendering that has been done is
+      headless Chromium and WebKit at 390px on a Mac, using a Mac's fonts, at a Mac's speed. What
+      that cannot show is the thing most likely to be wrong: whether an Android several versions
+      behind has the Devanagari, Bengali, Ethiopic or Khmer glyphs the language rows assume are
+      there, what a 4.2 MB `War and Peace` does to it, whether `capture` on a file input reaches
+      the microphone, and how long a page takes to paint on a chip that is not an M-series. It is
+      the cheapest hardware on any list here and it unblocks more open rows than anything else on
+      them. Done when a second-hand Android phone at the low end of what this project targets has
+      been bought, and the whole reader's path has been read on it in English, in a non-Latin
+      script and in a right-to-left language, with the phone, its Android version and its browser
+      named in the capture.
 - [ ] WP4: Run the LoRa text-tier proof across two real radios instead of the local spool
       fixture.
 - [ ] WP4: Run the data-tier sync proof across an intentionally interrupted real network link.
