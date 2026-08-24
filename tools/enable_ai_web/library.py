@@ -14,6 +14,17 @@ from pathlib import Path
 
 READABLE_MEDIA_TYPES = ("text/markdown", "text/plain")
 
+#: What a browser can play without anything installed, and what it cannot. The manifest's
+#: `media_type` is what decides -- never the file extension, because the extension is a name
+#: somebody typed and the media type is a field a pack build had to fill in.
+PLAYABLE_MEDIA_PREFIXES = ("audio/", "video/")
+
+#: Which shelf a title belongs on. The manifest `kind` enum has carried `audio` and `video`
+#: since the format was written; nothing had ever read them, so a hub could have held a
+#: recording and still shown a reader an empty Music page. Everything that is not audio or
+#: video is a book, because the reading view is what opens it.
+SHELF_KINDS = {"audio": "music", "video": "film"}
+
 # A reader is told what language something is in, not what its ISO code is. The list covers
 # the languages the manifests in this repository use plus the widely spoken ones a first
 # deployment is likely to carry; anything else falls back to the code, which is still more
@@ -136,15 +147,58 @@ def readable_artifact(title):
     return None
 
 
-def read_lines(pack, artifact):
-    path = Path(pack["root"]) / artifact["path"]
-    resolved = path.resolve()
+def playable_artifact(title):
+    """The first artifact a browser can play, or None.
+
+    A title is playable or readable, not both: `readable_artifact` looks for text and this
+    looks for sound and pictures, and the page a reader gets is decided by which one answers.
+    """
+    for artifact in title.get("artifacts") or []:
+        media_type = str(artifact.get("media_type") or "")
+        if media_type.startswith(PLAYABLE_MEDIA_PREFIXES):
+            return artifact
+    return None
+
+
+def shelf_of(title):
+    """Which shelf a title belongs on: `books`, `music` or `film`."""
+    return SHELF_KINDS.get(str(title.get("kind") or ""), "books")
+
+
+def shelf_titles(packs, kind):
+    """Every title on one shelf, as (pack, title) pairs, in the order the packs are in.
+
+    Returning the pack alongside the title is not a convenience: every link to a title and
+    every licence record a reader is owed lives on the pack, and a shelf that spans packs --
+    which is the normal case as soon as a hub has more than a starter pack -- would otherwise
+    have to look each one up again by id.
+    """
+    found = []
+    for pack in packs:
+        for title in pack.get("titles") or []:
+            if shelf_of(title) == kind:
+                found.append((pack, title))
+    return found
+
+
+def artifact_path(pack, artifact):
+    """The resolved path of an artifact, refusing one that points outside its own pack.
+
+    A manifest is data that arrived on a USB stick, so `content/../../etc/shadow` is a thing
+    it can say. This is the single place that is checked, and everything that opens artifact
+    bytes goes through it.
+    """
+    resolved = (Path(pack["root"]) / artifact["path"]).resolve()
     pack_root = Path(pack["root"]).resolve()
     if pack_root != resolved and pack_root not in resolved.parents:
         raise LibraryError(f"artifact path escapes the pack: {artifact['path']}")
     if not resolved.is_file():
         raise LibraryError(f"artifact is missing from the pack: {artifact['path']}")
-    return resolved.read_text(encoding="utf-8").splitlines()
+    return resolved
+
+
+def read_lines(pack, artifact):
+    return artifact_path(pack, artifact).read_text(encoding="utf-8").splitlines()
 
 
 def parse_line_span(fragment):

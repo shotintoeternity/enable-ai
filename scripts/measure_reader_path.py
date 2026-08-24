@@ -48,7 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_web.library import load_packs  # noqa: E402
+from enable_ai_web.library import load_packs, shelf_titles  # noqa: E402
 from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
 from enable_ai_web.words import LANGUAGES  # noqa: E402
 
@@ -419,8 +419,20 @@ def pages(interface, question):
 
     hub = interface.hub
     packs = interface.packs()
-    first = packs[0] if packs else None
-    title = (first.get("titles") or [None])[0] if first else None
+
+    # **The first pack is not necessarily a pack of books.** It was until 24 August 2026, when
+    # a media fixture sorted ahead of it alphabetically and this quietly stopped measuring the
+    # reading view at all -- it measured a page with a player on it and called it `reading`,
+    # and the only sign was a ceiling moving. Each page below now asks for the kind of title it
+    # is a page for.
+    def first_title(kind):
+        for pack, title in shelf_titles(packs, kind):
+            return pack, title
+        return None, None
+
+    first, title = first_title("books")
+    music_pack, music_title = first_title("music")
+    film_pack, film_title = first_title("film")
 
     def served(path, **query):
         def render(code):
@@ -451,6 +463,44 @@ def pages(interface, question):
     for name, note, record in states(interface.desk, question):
         entries.append((name, note, answer_state(record)))
     entries.append(("library", "Every collection and title on the hub", served("/library")))
+    # Both shelves in both states. A shelf with something on it and a shelf with nothing on it
+    # are different pages carrying different sentences, and the empty one is the state a hub
+    # actually ships in -- which is exactly the kind of state this count exists to stop being
+    # English in every language. `shelf_page` is called directly for the empty half because
+    # the fixture library has both shelves filled and no request reaches that branch.
+    def empty_shelf(kind):
+        def render(code):
+            from enable_ai_web.pages import shelf_page  # noqa: PLC0415
+            from enable_ai_web.words import Words  # noqa: PLC0415
+
+            return shelf_page(hub, kind, [], words=Words(code))
+
+        return render
+
+    entries.extend(
+        [
+            ("music", "The music shelf, with recordings on it", served("/music")),
+            ("music-empty", "The music shelf on a hub that has none", empty_shelf("music")),
+            ("film", "The film shelf, with films on it", served("/film")),
+            ("film-empty", "The film shelf on a hub that has none", empty_shelf("film")),
+        ]
+    )
+    if music_pack and music_title:
+        entries.append(
+            (
+                "listening",
+                "One recording, with where it came from and what it is licensed under",
+                served("/library/{0}/{1}".format(music_pack.get("id"), music_title.get("id"))),
+            )
+        )
+    if film_pack and film_title:
+        entries.append(
+            (
+                "watching",
+                "One film, with where it came from and what it is licensed under",
+                served("/library/{0}/{1}".format(film_pack.get("id"), film_title.get("id"))),
+            )
+        )
     if first and title:
         entries.append(
             (

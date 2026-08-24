@@ -921,6 +921,54 @@ STRINGS = {
         "id": "Tidak ada apa pun dalam koleksi ini",
         "ur": "اس مجموعے میں کچھ نہیں",
     },
+    # Two sentences rather than one with the noun substituted into it. "There is no {music}
+    # here yet" is one English sentence with a hole in it, and the hole does not survive a
+    # language that inflects the noun after a negation -- which is most of them.
+    "music_none": {
+        "en": "There is no music on this hub yet.",
+        "es": "Todavía no hay música en este equipo.",
+        "fr": "Il n'y a pas encore de musique sur cet appareil.",
+        "pt": "Ainda não há música neste equipamento.",
+        "ar": "لا توجد موسيقى على هذا الجهاز بعد.",
+        "hi": "इस डिवाइस पर अभी कोई संगीत नहीं है।",
+        "bn": "এই যন্ত্রে এখনও কোনও গান নেই।",
+        "zh": "这台设备上还没有音乐。",
+        "ru": "На этом устройстве пока нет музыки.",
+        "sw": "Bado hakuna muziki kwenye kifaa hiki.",
+        "id": "Belum ada musik di perangkat ini.",
+        "ur": "اس آلے پر ابھی کوئی موسیقی نہیں ہے۔",
+    },
+    "film_none": {
+        "en": "There is no film on this hub yet.",
+        "es": "Todavía no hay películas en este equipo.",
+        "fr": "Il n'y a pas encore de films sur cet appareil.",
+        "pt": "Ainda não há filmes neste equipamento.",
+        "ar": "لا توجد أفلام على هذا الجهاز بعد.",
+        "hi": "इस डिवाइस पर अभी कोई फ़िल्म नहीं है।",
+        "bn": "এই যন্ত্রে এখনও কোনও চলচ্চিত্র নেই।",
+        "zh": "这台设备上还没有影片。",
+        "ru": "На этом устройстве пока нет фильмов.",
+        "sw": "Bado hakuna filamu kwenye kifaa hiki.",
+        "id": "Belum ada film di perangkat ini.",
+        "ur": "اس آلے پر ابھی کوئی فلم نہیں ہے۔",
+    },
+    # The fallback inside <audio> and <video>. A browser that can play the file never renders
+    # this; one that cannot renders it instead of a control that does nothing, which is the
+    # same rule the answer page follows about boxes that do not work.
+    "player_unsupported": {
+        "en": "This phone cannot play this file.",
+        "es": "Este teléfono no puede reproducir este archivo.",
+        "fr": "Ce téléphone ne peut pas lire ce fichier.",
+        "pt": "Este telefone não consegue reproduzir este ficheiro.",
+        "ar": "لا يستطيع هذا الهاتف تشغيل هذا الملف.",
+        "hi": "यह फ़ोन इस फ़ाइल को नहीं चला सकता।",
+        "bn": "এই ফোন এই ফাইলটি চালাতে পারে না।",
+        "zh": "这台手机无法播放这个文件。",
+        "ru": "Этот телефон не может воспроизвести этот файл.",
+        "sw": "Simu hii haiwezi kucheza faili hili.",
+        "id": "Ponsel ini tidak bisa memutar berkas ini.",
+        "ur": "یہ فون یہ فائل نہیں چلا سکتا۔",
+    },
     "empty_hub": {
         "en": "Nothing has been copied onto this hub yet. A hub arrives empty and is filled from a memory stick, so this is what a new one looks like rather than a fault.",
         "es": "Todavía no se ha copiado nada en este equipo. Un equipo llega vacío y se llena desde una memoria USB, así que así es como se ve uno nuevo y no es una avería.",

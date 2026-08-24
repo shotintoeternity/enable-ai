@@ -19,7 +19,13 @@ from urllib.parse import quote
 from .words import ANSWERS_WELL, DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
 
 from .ask import MAX_REMEMBERED
-from .library import language_names, readable_artifact
+from .library import (
+    language_names,
+    playable_artifact,
+    readable_artifact,
+    shelf_of,
+    shelf_titles,
+)
 
 STYLESHEET = "/style.css"
 ICON = "/icon.svg"
@@ -267,24 +273,19 @@ SHELVES = (
     {"path": "/film", "word": "nav_film", "kind": "film"},
 )
 
-EMPTY_SHELVES = {
-    "music": {
-        "title": "Music",
-        "what": "recordings",
-        "note": (
-            "Nothing on this hub is music yet. The library is text: books from Project "
-            "Gutenberg, and the catalogue of everything Gutenberg has."
-        ),
-    },
-    "film": {
-        "title": "Film",
-        "what": "films",
-        "note": (
-            "Nothing on this hub is film yet. The library is text: books from Project "
-            "Gutenberg, and the catalogue of everything Gutenberg has."
-        ),
-    },
+#: The two shelves that are not books, and the words each one asks for. Both used to be a
+#: hard-coded English page saying the hub had none -- which was honest about the content and
+#: dishonest about the interface, on a hub that had just finished counting its untranslated
+#: words down to zero. The heading is the same word as the nav, so a reader who tapped `Music`
+#: lands on a page headed `Music` in the language they picked.
+MEDIA_SHELVES = {
+    "music": {"nav": "nav_music", "none": "music_none", "element": "audio"},
+    "film": {"nav": "nav_film", "none": "film_none", "element": "video"},
 }
+
+#: Kept as an alias because the server routed on it and the tests name it. A shelf is a shelf
+#: whether or not anything is on it; what changed is that the page can now be either.
+EMPTY_SHELVES = MEDIA_SHELVES
 
 
 def _nav(hub, current, words):
@@ -1322,37 +1323,115 @@ def search_page(hub, terms, hits, account, searchable=True, words=None, here=Non
     )
 
 
-def empty_shelf_page(hub, kind, words=None, here=None):
-    """A section the hub has nothing for, saying so.
+def _clock(seconds):
+    """A duration as `M:SS`, or `H:MM:SS` past an hour.
 
-    The alternative was to leave these out of the navigation until something fills them. They
-    are in it because a reader looking for music should find out in one tap that this hub has
-    none, rather than concluding the hub is broken or that they looked in the wrong place.
+    Deliberately not words. `3 minutes` is one string times fifty-eight languages plus a plural
+    rule in each; `3:04` is what every media player a reader has ever seen already shows, and it
+    needs no translation and no plural.
+    """
+    try:
+        total = int(seconds)
+    except (TypeError, ValueError):
+        return ""
+    if total < 0:
+        return ""
+    hours, rest = divmod(total, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return "{0}:{1:02d}:{2:02d}".format(hours, minutes, secs)
+    return "{0}:{1:02d}".format(minutes, secs)
+
+
+def media_href(pack, title):
+    return "/library/{0}/{1}".format(
+        quote(str(pack.get("id") or ""), safe=""),
+        quote(str(title.get("id") or ""), safe=""),
+    )
+
+
+def media_src(pack, title, artifact):
+    """Where the bytes are. A separate address from the page, because a player asks for ranges
+    of it and a page is not a thing you ask for the middle of."""
+    return "/media/{0}/{1}".format(
+        quote(str(pack.get("id") or ""), safe=""),
+        quote(str(title.get("id") or ""), safe=""),
+    )
+
+
+def player(kind, src, media_type, words):
+    """The audio or video element, with the fallback a browser that cannot play it will show.
+
+    `preload="none"` is the whole reason this is a function rather than a line. A shelf of
+    films on a hub served over one Wi-Fi radio must not start moving bytes for anything the
+    reader has not asked to watch, and the browser default is to start fetching metadata for
+    every element on the page. Nothing is read off the disk until somebody presses play.
+    """
+    element = "video" if kind == "film" else "audio"
+    return """      <{element} class="player" controls preload="none"{extra}>
+        <source src="{src}" type="{media_type}">
+        <p class="note">{unsupported}</p>
+      </{element}>""".format(
+        element=element,
+        extra=' playsinline width="640" height="480"' if element == "video" else "",
+        src=_attr(src),
+        media_type=_attr(media_type),
+        unsupported=_text(words["player_unsupported"]),
+    )
+
+
+def shelf_page(hub, kind, packs, words=None, here=None):
+    """One shelf: what this hub holds of it, or a sentence saying it holds none.
+
+    The shelves are in the navigation whether or not anything is on them, which was argued for
+    when they were both always empty: a reader looking for music should find out in one tap
+    that this hub has none, rather than concluding the hub is broken or that they looked in the
+    wrong place. That argument still holds. What has changed is that the page can now be the
+    other thing.
     """
     words = words or Words(DEFAULT_LANGUAGE)
-    shelf = EMPTY_SHELVES[kind]
+    shelf = MEDIA_SHELVES[kind]
+    heading = words[shelf["nav"]]
+
+    rows = []
+    for pack, title in shelf_titles(packs, kind):
+        artifact = playable_artifact(title)
+        if artifact is None:
+            # A title filed as music with nothing playable in it is a broken pack, not a row
+            # for a reader to tap and find nothing behind.
+            continue
+        meta = " &middot; ".join(
+            part
+            for part in (
+                _text(title.get("author")),
+                _clock(artifact.get("duration_seconds")),
+            )
+            if part
+        )
+        rows.append(
+            """        <li><a href="{href}">
+          <span class="title">{label}</span>
+          <span class="meta">{meta}</span>
+        </a></li>""".format(
+                href=words.link(media_href(pack, title)),
+                label=_text(title.get("title") or title.get("id")),
+                meta=meta,
+            )
+        )
+
+    if rows:
+        listing = '      <ul class="packs">\n{0}\n      </ul>'.format("\n".join(rows))
+    else:
+        listing = '      <p class="lede">{0}</p>'.format(_text(words[shelf["none"]]))
+
     body = _sitehead(hub, "/{0}".format(kind), words, here=here) + """  <main id="main">
     <div class="wrap">
-      <h1>{title}</h1>
-      <p class="lede">{note}</p>
-      <a class="action" href="{library}">
-        <span class="label">Browse what is here</span>
-        <span class="detail">Books, and the passages an answer can cite</span>
-      </a>
+      <h1>{heading}</h1>
+{listing}
     </div>
   </main>
-""".format(
-        title=_text(shelf["title"]),
-        note=_text(shelf["note"]),
-        library=words.link("/library"),
-    )
-    return document(
-        hub,
-        shelf["title"],
-        body,
-        description="This hub holds no {0}.".format(shelf["what"]),
-        words=words,
-    )
+""".format(heading=_text(heading), listing=listing)
+    return document(hub, heading, body, words=words)
 
 
 def catalogue_page(hub, catalogue, query, page, page_size, total, rows, held, words=None, here=None):
@@ -1478,6 +1557,12 @@ def library_page(hub, packs, searchable=True, words=None, here=None):
     for pack in packs:
         titles = []
         for title in pack.get("titles") or []:
+            # Books only. A pack may carry a recording and a book together -- a language
+            # course is the obvious one -- and a song listed here would send a reader to a
+            # page with a player on it from a shelf whose whole promise is things to read.
+            # It is on `/music`, which is one tap away and says so.
+            if shelf_of(title) != "books":
+                continue
             licence = title.get("licence") or {}
             meta = " &middot; ".join(
                 _text(part)
@@ -1503,6 +1588,13 @@ def library_page(hub, packs, searchable=True, words=None, here=None):
                     meta=meta,
                 )
             )
+
+        # A pack with nothing to read is not a heading on the books page. A media-only pack
+        # would otherwise put its name, its description and `Nothing in this collection` in
+        # front of every reader who came for a book -- three lines about a shelf they are not
+        # on. It is on `/music` and `/film`, which is where its titles are.
+        if not titles:
+            continue
 
         notes = (
             "<p class=\"packmeta\">{0}</p>".format(_text(pack.get("notes")))
@@ -1660,7 +1752,14 @@ def _blocks_html(blocks, cited):
     return "\n".join(rendered)
 
 
-def title_page(hub, pack, title, blocks, cited=None, words=None, here=None):
+def title_page(hub, pack, title, blocks, cited=None, words=None, here=None, media=None):
+    """One title, with its provenance and licence, whether it is read or played.
+
+    A recording and a book get the same page on purpose. The licence and the upstream record
+    are an obligation that does not care what the artifact is, `docs/CONTENT_PACKS.md` requires
+    them per title, and a reader owed "where did this come from" for a book is owed it for a
+    song. Only the middle of the page differs: prose, or a player.
+    """
     words = words or Words(DEFAULT_LANGUAGE)
     licence = title.get("licence") or {}
     upstream = title.get("upstream") or {}
@@ -1685,7 +1784,9 @@ def title_page(hub, pack, title, blocks, cited=None, words=None, here=None):
         if blocks[0]["text"].strip().lower() == str(label).strip().lower():
             blocks = blocks[1:]
 
-    if blocks:
+    if media is not None:
+        document_html = player(media["kind"], media["src"], media["media_type"], words)
+    elif blocks:
         document_html = '    <div class="doc">\n{0}\n    </div>'.format(
             _blocks_html(blocks, cited)
         )
@@ -1739,7 +1840,8 @@ def title_page(hub, pack, title, blocks, cited=None, words=None, here=None):
         else ""
     )
 
-    body = _sitehead(hub, "/library", words, here=here) + """  <main id="main">
+    shelf = "/{0}".format(media["kind"]) if media is not None else "/library"
+    body = _sitehead(hub, shelf, words, here=here) + """  <main id="main">
     <div class="wrap">
       <h1 class="booktitle">{label}</h1>
       {byline}
@@ -1751,18 +1853,28 @@ def title_page(hub, pack, title, blocks, cited=None, words=None, here=None):
     <div class="wrap">
 {provenance}
 {licence_record}
-      <p class="backout"><a href="{library}">{back}</a></p>
+      {backout}
     </div>
   </main>
 """.format(
-        back=_text(words["back_to_library"]),
+        backout=(
+            ""
+            if media is not None
+            # A media title has no back link. The shelf it came from is one tap away in the
+            # navigation on every page, and a second way to the same place is a choice the
+            # reader-path budget charges for and the reader gains nothing from. A book keeps
+            # its link, because a reader who has scrolled through `War and Peace` is a long
+            # way from the navigation at the top.
+            else '<p class="backout"><a href="{0}">{1}</a></p>'.format(
+                words.link("/library"), _text(words["back_to_library"])
+            )
+        ),
         label=_text(label),
         byline=byline,
         origin=origin,
         document_html=document_html,
         provenance=provenance,
         licence_record=licence_record,
-        library=words.link("/library"),
     )
     return document(hub, label or "Title", body, words=words)
 

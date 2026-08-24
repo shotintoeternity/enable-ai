@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -22,22 +23,26 @@ from .library import (
     find_pack,
     find_title,
     load_packs,
+    artifact_path,
     pack_summary,
     parse_line_span,
+    playable_artifact,
     read_lines,
     readable_artifact,
+    shelf_of,
 )
 from .ask import AnswerDesk, open_indexes
 from .words import DEFAULT_LANGUAGE, LANGUAGES, Words
 from .pages import (
-    EMPTY_SHELVES,
+    MEDIA_SHELVES,
     answer_region,
     ask_page,
     catalogue_page,
-    empty_shelf_page,
     library_page,
+    media_src,
     not_found_page,
     search_page,
+    shelf_page,
     title_page,
     unfinished,
     welcome_page,
@@ -80,6 +85,49 @@ CONTENT_SECURITY_POLICY = (
     "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
     "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 )
+
+
+#: Returned by `parse_byte_range` for a range that is syntactically fine and asks for bytes
+#: that are not there. It is a distinct answer from "no range asked for", because the two get
+#: different status codes -- 416 with the real size, so the player can correct itself, against
+#: 200 with the whole file.
+RANGE_UNSATISFIABLE = object()
+
+BYTE_RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
+
+
+def parse_byte_range(header, size):
+    """One byte range against a known size, as an inclusive `(start, end)`.
+
+    **Single ranges only, deliberately.** RFC 9110 allows a request to ask for several at once
+    and answers it with a multipart body; no media element sends one, and the code to build a
+    multipart response would be more of this file than the whole player. A multi-range request
+    is answered here the way the specification permits -- as though no range had been asked
+    for, with the whole artifact.
+
+    A suffix range (`bytes=-500`) means the last 500 bytes, which is not the same shape as
+    every other range and is what a player uses to read the index at the end of a container.
+    """
+    if not header or size <= 0:
+        return None
+    match = BYTE_RANGE.match(header.strip())
+    if not match:
+        return None
+    first, last = match.group(1), match.group(2)
+    if not first and not last:
+        return None
+    if not first:
+        length = int(last)
+        if length == 0:
+            return RANGE_UNSATISFIABLE
+        return max(size - length, 0), size - 1
+    start = int(first)
+    if start >= size:
+        return RANGE_UNSATISFIABLE
+    end = int(last) if last else size - 1
+    if end < start:
+        return RANGE_UNSATISFIABLE
+    return start, min(end, size - 1)
 
 
 class Response:
@@ -215,7 +263,7 @@ class HubInterface:
 
     # -- routes ----------------------------------------------------------------
 
-    def respond(self, path, query, host=None, client=None):
+    def respond(self, path, query, host=None, client=None, range_header=None):
         """Answer one GET. `client` is whatever identifies the device, usually its address."""
         if path in PROBE_RESPONSES or path == CAPTIVE_PORTAL_API_PATH:
             return self._probe(path, client)
@@ -250,12 +298,15 @@ class HubInterface:
         if path == "/ask.json":
             return self._ask_fragment(query, words)
 
-        if path.lstrip("/") in EMPTY_SHELVES:
+        if path.lstrip("/") in MEDIA_SHELVES:
             return Response(
                 200,
-                empty_shelf_page(self.hub, path.lstrip("/"), words=words, here=here),
+                shelf_page(self.hub, path.lstrip("/"), self.packs(), words=words, here=here),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
+
+        if path.startswith("/media/"):
+            return self._media(path, range_header, words, here)
 
         if path == "/search":
             return self._search(query, words, here)
@@ -470,8 +521,20 @@ class HubInterface:
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
+        media = None
+        playable = playable_artifact(title)
+        if playable is not None:
+            media = {
+                "kind": shelf_of(title),
+                "src": media_src(pack, title, playable),
+                # The media type comes off the manifest, never off the filename. A pack is
+                # data that arrived on a memory stick, and `.mp4` is a name somebody typed
+                # while `media_type` is a field the pack build had to fill in and hash.
+                "media_type": playable.get("media_type") or "application/octet-stream",
+            }
+
         blocks = []
-        artifact = readable_artifact(title)
+        artifact = None if media is not None else readable_artifact(title)
         if artifact is not None:
             try:
                 blocks = document_blocks(read_lines(pack, artifact))
@@ -481,9 +544,69 @@ class HubInterface:
         cited = parse_line_span((query.get("lines") or [None])[0])
         return Response(
             200,
-            title_page(self.hub, pack, title, blocks, cited=cited, words=words, here=here),
+            title_page(
+                self.hub, pack, title, blocks, cited=cited, words=words, here=here, media=media
+            ),
             headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
         )
+
+    def _media(self, path, range_header, words, here=None):
+        """The bytes of one playable artifact, in whole or in part.
+
+        **Range is a requirement rather than polish.** A browser asked to play a video opens
+        with `Range: bytes=0-1` to find out whether the server will serve ranges at all, and
+        the ones that will not are treated as unseekable -- on iOS Safari that means the
+        element refuses to play rather than degrading to a straight download. It is also what
+        makes a film usable at all on a hub: a reader who wants the last two minutes should not
+        move the first fifty-eight over one Wi-Fi radio to get there.
+        """
+        parts = [unquote(part) for part in path.split("/") if part]
+        pack = find_pack(self.packs(), parts[1]) if len(parts) == 3 else None
+        title = find_title(pack, parts[2]) if pack else None
+        artifact = playable_artifact(title) if title else None
+        if artifact is None:
+            return Response(
+                404,
+                not_found_page(self.hub, words=words, here=here),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        try:
+            resolved = artifact_path(pack, artifact)
+            size = resolved.stat().st_size
+        except (LibraryError, OSError):
+            return Response(
+                404,
+                not_found_page(self.hub, words=words, here=here),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+
+        media_type = artifact.get("media_type") or "application/octet-stream"
+        # A hub keeps no record of what anyone read, so nothing here is logged. Caching is the
+        # opposite question: an artifact is addressed by a pack and a title that only change
+        # when a pack is replaced, so a phone that has already fetched a song should not fetch
+        # it again over the radio.
+        headers = {
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "public, max-age=86400",
+            "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+        }
+
+        span = parse_byte_range(range_header, size)
+        if span is RANGE_UNSATISFIABLE:
+            headers["Content-Range"] = "bytes */{0}".format(size)
+            return Response(416, b"", content_type=media_type, headers=headers)
+
+        if span is None:
+            with open(resolved, "rb") as handle:
+                return Response(200, handle.read(), content_type=media_type, headers=headers)
+
+        start, end = span
+        with open(resolved, "rb") as handle:
+            handle.seek(start)
+            chunk = handle.read(end - start + 1)
+        headers["Content-Range"] = "bytes {0}-{1}/{2}".format(start, end, size)
+        return Response(206, chunk, content_type=media_type, headers=headers)
 
     def _asset(self, path):
         name = path.lstrip("/")
@@ -516,7 +639,7 @@ class HubInterface:
             "/lang.js",
             "/nowhere",
         ]
-        paths.extend("/{0}".format(kind) for kind in sorted(EMPTY_SHELVES))
+        paths.extend("/{0}".format(kind) for kind in sorted(MEDIA_SHELVES))
         # Every page a reader walks through, once per language. Each is a different set of
         # words and, for Arabic and Urdu, a different `dir`; a check that walked only the
         # English ones would be checking a twelfth of what the hub actually serves. `/ask` and
@@ -552,6 +675,7 @@ class _Handler(BaseHTTPRequestHandler):
             parse_qs(split.query),
             host=self.headers.get("Host"),
             client=self.client_address[0],
+            range_header=self.headers.get("Range"),
         )
         self._send(response)
 
@@ -562,6 +686,7 @@ class _Handler(BaseHTTPRequestHandler):
             parse_qs(split.query),
             host=self.headers.get("Host"),
             client=self.client_address[0],
+            range_header=self.headers.get("Range"),
         )
         self._send(response, body=False)
 

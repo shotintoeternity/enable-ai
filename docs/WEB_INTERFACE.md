@@ -1278,17 +1278,93 @@ serving path and nothing else was available. **No Let's Encrypt certificate has 
 served yet** — that needs a domain, and until one has been through the flow above the DNS-01
 route is a design rather than a measurement.
 
-## Sections the hub has nothing for
+## Music and Film, which the navigation had been offering since the day it was drawn
 
-`Music` and `Film` are in the navigation and hold nothing. Leaving them out until something
-fills them was the alternative, and it is worse: a reader looking for music finds out in one
+`Music` and `Film` were in the navigation and held nothing. Leaving them out until something
+filled them was the alternative, and it was worse: a reader looking for music finds out in one
 tap that this hub has none, rather than hunting for a section that is not there and concluding
 they looked in the wrong place, or that the hub is broken. What the nav must never do is offer
 a shelf and then 404 it.
 
-The content model behind them does not exist yet — [`CONTENT_PACKS.md`](CONTENT_PACKS.md)
-describes text, with provenance and a licence per title, and neither audio nor video has an
-answer for either.
+**Both shelves are real as of 24 August 2026**, and the thing that made it small was that
+almost nothing had to be invented.
+
+### The format already spoke audio and video, and nothing had ever read it
+
+[`CONTENT_PACKS.md`](CONTENT_PACKS.md) was said here to describe text only. It does not, and
+never did: `kind` in
+[`content-pack-manifest.schema.json`](../schemas/content-pack-manifest.schema.json) has carried
+`audio` and `video` since the schema was written, beside `ebook` and `reference`, with the same
+per-title provenance and licence records as everything else. What was missing was a reader:
+`library.py` classified nothing, so a hub could have held a recording, listed it on the books
+page, offered a reader a page that said it could not open it, and still shown an empty Music
+shelf. One field decides now — `SHELF_KINDS` maps `audio` to music and `video` to film, and
+everything else is a book, because the reading view is what opens it.
+
+The one thing the format gained is `duration_seconds` on an artifact, which is optional and
+which text has no use for. A reader deciding whether to spend the next hour, on a hub they
+share, is owed the number before they tap rather than after.
+
+### The bytes are a separate address, because a player asks for the middle of them
+
+A page is at `/library/<pack>/<title>` and its bytes are at `/media/<pack>/<title>`. **Range
+requests are a requirement rather than polish.** A browser asked to play a video opens with
+`Range: bytes=0-1` to find out whether the server serves ranges at all, and a server that
+answers `200` is treated as unseekable — on iOS Safari that means the element refuses to play
+rather than degrading to a download. It is also what makes a film usable on a hub in the first
+place: a reader who wants the last two minutes should not move the first fifty-eight over one
+Wi-Fi radio to get there.
+
+Single ranges only. RFC 9110 permits asking for several at once and answering with a multipart
+body; no media element sends one, the code to build that response would be larger than the
+whole player, and the specification permits answering as though no range had been asked for. A
+suffix range (`bytes=-500`) is supported because it is a different shape from every other range
+and it is how a player finds the index at the end of a container.
+
+`preload="none"` on every element. The browser default is to start fetching metadata for
+everything on the page, and a shelf of films on a hub served by one radio must not move a byte
+for anything nobody has asked to watch.
+
+### A recording gets the page a book gets
+
+Same view, same provenance record, same licence record, same field labels. The obligation
+[`CONTENT_PACKS.md`](CONTENT_PACKS.md) puts on a title does not care whether the artifact is
+read or played, and a reader owed *where did this come from* for a book is owed it for a song.
+Only the middle of the page differs: prose, or a player. A media title has no back link,
+because its shelf is one tap away in the navigation on every page and a second route to the
+same place is a choice the reader-path budget charges for and the reader gains nothing from.
+
+Length is shown as `0:03` rather than *3 seconds*. A clock face is what every media player a
+reader has ever seen already shows; the words would be one string times fifty-eight languages
+plus a plural rule in each.
+
+### The empty shelf was the last English page on the hub
+
+This is the part worth writing down. On 23 August the interface finished counting its
+untranslated words down to zero, and the sentence a reader got on `/music` — *Nothing on this
+hub is music yet. The library is text: books from Project Gutenberg* — was **hard-coded English
+in the markup**, in a `dict` two hundred lines above the function that rendered it. It survived
+because the reader-path check only guards a page some state renders, and nothing had ever
+rendered a shelf. That is the same weak point that kept the phone's sign-in sentence and three
+of `/search`'s four states English, named in this document twice already, and it had one more
+page in it than anybody had found.
+
+Four pages are counted now where none were: each shelf full and each shelf empty. **The empty
+one costs more than the full one** — 22 English words against 14 — because saying *there is no
+music on this hub yet* takes a sentence and listing what is there takes none. That is the right
+way round: the hub with nothing owes the reader an explanation and the hub with something owes
+them the things.
+
+### What an empty index turned out to cost
+
+A music pack is a real pack with a real manifest and no text in it at all, so a build that
+indexes every pack it is given produces an empty index — and an empty index is not harmless. It
+answers every question with nothing, and `/search` then prints a second copy of *what the hub
+searched for* under the name of a pack that could never have answered, because two indexes with
+different term statistics are two plans and the page names the pack only when they diverge. A
+reader made to read the same sentence twice concludes the second one says something different.
+`open_indexes` refuses an index with no chunks in it now. The defect was found by the word
+budget, on a page nobody had changed.
 
 ## What is not built yet
 
@@ -1297,7 +1373,14 @@ answer for either.
 - Keeping a conversation across a restart. A thread lives in the hub's memory and is written
   nowhere, which is [what the page promises](#what-the-hub-keeps-said-where-a-reader-can-see-it);
   a hub that kept one on disk would be making a different promise and should say so first.
-- Playing an answer aloud; there is no speech service on the hub.
+- Playing an answer aloud; there is no speech service on the hub. The audio element the
+  shelves now have is the one this needs, so what is left of it is Piper and a per-voice
+  licence review, not a player.
+- Asking by speaking. A reader who cannot type has no way in, and `getUserMedia` needs a
+  secure context, which is the HTTPS row.
+- Any real music or film. Both shelves are proved against a generated fixture; choosing what a
+  hub should carry is a licence review per track and a decision about disk, and neither has
+  been made.
 - A second reader. `llama-server` was given one slot and one question was asked at a time;
   what the second reader sees while the first is being answered is not designed or measured.
 - Anything on the hub that installs or supervises the model. The interface takes

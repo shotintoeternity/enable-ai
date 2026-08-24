@@ -49,8 +49,10 @@ in this file asked for it. A hub only usable by somebody who can type is a hub f
 audience that needs it least.
 
 The second is the shelves. The navigation offers **Ask, Books, Music and Film**, the goal has
-always been all four, and only two of them are being built. Music and Film were written here as
-*decide whether* rows; the owner has now decided, so they are build rows below. That leaves the
+always been all four, and only two of them were being built. Music and Film were written here as
+*decide whether* rows; the owner decided, so they became build rows — and on 24 August 2026 both
+were built. Both shelves serve, both play, and what is on them is a generated fixture, which is
+where the remaining work in those two rows is. That leaves the
 outward-facing documents behind the navigation: neither [`FUNDING_BRIEF.md`](FUNDING_BRIEF.md),
 nor [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md), nor the README's problem statement mentions music
 or film anywhere. Three outward-facing documents describing half a project.
@@ -240,14 +242,16 @@ is wanted before the shelves.
       in the closed row below where a model's weak languages were deciding which readers got an
       interface. It is worse here: for a reader who cannot read the answer, hearing it is not a
       convenience.
-      There is still no speech service on the hub and no way to hear anything from a page.
+      **The player half is done**, as of 24 August 2026: the music shelf needed the same audio
+      element and built it, so what is left of this row is Piper, a per-voice licence review and
+      a service — not a way to put a sound on a page. There is still no speech service on the
+      hub.
       Done when the image carries Piper and the reviewed `en_US-ljspeech-medium` voice with its
       licence text, **a per-voice `MODEL_CARD` review has been run for the languages this hub is
       most for and recorded per voice the way the English one was**, a page can play an answer on
       a phone with no network, the time to first audio is recorded as a measurement naming the
       machine it was taken on, and the build ships the GPL-3.0 source offer that shipping Piper
-      obliges. The audio element this needs is the one the music shelf needs; whichever row is
-      built first should build it for both.
+      obliges.
 - [ ] WP5: Say what the hub is answering from in the documents, not only on the page. **The
       two-answers change made a sentence in [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) false, and it
       is the sentence a partner uses to decide whether to put this in front of children.** It
@@ -643,10 +647,35 @@ deciding what a shelf should contain gets around it.
       rebuild's census settles it. What is left is the last clause —
       **the archive has not been rebuilt**, so the archive-wide refusal rate after the fix is
       still the sample's estimate rather than a measurement over the same 77,597 works.
-- [ ] WP3: Build the music shelf, Golden-Record-shaped. **The fork in this row is closed: the
-      owner named music as one of this project's four goals on 23 August 2026, so the question is
-      no longer whether.** The nav has offered Music since the shelves were drawn and the hub has
-      none, which was honest and is now merely late. **The Voyager Golden Record is the right
+- [ ] WP3: Build the music shelf, Golden-Record-shaped. **The shelf is built and serves; what
+      is on it is a fixture.** The owner named music as one of this project's four goals on 23
+      August 2026, so the fork in this row closed, and on 24 August `/music` stopped being a page
+      saying the hub has none. The part that turned out to be small is worth recording: **the
+      manifest format already spoke audio.** `kind` in
+      [`content-pack-manifest.schema.json`](schemas/content-pack-manifest.schema.json) has
+      carried `audio` and `video` since the schema was written, with the same per-title
+      provenance and licence records as a book, and nothing had ever read them — so a hub could
+      have held a recording, listed it among the books, offered a reader a page saying it could
+      not open it, and still shown an empty Music shelf. One field decides now, and a recording
+      gets the same page a book gets with a player where the prose would be
+      ([`tools/enable_ai_web/library.py`](tools/enable_ai_web/library.py),
+      [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#music-and-film-which-the-navigation-had-been-offering-since-the-day-it-was-drawn)).
+      **Range requests are the part that is a requirement rather than polish**: a browser opens
+      with `Range: bytes=0-1` to find out whether it can seek, and an element served by a hub
+      that answers 200 refuses to play on iOS Safari rather than degrading to a download. It is
+      also what makes a film usable on one Wi-Fi radio at all. Single ranges, suffix ranges,
+      416 past the end, `preload="none"` so a shelf moves no bytes for anything nobody asked
+      for, and the traversal guard shared with the reading view — all verified over loopback
+      through the real request handler
+      ([`tests/test_web_media.py`](tests/test_web_media.py)).
+      **Two things the word budget caught that nothing else had.** The empty shelf was
+      hard-coded English in the markup — the last untranslated page on a hub that had counted
+      its untranslated words to zero the day before, surviving because the check only guards a
+      page some state renders and nothing had ever rendered a shelf. And a pack with no text in
+      it gets an empty index, which is not harmless: it makes `/search` print *what the hub
+      searched for* twice, once under the name of a pack that could never have answered.
+      What is left is what a fixture cannot be. **Nothing on this shelf is music.** The nav has
+      offered Music since the shelves were drawn and the hub still holds none. **The Voyager Golden Record is the right
       shape**: twenty-seven pieces chosen to stand for a whole civilisation, each with a reason —
       the same method as the twelve-title Gutenberg starter pack, and the opposite of shipping
       whatever is free and large. **What it cannot be is the Golden Record's own audio.** Under
@@ -661,19 +690,22 @@ deciding what a shelf should contain gets around it.
       Sizing is not the problem — Opus at 64 kbps is about 0.5 MB a minute, so a twenty-seven-piece
       record of the world is ~40 MB against the 38.85 GB of books, and it is the one shelf that
       would fit inside today's 512 MiB `/library` with room to spare.
-      Two things it needs that do not exist: a pack format for audio rather than text, and an
-      audio element on a page — the interface has never served a sound, and the *Play the answer
-      aloud* row needs the same player, so whichever is built first should be built for both. One
+      The two things this row said did not exist both do now, and the second was the cheaper
+      half of the *Play the answer aloud* row above: the interface serves sound, so what is left
+      of that row is Piper and a per-voice licence review rather than a player. One
       thing it needs that is not code: **none of the outward-facing documents mentions music**, so
       [`FUNDING_BRIEF.md`](FUNDING_BRIEF.md), [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) and the
       README all describe a project that is books and answers. Done when the selection and its
       reasoning are recorded, a pack carries per-track provenance and licence, a hub serves it,
       one piece plays on a phone with no network, and the briefs say what the hub carries.
 - [ ] WP3: Build the film shelf, and let its size be the argument rather than its existence.
-      **This row asked whether a film shelf is worth the disk it costs. The owner answered on 23
-      August 2026 that film is one of the four things this project is for**, so the open question
-      is what a shelf holds and what a hub has to grow to hold it, not whether the nav keeps
-      offering something that is not there. Video is still the most expensive thing a hub could
+      **The shelf is built and serves; what is on it is a fixture.** This row asked whether a
+      film shelf is worth the disk it costs, and the owner answered on 23 August 2026 that film
+      is one of the four things this project is for, so the open question is what a shelf holds
+      and what a hub has to grow to hold it. `/film` serves a `<video>` with `playsinline`, off
+      the same manifest fields, the same licence view and the same byte route as the music shelf
+      — everything above about ranges is this row's as much as that one's. The open question is
+      unchanged and is now the only one. Video is still the most expensive thing a hub could
       carry: an hour at 500 kbps is ~225 MB, so ten films is roughly what 59,585 books cost after
       compression, and `/library` is **512 MiB** until the sizing row above is settled — which
       makes film the shelf that *decides* that row rather than the one that waits on it.
@@ -684,8 +716,7 @@ deciding what a shelf should contain gets around it.
       a chapter should be the chapter. Sources that are actually free exist — the Prelinger
       Archives' ephemeral and instructional films, pre-1930 features, US government footage — so
       this is a product and storage decision rather than a licensing one.
-      Two things it needs that do not exist: nothing in the interface can play a video and nothing
-      in the pack format describes one. And one thing a book never needed — **subtitles**, because
+      One thing it still needs that a book never did — **subtitles**, because
       a hub offering fifty-eight interface languages behind a single soundtrack has put its most
       expensive content behind its narrowest door, and for a reader who cannot read, a film is the
       one shelf that needs no reading at all. Done when the selection and its reasoning are

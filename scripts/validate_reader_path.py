@@ -104,6 +104,29 @@ CEILINGS = {
     "ask-refused":         ( 45,   70,    9),
     "library":             ( 25,   35,   12),
     "reading":             ( 45,   70,   11),
+    # The two shelves that are not books, measured on 24 August 2026 when they stopped being a
+    # hard-coded English page saying the hub had none. **Both are the cheapest pages on the
+    # hub**, and that is the point of them rather than an accident: a shelf is a heading, a
+    # list of things, and the navigation. There is nothing to explain, and a page that explains
+    # a list of songs to somebody who came looking for songs is a page charging them for the
+    # privilege.
+    #
+    # Each shelf is budgeted twice because it is two pages. **The empty one costs more than the
+    # full one** -- 22 English words against 14 -- because saying *there is no music on this
+    # hub yet* takes a sentence and listing what is here takes none. That is the right way
+    # round: the hub that has nothing owes the reader an explanation and the hub that has
+    # something owes them the things.
+    "music":               ( 15,   25,    9),
+    "music-empty":         ( 25,   35,    8),
+    "film":                ( 15,   25,    9),
+    "film-empty":          ( 25,   35,    8),
+    # A recording and a film get the same page a book gets, so they cost about what `reading`
+    # costs: the provenance and licence records are the same obligation whatever the artifact
+    # is. They come in slightly under it because a media title has no back link -- its shelf is
+    # one tap away in the navigation on every page, and a second route to it is a choice the
+    # reader gains nothing from.
+    "listening":           ( 45,   75,   10),
+    "watching":            ( 45,   75,   10),
     "not-found":           ( 40,   55,    9),
     # `/search` is the page for a reader who wants to hold the words themselves. It was
     # measured at ( 70,  75,  15) while it was still written in English underneath a translated

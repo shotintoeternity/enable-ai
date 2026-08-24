@@ -262,7 +262,7 @@ def test_the_shelves_this_hub_has_nothing_for_say_so(library):
             body = response.body.decode()
 
             assert response.status == 200
-            assert "Nothing on this hub is {0} yet".format(kind) in body
+            assert WORDS["en"]["{0}_none".format(kind)] in body
             # And they are reachable from every page, rather than being dead ends.
             assert '<a href="/{0}"'.format(kind) in interface.respond("/", {}).body.decode()
     finally:

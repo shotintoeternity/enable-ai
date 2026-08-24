@@ -125,12 +125,30 @@ def open_indexes(packs):
         if not path.is_file():
             continue
         try:
-            indexes.append(ContentIndex(path, pack_root=pack["root"]))
+            index = ContentIndex(path, pack_root=pack["root"])
         except ContentIndexError:
             # A refused index is a build problem, not a reader's problem. The library page
             # still lists the pack; it just cannot be searched.
             continue
+        # **An index with nothing in it is not an index.** A music pack is a real pack with a
+        # real manifest and no text in it at all, so a build that indexes every pack it is
+        # given produces an empty one -- and an empty index is not harmless. It answers every
+        # question with nothing, and `/search` then prints a second copy of *what the hub
+        # searched for* under the name of a pack that could never have answered, because two
+        # indexes with different term statistics are two plans. A reader made to read the
+        # same sentence twice concludes the second one says something different.
+        if _chunk_count(index) == 0:
+            index.close()
+            continue
+        indexes.append(index)
     return indexes
+
+
+def _chunk_count(index):
+    try:
+        return index.connection.execute("SELECT count(*) FROM chunk").fetchone()[0]
+    except Exception:  # noqa: BLE001 - a shape this build does not know is not searchable
+        return 0
 
 
 def question_key(question, after=None, on=None, language=None):

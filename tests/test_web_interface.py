@@ -250,8 +250,11 @@ def test_document_blocks_keep_the_line_numbers_citations_are_written_against():
 def test_pack_summary_counts_what_is_on_the_hub_and_names_the_languages():
     summary = pack_summary(load_packs(LIBRARY))
 
-    assert summary["packs"] == 1
-    assert summary["titles"] == 2
+    # Two packs since 24 August 2026: the books and the media fixture. `titles` counts what
+    # the hub holds rather than what one shelf shows, because the number answers "how much is
+    # on this hub" and a recording is on it.
+    assert summary["packs"] == 2
+    assert summary["titles"] == 4
     assert summary["languages"] == ["English"]
 
 
