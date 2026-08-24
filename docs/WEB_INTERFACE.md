@@ -1400,6 +1400,12 @@ behaviour decided above is the behaviour a real phone produces. Both are one row
 [`TASKS.md`](../TASKS.md) under *Blocked on hardware*, and neither should be written down as
 working until someone has held the phone.
 
+**A whole-file media response is buffered in memory.** A request with no `Range` on it reads
+the artifact into memory before answering, which is what a straight download does and what
+nothing this project has served so far made worth thinking about. At 20 kB of fixture it is
+invisible; a 225 MB film on a 2 GB Pi is a different fact, and streaming is not built. Ranged
+requests read only the range, so a player is unaffected -- it is the download that is untested.
+
 **`/search` has not been run against the archive.** It is built and tested against the demo
 pack, whose index is nine chunks and cannot tell anyone what a ten-result search costs when the
 posting lists are 49 million chunks long. `make search-page-measure LIBRARY=/library` on the

@@ -27,7 +27,7 @@ command, selector decision and machine state. `scripts/target_benchmark_capture_
 prints the target-specific command sequence for the P40, MI50, RK3588 and Pi 5 runs.
 
 ```
-make test                    # 389 tests, no dependencies beyond pytest
+make test                    # 573 tests, no dependencies beyond pytest
 make detect                  # what this machine would run
 make matrix                  # what every machine in the supported matrix would run
 make benchmark-plan          # print benchmark cases without contacting a model

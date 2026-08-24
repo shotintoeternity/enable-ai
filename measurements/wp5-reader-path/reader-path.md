@@ -248,3 +248,50 @@ the column that catches real growth.**
 - `/catalogue` is not in either table. The fixture carries no catalogue, so the hub answers 404
   there; the measurement says so on stderr rather than reporting the not-found page twice under
   two names.
+
+## The four pages the shelves added, 24 August 2026
+
+Same machine, same fixture library, one pack heavier: `examples/content-packs` now carries
+`demo-media` beside `demo-public-domain`, so the shelves have something on them and can be
+counted full as well as empty. Raw numbers in [`shelves.json`](shelves.json). The path is
+**24 pages** rather than 18, and `make reader-path-check` holds all of them.
+
+| Page | English words | Worst language | Choices |
+|---|---|---|---|
+| music | 14 | 21 (zh) | 9 |
+| music-empty | 22 | 31 (zh) | 8 |
+| film | 14 | 21 (zh) | 9 |
+| film-empty | 22 | 31 (zh) | 8 |
+| listening | 43 | 74 (zh) | 10 |
+| watching | 43 | 74 (zh) | 10 |
+| reading | 41 | 66 (zh) | 11 |
+
+**Both shelves are the cheapest pages on the hub**, and that is the point of them rather than an
+accident: a shelf is a heading, a list of things, and the navigation. A page that explains a list
+of songs to somebody who came looking for songs is charging them for the privilege.
+
+**The empty shelf costs more than the full one** -- 22 English words against 14 -- because saying
+*there is no music on this hub yet* takes a sentence and listing what is there takes none. That
+is the right way round: the hub with nothing owes the reader an explanation, and the hub with
+something owes them the things.
+
+`listening` and `watching` come in under `reading` because a media title has no back link; its
+shelf is one tap away in the navigation on every page, and a second route to the same place is a
+choice the budget charges for and the reader gains nothing from.
+
+**What this run found, which is the reason to keep taking it.** The empty shelf was hard-coded
+English in the markup -- the last untranslated page on a hub that had counted its untranslated
+words to zero the day before. It survived because this check only guards a page some state
+renders, and until this run nothing had ever rendered a shelf. That is the same weak point that
+kept the phone's sign-in sentence and three of `/search`'s four states English, named twice in
+this file already, and it had one more page in it than anybody had found.
+
+It also caught a defect nobody was looking for. A pack with no text in it gets an empty index,
+and an empty index is not harmless: it made `/search` print *what the hub searched for* twice,
+the second time under the name of a pack that could never have answered, because two indexes
+with different term statistics are two plans.
+
+And the run had to be told which pack to read from. It took `packs[0]` for the reading view,
+`demo-media` sorts ahead of `demo-public-domain`, and it quietly measured a page with a player
+on it and called it `reading` -- with a ceiling moving as the only symptom. Each page asks for
+the kind of title it is a page for now.

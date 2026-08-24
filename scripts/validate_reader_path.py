@@ -105,7 +105,9 @@ CEILINGS = {
     "library":             ( 25,   35,   12),
     "reading":             ( 45,   70,   11),
     # The two shelves that are not books, measured on 24 August 2026 when they stopped being a
-    # hard-coded English page saying the hub had none. **Both are the cheapest pages on the
+    # hard-coded English page saying the hub had none. The run is in
+    # `measurements/wp5-reader-path/shelves.json` and what it found is in `reader-path.md`
+    # beside it. **Both are the cheapest pages on the
     # hub**, and that is the point of them rather than an accident: a shelf is a heading, a
     # list of things, and the navigation. There is nothing to explain, and a page that explains
     # a list of songs to somebody who came looking for songs is a page charging them for the
