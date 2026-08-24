@@ -53,12 +53,116 @@ The immutable root contains only software. Models, content packs, generated inde
 configuration, and usage counters live outside the root slot so an OS rollback does not
 delete the local library.
 
+**These sizes describe the artifact, not a hub's disk.** The image is 4096 MiB, of which
+`library` is 512 MiB, and both numbers are about what has to be written to media rather than
+about what a hub holds. `/library` is a **seed**: it is the last partition, and
+`enable-ai-grow-library` extends it to fill whatever disk the image was flashed onto, on the
+first boot, before it is mounted. See [Sizing a hub's disk](#sizing-a-hubs-disk), which is the
+decision behind that and the arithmetic that forced it.
+
 The root filesystem is mounted read-only. Writable paths come from `state` only where a service
 needs them, for example `/var/log`, `/var/lib/enable-ai`, and `/etc/enable-ai`. `/var/lib/enable-ai`
 is a symlink to `/state/enable-ai` rather than a bind mount: a symlink is one line in the image and
 needs no unit ordering, and a hub whose `state` partition did not mount has a dangling path there
 rather than an empty directory that looks like a working one. The health check notices either way,
 because it reads the mount table.
+
+## Sizing a hub's disk
+
+Decided 24 August 2026. Until then the build gave `/library` **512 MiB** inside a **4096 MiB**
+image and nothing anywhere said what a hub was supposed to carry, which made the question look
+like a storage question. It is not one. The measured numbers settle it before any judgement is
+applied.
+
+| What | Size | Against a 512 MiB `/library` | Where the number is from |
+|---|---|---|---|
+| `Qwen3-1.7B-Q8_0.gguf` | 1,834,426,016 B | **3.4×** | [`MEASUREMENTS.md`](MEASUREMENTS.md) |
+| `Qwen3-4B-Q4_K_M.gguf` | 2,497,280,256 B | **4.7×** | [`MEASUREMENTS.md`](MEASUREMENTS.md) |
+| `Qwen3-8B-Q4_K_M.gguf` | 5,027,783,488 B | **9.4×** | [`MEASUREMENTS.md`](MEASUREMENTS.md) |
+| Piper `en_US-ljspeech-medium` | 63,531,379 B | 0.12× | [`measurements/piper-en-us-ljspeech-medium/`](../measurements/piper-en-us-ljspeech-medium/) |
+| Whole Gutenberg pack + index | 38.85 GB | **72×** | [`measurements/wp3-gutenberg-full-archive/`](../measurements/wp3-gutenberg-full-archive/) |
+| Gutenberg catalogue | 29 MB | 0.06× | [`measurements/wp3-gutenberg-catalogue/`](../measurements/wp3-gutenberg-catalogue/) |
+
+Whisper is the one entry with no number here. `ARCHITECTURE.md` names Whisper small/base a
+default model and nothing in this project has downloaded one, so its size is an **upstream
+figure rather than a measurement** and is deliberately left out of the table. It does not change
+the conclusion.
+
+**512 MiB was never too small for the archive. It was too small for a hub that answers one
+question.** The smallest useful hub is a model and a voice; the smallest model is 3.4× the space
+there was for it. Nothing in the build was checking, which is the part worth writing down —
+this was not a judgement anybody made and lost, it was an arithmetic nobody did.
+
+### The image is a flash artifact; the disk is the truth
+
+[`HARDWARE.md`](HARDWARE.md) has said since it was written that a Hub A carries **1–2 TB of
+NVMe** and a Hub B **2–4 TB**, and — in the same table cell — that *the content library, not the
+model, sets this*. The intent was recorded. What was missing was anything that joined it to the
+image, so a hub flashed onto a terabyte had a 512 MiB library and 996 GiB it could not reach.
+
+So the sizes in the image stay, and the meaning of them changes:
+
+- **The root slots stay small, deliberately.** An update bundle carries a whole root slot, and
+  the update service already spends [94 seconds hashing 1.5 GiB](#one-artifact-larger-than-the-machine-checking-it)
+  of one. An image sized for a library would make every kernel change verify tens of gigabytes
+  on a machine with 2 GiB of RAM.
+- **`/library` is a seed rather than a size.** It is the last partition, and it is grown to fill
+  the disk on first boot.
+- **`/library` may be a different disk entirely**, and that needs no new code: `/etc/fstab`
+  mounts it by `LABEL=library`, so a hub whose library is a second NVMe mounts it with nothing
+  changed. Growth simply does not apply there, and says so in its record rather than guessing.
+
+### Growing it
+
+`enable-ai-grow-library` ([`scripts/hub_grow_library.py`](../scripts/hub_grow_library.py)) is
+installed verbatim into the image as `/usr/local/sbin/enable-ai-grow-library` and run by
+`enable-ai-grow-library.service`, ordered `Before=library.mount local-fs.target` — resizing a
+mounted ext4 is a slower and different operation, and the health check asks whether `/library`
+is mounted, so this has to be finished before either.
+
+Three things about it, each of which is a trap:
+
+**The GPT backup header is at the end of the image, not the end of the disk.** Writing a 4 GiB
+image to a 1 TB disk leaves the backup header at the 4 GiB mark describing a disk that stops
+there, and no partition can be extended past it until it moves. `sfdisk --relocate gpt-bak-std`
+is the first step. It is util-linux, which is essential, so this adds no package to the image.
+
+**Growth is decided by geometry, not by a flag.** There is no *have I run before* marker. The
+condition is *is the library partition last on the disk, and does it end more than 64 MiB short
+of the disk end* — which is false on the second boot because the first boot made it false, false
+on a hub flashed to a disk the size of its image, and false after an update, because an update
+replaces a root slot and never repartitions. A marker file would have to live on `/state`, which
+is a partition this runs before trusting. 64 MiB rather than one sector because disks are sold
+in decimal gigabytes and partitioned in binary ones, and a card a few MiB larger than the image
+is not a hub that needs its partition table rewritten on every boot it survives.
+
+**The order of the steps is the correctness argument.** Relocate the backup header, extend the
+partition, tell the running kernel the table changed, check the filesystem, extend the
+filesystem. The filesystem grows **last** so that a hub which loses power mid-way comes back
+with a large partition holding a small filesystem — a working hub that grows on its next boot —
+rather than the reverse.
+
+### Failing to grow is not a rollback trigger
+
+This is stated separately because the instinct in this design is the opposite. The other slot is
+on the same disk with the same geometry, so promoting it cannot fix a geometry problem; a hub
+that could not grow should boot, run on the library it has, and say so. The unit carries
+`SuccessExitStatus=0 1` and the program returns zero whatever happened, because a failed unit
+here is a boot that looks broken over something that leaves the hub working. What it always
+writes is `/state/enable-ai/last-grow.json`, naming the disk, the partition, whether it grew,
+what it grew to, and the error if there was one.
+
+### What this does and does not settle
+
+It settles the layout: root slots sized for updates, `/library` sized by the disk. It does not
+settle **what a hub should carry** — a curated few thousand titles chosen for a place, or the
+whole 38.85 GB archive — and that stays a product question in [`TASKS.md`](../TASKS.md), now
+without a storage answer standing in front of it. It also does not put a guard in the build yet.
+The obvious one — *refuse an image whose `/library` cannot hold the model it ships with* — would
+pass forever today, because the image ships no model: models arrive in packs, by the same design
+that keeps an OS rollback from deleting the library. The guard that can actually fire belongs to
+the pack-install command, which must refuse a pack larger than the mounted `/library`, and that
+is its own row.
 
 ## Slot State
 

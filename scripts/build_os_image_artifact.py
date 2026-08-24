@@ -31,6 +31,8 @@ DEFAULT_DEBIAN_MIRROR = "https://deb.debian.org/debian"
 # than a string generated here so that the test suite can run it, and so `make lint` compiles it.
 FIRSTBOOT_HEALTH_SOURCE = ROOT / "scripts/hub_firstboot_health.py"
 FIRSTBOOT_HEALTH_PATH = "usr/local/sbin/enable-ai-firstboot-health"
+GROW_LIBRARY_SOURCE = ROOT / "scripts/hub_grow_library.py"
+GROW_LIBRARY_PATH = "usr/local/sbin/enable-ai-grow-library"
 # The update service and the bundle validator it shares with the workstation path. The validator
 # goes in a library directory rather than sbin because it is imported, not run by an operator.
 UPDATE_SERVICE_SOURCE = ROOT / "scripts/hub_update_service.py"
@@ -47,6 +49,27 @@ UPDATE_PUBLIC_KEY_PATH = "etc/enable-ai/update-signing.pub"
 SLOT_STATE_RECORD = "state/enable-ai/slot-state.json"
 SLOT_STATE_TEMPLATE = "usr/share/enable-ai/slot-state.json"
 
+#: **The image is a flash artifact and these numbers are not a hub's disk.** Settled 24 August
+#: 2026 and written up in `docs/OS_IMAGE.md`; the short version is that `docs/HARDWARE.md` has
+#: always said a Hub A carries 1-2 TB of NVMe and "the content library, not the model, sets
+#: this", while this list gave `/library` 512 MiB and nothing joined the two facts.
+#:
+#: The root slots stay small on purpose: an update bundle carries a whole root slot and the
+#: update service already spends 94 seconds hashing 1.5 GiB of one, so an image sized for a
+#: library would make every kernel change verify tens of gigabytes. `/library` is the last
+#: partition and is a **seed** -- `enable-ai-grow-library` extends it to fill whatever disk the
+#: image was written to, on the first boot, before it is mounted.
+#:
+#: What 512 MiB cannot hold, all measured and none of it optional:
+#:
+#:   Qwen3-1.7B-Q8_0        1,834,426,016 B   3.4x this partition
+#:   Qwen3-4B-Q4_K_M        2,497,280,256 B   4.7x
+#:   Qwen3-8B-Q4_K_M        5,027,783,488 B   9.4x
+#:   Piper en_US-ljspeech      63,531,379 B
+#:
+#: The smallest useful hub is a model plus a voice, and the smallest model is 3.4x the space
+#: there is for it. 512 MiB was never too small for the archive; it was too small for a hub
+#: that answers one question.
 PARTITIONS = [
     {"name": "boot", "label": "EAIBOOT", "filesystem": "vfat", "start_mib": 1, "size_mib": 128},
     {
@@ -94,6 +117,7 @@ SERIAL_CONSOLE_BAUD = 115200
 VT_GETTY_UNIT = "getty@tty1.service"
 GETTY_TEMPLATE_PATH = "/lib/systemd/system/getty@.service"
 FIRSTBOOT_HEALTH_UNIT = "enable-ai-firstboot-health.service"
+GROW_LIBRARY_UNIT = "enable-ai-grow-library.service"
 # Both getty templates, because both produce a login prompt on a hub: getty@ for the screen
 # (autovt@ is a symlink to it, so it is covered too) and serial-getty@ for whatever device
 # systemd-getty-generator finds on the kernel command line. Drop-ins on a template apply to
@@ -195,6 +219,15 @@ def build_plan(version, architecture, release=DEFAULT_DEBIAN_RELEASE, mirror=DEF
         "image_size_mib": IMAGE_SIZE_MIB,
         "partition_table": "gpt",
         "partitions": PARTITIONS,
+        # Recorded in the build plan because the partition sizes above are meaningless without
+        # it: they describe the artifact, and this describes what the artifact becomes.
+        "library_growth": {
+            "unit": GROW_LIBRARY_UNIT,
+            "program": "/" + GROW_LIBRARY_PATH,
+            "grows": "library",
+            "when": "the library partition is last on the disk and ends more than 64 MiB short of it",
+            "on_failure": "the hub boots on the library it has; this is not a rollback trigger",
+        },
         "artifacts": artifact_names(version, architecture),
         "required_tools": list(REQUIRED_TOOLS),
         "boot": {
@@ -485,6 +518,48 @@ def _write_os_files(rootfs, version, update_public_key=None):
             ]
         ),
     )
+    # **`/library` is grown to the disk, not sized in the image.** The image is 4 GiB because
+    # that is what gets written to media and carried in an update bundle; `docs/HARDWARE.md`
+    # says a Hub A carries 1-2 TB of NVMe, and until this unit existed nothing joined those two
+    # facts, so a hub flashed onto a terabyte had a 512 MiB library and no way to reach the
+    # rest. It runs before `library.mount` because resizing a mounted ext4 is a different and
+    # slower operation, and before the health check because the health check asks whether
+    # `/library` is mounted.
+    _write_text(
+        rootfs / "etc/systemd/system" / GROW_LIBRARY_UNIT,
+        "\n".join(
+            [
+                "[Unit]",
+                "Description=Enable AI grow the library partition to fill its disk",
+                "DefaultDependencies=no",
+                "After=systemd-udev-settle.service",
+                "Before=library.mount local-fs.target",
+                # The library partition is what is being resized, so this must not be ordered
+                # after something that mounts it. `ConditionPathExists` on the device is not
+                # used: the program finds its own partition by label and says so in its record
+                # when it cannot, which is a better answer than a unit that silently did not run.
+                "",
+                "[Service]",
+                "Type=oneshot",
+                "RemainAfterExit=yes",
+                "ExecStart=/usr/local/sbin/enable-ai-grow-library",
+                # Growing is best-effort by design. A hub that could not grow boots on the
+                # library it has; the other slot is on the same disk with the same geometry, so
+                # rollback cannot fix geometry and a failed unit here would only make a working
+                # hub look broken.
+                "SuccessExitStatus=0 1",
+                "",
+                "[Install]",
+                "WantedBy=local-fs.target",
+                "",
+            ]
+        ),
+    )
+    grow = rootfs / GROW_LIBRARY_PATH
+    grow.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(GROW_LIBRARY_SOURCE, grow)
+    grow.chmod(0o755)
+
     # The health check is installed verbatim from scripts/hub_firstboot_health.py. It promotes
     # the slot the bootloader selected, or marks it bad and reboots into the previous good one,
     # writing both the JSON record and the GRUB environment block.
@@ -517,6 +592,13 @@ def _write_os_files(rootfs, version, update_public_key=None):
     service_link = wants / FIRSTBOOT_HEALTH_UNIT
     if not service_link.exists():
         service_link.symlink_to("../" + FIRSTBOOT_HEALTH_UNIT)
+    # The growth unit is wanted by local-fs.target rather than multi-user.target, because it has
+    # to run before the mount rather than after everything is up.
+    local_fs_wants = rootfs / "etc/systemd/system/local-fs.target.wants"
+    local_fs_wants.mkdir(parents=True, exist_ok=True)
+    grow_link = local_fs_wants / GROW_LIBRARY_UNIT
+    if not grow_link.is_symlink():
+        grow_link.symlink_to("../" + GROW_LIBRARY_UNIT)
     # The keyboard/display half of the maintenance console. Debian's getty.target.wants ships
     # only getty-static.service, which starts tty2-tty6 and skips tty1, and the preset that
     # would enable getty@tty1 does not run inside a debootstrap chroot. Write the symlink

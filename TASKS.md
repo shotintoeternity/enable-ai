@@ -572,8 +572,8 @@ sit under every other row rather than beside them: a hub whose `/library` cannot
 it ships with cannot serve books, music, film, a voice or a transcriber either, and no amount of
 deciding what a shelf should contain gets around it.
 
-- [ ] WP1/WP5: Size a hub for what it is actually supposed to carry. **Every other row in this
-      section is waiting on this one, and the numbers stopped being arguable.** A hub's whole disk
+- [ ] WP1/WP5: Size a hub for what it is actually supposed to carry. **Decided and implemented
+      on 24 August 2026; what is left is booting it.** The numbers stopped being arguable. A hub's whole disk
       image is **4096 MiB**, of which `/library` is **512 MiB**
       ([`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py)), and
       [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#image-layout) puts *content packs, search indexes,
@@ -594,11 +594,43 @@ deciding what a shelf should contain gets around it.
       model, a voice, a transcriber and an index, and nobody has added those four up. **What the
       shelves add**: music is ~40 MB and film is ~225 MB an hour, so the two rows below have to
       be sized here rather than argued about there.
-      Done when the decision is recorded with its reasoning against the measured sizes above, the
-      partition layout either matches it or is changed to, and **the build refuses to produce an
-      image whose `/library` cannot hold the model that image ships with** — a guard rather than a
-      note, because the one thing this row has established is that nothing in the build was
-      checking.
+      **The answer was that the question was wrong.** It looked like *how big should `/library`
+      be*, and it is not a storage question at all: an image is a flash artifact and a hub's disk
+      is the truth. [`docs/HARDWARE.md`](docs/HARDWARE.md) has said since it was written that a
+      Hub A carries **1–2 TB of NVMe** and, in the same table cell, that *the content library,
+      not the model, sets this*. The intent had been recorded all along; nothing joined it to the
+      image, so a hub flashed onto a terabyte had a 512 MiB library and 996 GiB it could not
+      reach.
+      So the root slots stay small on purpose — an update bundle carries a whole root slot and
+      the update service already spends 94 seconds hashing 1.5 GiB of one — and `/library`
+      becomes a **seed** rather than a size, grown to fill its disk on the first boot by
+      [`scripts/hub_grow_library.py`](scripts/hub_grow_library.py), installed into the image and
+      ordered before the mount. Three parts of that are traps somebody hits: **the GPT backup
+      header sits at the end of the image, not the end of the disk**, and has to be relocated
+      before anything can extend past it; **growth is decided by geometry rather than a marker
+      file**, which is what makes it idempotent — a marker would have to live on `/state`, a
+      partition it runs before trusting; and **the filesystem is extended last**, so a power cut
+      mid-way leaves a large partition holding a small filesystem, which is a hub that grows on
+      its next boot rather than a broken one. **Failing to grow is not a rollback trigger** and
+      the design says so outright, because the other slot is on the same disk with the same
+      geometry and the instinct here is otherwise
+      ([`docs/OS_IMAGE.md`](docs/OS_IMAGE.md#sizing-a-hubs-disk)).
+      Two things are answered on the way. **`/library` may be a different disk entirely** and
+      needs no code for it: the mount is by `LABEL=library`, so a hub whose library is a second
+      NVMe mounts it unchanged and growth simply does not apply. And **the guard this row asked
+      for cannot fire.** It was written as *refuse an image whose `/library` cannot hold the
+      model it ships with*, and the image ships no model — models arrive in packs, by the same
+      design that stops an OS rollback deleting the library — so that check would pass forever.
+      The guard that can fire belongs to the pack-install row below: refuse a pack larger than
+      the mounted `/library`.
+      What is left is the proof. **Nothing has been booted.** Seventeen tests cover the decision
+      and the command sequence against a fake disk, which is not the same as a kernel finding a
+      grown partition; that needs the image rebuilt on a Linux host and booted under qemu with
+      its disk resized underneath it, twice, to show the second boot does nothing. Done when
+      that run is recorded the way the other boot tests are. **The product question this row was
+      standing in front of is now free of it**: whether a hub carries a curated few thousand
+      titles or the whole 38.85 GB archive is a choice about what a place needs, not about what
+      fits.
 - [ ] WP1/WP2: Put a model service and the OpenAI-compatible API into the image. `tools/` has a
       working selector and admission path, and `docs/REQUEST_MODES.md` has the request contract,
       but the build installs none of it and the image has no llama.cpp. Until something serves,
@@ -707,8 +739,10 @@ deciding what a shelf should contain gets around it.
       — everything above about ranges is this row's as much as that one's. The open question is
       unchanged and is now the only one. Video is still the most expensive thing a hub could
       carry: an hour at 500 kbps is ~225 MB, so ten films is roughly what 59,585 books cost after
-      compression, and `/library` is **512 MiB** until the sizing row above is settled — which
-      makes film the shelf that *decides* that row rather than the one that waits on it.
+      compression. **The storage half of this row closed on 24 August 2026**: `/library` is grown
+      to fill its disk on the first boot, so a Hub A's 1–2 TB is what a film shelf is measured
+      against rather than 512 MiB, and ten films stopped being the whole partition. What is left
+      is curation, which was always the harder half.
       **Film earns its place where showing beats telling**: splinting a limb, delivering a baby,
       grafting a tree, wiring a pump — every one of them a thing a book on this hub already
       describes worse. That is the selection principle as well as the case, and it is narrow on
@@ -750,6 +784,8 @@ deciding what a shelf should contain gets around it.
       read-write ext4 carrying a **16.96 GB SQLite index**; `/state` carries the slot state record
       the bootloader reads back; and the update service *streams the root artifact into the
       inactive slot* and relabels it, which is a long write with a correctness-critical ordering.
+      The first boot now also repartitions and resizes `/library`, which is the newest long write
+      on that list and the one that runs on a hub nobody has finished setting up.
       A hub that comes back with a damaged index is a hub with no library and no way for the
       person looking after it to find out why — which is precisely the failure
       [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) already names as the most important one to learn
