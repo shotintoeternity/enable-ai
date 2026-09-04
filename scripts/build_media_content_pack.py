@@ -112,7 +112,14 @@ def _get(url, opener=None):
     raise BuildError("could not fetch {0}: {1}".format(url, last))
 
 
+_METADATA_CACHE = {}
+
+
 def fetch_metadata(archive_id, opener=None):
+    # A collection item can carry hundreds of tracks, and every one of them would otherwise ask
+    # the Internet Archive the same question. One fetch per item, not per title.
+    if archive_id in _METADATA_CACHE:
+        return _METADATA_CACHE[archive_id]
     body = _get(METADATA_URL.format(archive_id=archive_id), opener=opener)
     try:
         document = json.loads(body)
@@ -120,6 +127,7 @@ def fetch_metadata(archive_id, opener=None):
         raise BuildError("{0} did not return JSON: {1}".format(archive_id, exc))
     if not document.get("metadata"):
         raise BuildError("{0} is not an item on the Internet Archive".format(archive_id))
+    _METADATA_CACHE[archive_id] = document
     return document
 
 
@@ -152,11 +160,23 @@ def recording_year(metadata):
     return None
 
 
-def check_public_domain_year(metadata, licence_url):
+def check_public_domain_year(metadata, licence_url, owner_accepted=None):
     """Refuse a public-domain claim on a recording too new to have one.
 
     Only applies to a *public domain* claim. A CC BY item is licensed by whoever holds the
     copyright and its date says nothing about whether they could.
+
+    **`owner_accepted` is an override and it is deliberately not a way to make this quiet.**
+    The check exists because an upstream mark can be wrong, and it refused the best world music
+    on the Archive -- `InternationalFolkDances`, 555 tracks from seventy countries, dated by its
+    2009 upload rather than by its recordings. Whether to carry that anyway is the project
+    owner's call and not this script's: they own the hub, they carry the risk, and a builder
+    that overrules them is a builder that decides what a library may hold.
+
+    What the override does **not** do is hide the decision. A title accepted this way is marked
+    `owner_accepted` in the manifest with the reason attached, so a partner reading the pack can
+    see exactly which records rest on somebody's judgement rather than on a verified date -- and
+    can drop those tracks without touching the rest.
     """
     lowered = str(licence_url or "").lower()
     if "publicdomain" not in lowered and "/zero" not in lowered:
@@ -168,6 +188,10 @@ def check_public_domain_year(metadata, licence_url):
             "is true"
         )
     if year > PUBLIC_DOMAIN_RECORDING_YEAR:
+        if owner_accepted:
+            return "published {0}, which is later than the {1} a US recording needs for the "\
+                   "public-domain claim upstream to be checkable. Accepted by the project "\
+                   "owner anyway: {2}".format(year, PUBLIC_DOMAIN_RECORDING_YEAR, owner_accepted)
         raise BuildError(
             "is marked public domain upstream and was published in {0}. US recordings are "
             "public domain through {1} only; {0} is not free until 1 January {2}. The upstream "
@@ -194,7 +218,8 @@ def build_title(definition_title, pack_root, opener=None, fetch=True):
     ok, reason = licence_is_free(licence_url)
     if not ok:
         raise BuildError(reason)
-    check_public_domain_year(metadata, licence_url)
+    owner_accepted = definition_title.get("owner_accepted")
+    caveat = check_public_domain_year(metadata, licence_url, owner_accepted=owner_accepted)
 
     expected = definition_title.get("expect_licenseurl")
     if expected and str(expected) != str(licence_url):
@@ -259,7 +284,7 @@ def build_title(definition_title, pack_root, opener=None, fetch=True):
     if seconds is not None:
         artifact["duration_seconds"] = seconds
 
-    return {
+    entry = {
         "id": definition_title["id"],
         "title": definition_title.get("expect_title") or metadata.get("title"),
         "author": definition_title.get("expect_creator") or creator or "Unknown",
@@ -273,9 +298,12 @@ def build_title(definition_title, pack_root, opener=None, fetch=True):
             "version": archive_id,
             "retrieved_at": date.today().isoformat(),
         },
-        "licence": _licence_record(licence_url, creator),
+        "licence": _licence_record(licence_url, creator, caveat=caveat),
         "artifacts": [artifact],
     }
+    if caveat:
+        entry["owner_accepted"] = True
+    return entry
 
 
 def _seconds(length):
@@ -294,7 +322,7 @@ def _seconds(length):
         return None
 
 
-def _licence_record(url, creator):
+def _licence_record(url, creator, caveat=None):
     lowered = str(url).lower()
     if "by-sa" in lowered:
         expression, name = "CC-BY-SA-3.0", "Creative Commons Attribution-ShareAlike"
@@ -319,8 +347,10 @@ def _licence_record(url, creator):
         "redistributable": True,
         "field_of_use_restriction": False,
         "requires_account_or_clickthrough": False,
-        "default_image_allowed": True,
-        "notes": attribution,
+        # A track the owner accepted on an unverifiable date does not enter a default image on
+        # its own say-so. Somebody has to look at it first, and this is the field that says so.
+        "default_image_allowed": not caveat,
+        "notes": ("{0} PROVENANCE: {1}".format(attribution, caveat) if caveat else attribution),
     }
 
 

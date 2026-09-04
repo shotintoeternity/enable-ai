@@ -131,6 +131,10 @@
           },
           "uniqueItems": true
         },
+        "owner_accepted": {
+          "type": "boolean",
+          "description": "The upstream licence record could not be fully verified and the project owner chose to carry this title anyway. The reason is in licence.notes after PROVENANCE:, and default_image_allowed is false until somebody reviews it."
+        },
         "upstream": {
           "type": "object",
           "additionalProperties": false,

@@ -25,6 +25,15 @@ BY = "https://creativecommons.org/licenses/by/4.0/"
 PD = "http://creativecommons.org/licenses/publicdomain/"
 
 
+@pytest.fixture(autouse=True)
+def _no_cached_metadata():
+    """One fetch per item is right on a 565-track collection and wrong between tests, where
+    every case reuses the same identifier and would otherwise answer with the last one's."""
+    media._METADATA_CACHE.clear()
+    yield
+    media._METADATA_CACHE.clear()
+
+
 def item(licence=PD, date="1912", files=None, title="A Recording"):
     return {
         "metadata": {"title": title, "licenseurl": licence, "date": date, "creator": "Someone"},
@@ -249,3 +258,73 @@ def test_the_shipped_definitions_are_readable_and_name_a_free_licence_per_title(
         assert ok, "{0}: {1}".format(entry["id"], why)
         assert entry["why"].strip(), "{0} has no reason recorded".format(entry["id"])
         assert entry["media_type"].split("/")[0] in ("audio", "video")
+
+
+# -- the owner's override ----------------------------------------------------------------
+
+
+def test_the_owner_can_accept_a_title_whose_provenance_does_not_check_out():
+    """`InternationalFolkDances` is 555 tracks from seventy countries and by a distance the best
+    world music on the Archive. It is marked public domain and dated by its 2009 upload, so no
+    per-track recording date is checkable, and the date guard refused all of it.
+
+    Whether to carry it anyway is the project owner's call and not this script's: they own the
+    hub and they carry the risk. A builder that overrules them decides what a library may hold."""
+    caveat = media.check_public_domain_year(
+        {"date": "2009"}, PD, owner_accepted="the owner wants the folk dances"
+    )
+
+    assert caveat
+    assert "2009" in caveat
+    assert "the owner wants the folk dances" in caveat
+
+
+def test_an_accepted_title_says_so_in_the_manifest_rather_than_passing_quietly(tmp_path):
+    """The override is not a way to make the check silent. A partner reading the pack has to be
+    able to see which records rest on somebody's judgement and drop exactly those."""
+    opener = Opener(item(date="2009"))
+
+    entry = media.build_title(
+        title(owner_accepted="the owner wants the folk dances"), tmp_path, opener=opener, fetch=False
+    )
+
+    assert entry["owner_accepted"] is True
+    assert "PROVENANCE:" in entry["licence"]["notes"]
+    # And it does not reach a default image on its own say-so.
+    assert entry["licence"]["default_image_allowed"] is False
+
+
+def test_a_title_that_checks_out_is_not_marked_accepted_and_may_ship(tmp_path):
+    entry = media.build_title(title(), tmp_path, opener=Opener(item()), fetch=False)
+
+    assert "owner_accepted" not in entry
+    assert entry["licence"]["default_image_allowed"] is True
+    assert "PROVENANCE:" not in entry["licence"]["notes"]
+
+
+def test_the_override_does_not_reach_a_licence_that_forbids_the_use(tmp_path):
+    """Accepting an unverifiable date is a judgement about evidence. An NC licence is not
+    missing evidence -- it is a restriction somebody wrote down on purpose, and no flag here
+    turns it off."""
+    opener = Opener(item(licence="https://creativecommons.org/licenses/by-nc/4.0/"))
+
+    with pytest.raises(media.BuildError) as raised:
+        media.build_title(title(owner_accepted="wanted anyway"), tmp_path, opener=opener, fetch=False)
+
+    assert "condition 3" in str(raised.value)
+
+
+def test_one_collection_is_fetched_once_however_many_tracks_come_off_it(tmp_path):
+    """565 titles from two items should ask the Internet Archive twice, not 565 times."""
+    calls = []
+
+    class Counting(Opener):
+        def __call__(self, request, timeout=None):
+            calls.append(request.full_url)
+            return super().__call__(request, timeout)
+
+    opener = Counting(item())
+    for index in range(5):
+        media.build_title(title(id="t%d" % index), tmp_path, opener=opener, fetch=False)
+
+    assert sum(1 for url in calls if "/metadata/" in url) == 1
