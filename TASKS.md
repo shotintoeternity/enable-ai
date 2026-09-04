@@ -440,6 +440,20 @@ is wanted before the shelves.
       hub that already picks its own backend, and the difference between them in Bengali is unknown
       because nobody has asked. It is also the row that decides how much memory a hub tier has to
       have, so it belongs in front of the hardware purchases rather than behind them.
+      **This is the one row in this file where a rented cloud GPU is the right tool rather than a
+      shortcut around the honest measurement**, checked 4 September 2026. Everything WP2 measures
+      is *how fast a particular cheap card is*, and [`TOBUY.md`](TOBUY.md) rules cloud GPUs out
+      for exactly that reason — they prove nothing about a second-hand P40. This row measures
+      something else: **what a model writes**, which is a property of the weights and not of the
+      machine running them. A wrong Hindi answer is wrong on a datacentre H100 and on a Pi 5. So
+      the constraint that makes WP2 wait for hardware does not apply here, and the thing standing
+      in the way is that the build machine's four CPU cores take 62 seconds an answer — which is
+      why forty-six languages times several candidate models has never been attempted. Rented GPU
+      time turns that from a week into an afternoon, and the resulting table is still honest,
+      because the number in it is a judgement about language and not a throughput figure. What
+      must not follow it onto a rented card is the throughput half: a tokens-per-second number
+      taken there is a design target, not a measurement, and the table has to keep the two
+      apart.
       Done when the twelve fully-translated languages have a measured answer-quality row per
       candidate model, on the same questions and the same archive, the default model for each
       tier is chosen against that table rather than against English, and the remaining forty-six
@@ -856,6 +870,29 @@ is already built and measured — the catalogue of all 79,134 works, an index at
 rather than 5.6×, mirror fetching, packing and serving. The whole pipeline has run end to end at
 19,871 books and 2.83 million chunks. Only the full size is untried, and nothing but running it
 is in the way now.
+
+**A GPU cloud is not a cheaper version of this machine**, asked and answered on 4 September
+2026 about RunPod and true of any provider whose product is containers. On price it looks like a
+swap — a 4 vCPU/16 GB CPU pod is roughly USD 0.12–0.16 an hour against `m7g.xlarge`'s 0.1632,
+and network volumes are about USD 0.07 per GB-month against gp3's 0.08, so 200 GB is USD 14
+rather than 16. **Neither number is the reason, and neither is verified**: RunPod's CPU rate card
+is a documented gap in an otherwise transparent one, so those figures come from their API
+examples rather than from a bill this project has paid.
+
+Two things rule it out and both are structural rather than about size. **It is x86-64 only.**
+This builder is arm64 deliberately: it `debootstrap`s and `chroot`s into an arm64 root to produce
+the images a Pi 5 and an RK3588 boot, and doing that on x86 needs `qemu-user-static` binfmt under
+the one build whose whole purpose is that somebody else can reproduce it. **And a pod is a
+container, not a machine.** `REQUIRED_TOOLS` in
+[`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py) is `debootstrap`,
+`parted`, `mkfs.ext4`, `mkfs.vfat` and `mcopy` — loop devices, a partition table and a chroot.
+Loop devices are not namespaced, `debootstrap` under plain `--privileged` still fails on `/proc`,
+and pods there are reported failing on device permissions outright. The boot test is
+`qemu-system-aarch64`, which on an x86 host is full emulation with no KVM under it.
+
+The one row a GPU cloud does belong to is
+[measuring the model in the languages this hub is for](#the-product-ui), because that measures
+what a model writes rather than how fast a cheap card writes it. The reasoning is in the row.
 
 - [ ] WP6: Run a build on the VM rather than by hand. `scripts/aws_build_machine.sh` answers
       "get me a machine and put the tree on it"; it does not answer "run the build and bring the
