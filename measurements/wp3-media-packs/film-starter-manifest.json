@@ -1,0 +1,216 @@
+{
+  "schema": "enable-ai/content-pack-manifest/1",
+  "pack": {
+    "id": "film-starter",
+    "name": "Watching Shelf",
+    "version": "1.0.0",
+    "description": "Five short films from the Blender open-movie projects, released under Creative Commons Attribution.",
+    "languages": [
+      "en"
+    ],
+    "jurisdictions": [
+      "GLOBAL"
+    ],
+    "notes": "CC BY rather than public domain, which passes all four conditions in docs/LICENSING.md: the licence is free, it can be handed to a partner with no terms of ours attached, it carries no field-of-use restriction, and the files download with no account. Attribution is an obligation the manifest carries per title and the reading view prints. Deliberately no feature films: `Night of the Living Dead` is public domain, famous and important, and it is graphic horror, and PARTNER_BRIEF.md says outright that this project ships no content filter -- so putting it on a default shelf is a choice a partner makes, not one we make for them. See docs/CONTENT_PACKS.md#the-watching-shelf.",
+    "created_at": "2026-09-04"
+  },
+  "contents": [
+    {
+      "id": "big-buck-bunny",
+      "title": "Big Buck Bunny",
+      "author": "Unknown",
+      "kind": "video",
+      "languages": [
+        "mul"
+      ],
+      "topics": [
+        "animation",
+        "no-dialogue"
+      ],
+      "upstream": {
+        "name": "Internet Archive",
+        "homepage": "https://archive.org/",
+        "source_url": "https://archive.org/details/BigBuckBunny_124",
+        "version": "BigBuckBunny_124",
+        "retrieved_at": "2026-09-04"
+      },
+      "licence": {
+        "expression": "CC-BY-4.0",
+        "name": "Creative Commons Attribution",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "checked_at": "2026-09-04",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Attribution required: see the upstream record"
+      },
+      "artifacts": [
+        {
+          "path": "content/big-buck-bunny.mp4",
+          "media_type": "video/mp4",
+          "size_bytes": 61878609,
+          "sha256": "46f62396c755e1ed0ab856a1521378d54196e125ef1a1643a199af087a15046b",
+          "duration_seconds": 596
+        }
+      ]
+    },
+    {
+      "id": "elephants-dream",
+      "title": "Elephants Dream",
+      "author": "Orange Open Movie Project Studio",
+      "kind": "video",
+      "languages": [
+        "mul"
+      ],
+      "topics": [
+        "animation"
+      ],
+      "upstream": {
+        "name": "Internet Archive",
+        "homepage": "https://archive.org/",
+        "source_url": "https://archive.org/details/ElephantsDream",
+        "version": "ElephantsDream",
+        "retrieved_at": "2026-09-04"
+      },
+      "licence": {
+        "expression": "CC-BY-4.0",
+        "name": "Creative Commons Attribution",
+        "url": "http://creativecommons.org/licenses/by/3.0/us/",
+        "checked_at": "2026-09-04",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Attribution required: Orange Open Movie Project Studio"
+      },
+      "artifacts": [
+        {
+          "path": "content/elephants-dream.mp4",
+          "media_type": "video/mp4",
+          "size_bytes": 47065346,
+          "sha256": "fd6dc0e9da3a2f63487957325983f197f23c6ff1cd2b29bb71e64db567e0994c",
+          "duration_seconds": 654
+        }
+      ]
+    },
+    {
+      "id": "sintel",
+      "title": "Sintel",
+      "author": "Blender Foundation",
+      "kind": "video",
+      "languages": [
+        "mul"
+      ],
+      "topics": [
+        "animation"
+      ],
+      "upstream": {
+        "name": "Internet Archive",
+        "homepage": "https://archive.org/",
+        "source_url": "https://archive.org/details/Sintel",
+        "version": "Sintel",
+        "retrieved_at": "2026-09-04"
+      },
+      "licence": {
+        "expression": "CC-BY-4.0",
+        "name": "Creative Commons Attribution",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "checked_at": "2026-09-04",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Attribution required: Blender Foundation"
+      },
+      "artifacts": [
+        {
+          "path": "content/sintel.mp4",
+          "media_type": "video/mp4",
+          "size_bytes": 77410288,
+          "sha256": "93df4e31869e879354a5055a8549fb9335df0f5f73f4963c9bf0db2c888bb704",
+          "duration_seconds": 888
+        }
+      ]
+    },
+    {
+      "id": "tears-of-steel",
+      "title": "Tears of Steel",
+      "author": "Ton Roosendaal",
+      "kind": "video",
+      "languages": [
+        "mul"
+      ],
+      "topics": [
+        "film",
+        "science-fiction"
+      ],
+      "upstream": {
+        "name": "Internet Archive",
+        "homepage": "https://archive.org/",
+        "source_url": "https://archive.org/details/Tears-of-Steel",
+        "version": "Tears-of-Steel",
+        "retrieved_at": "2026-09-04"
+      },
+      "licence": {
+        "expression": "CC-BY-4.0",
+        "name": "Creative Commons Attribution",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "checked_at": "2026-09-04",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Attribution required: Ton Roosendaal"
+      },
+      "artifacts": [
+        {
+          "path": "content/tears-of-steel.mp4",
+          "media_type": "video/mp4",
+          "size_bytes": 76119705,
+          "sha256": "98f80d9841f3ea63dfc23a5e30c26e578b4c02e3e32ee5d040592c0cc4c4fef0",
+          "duration_seconds": 734
+        }
+      ]
+    },
+    {
+      "id": "cosmos-laundromat",
+      "title": "Cosmos Laundromat: First Cycle",
+      "author": "Blender Foundation",
+      "kind": "video",
+      "languages": [
+        "mul"
+      ],
+      "topics": [
+        "animation"
+      ],
+      "upstream": {
+        "name": "Internet Archive",
+        "homepage": "https://archive.org/",
+        "source_url": "https://archive.org/details/CosmosLaundromatFirstCycle",
+        "version": "CosmosLaundromatFirstCycle",
+        "retrieved_at": "2026-09-04"
+      },
+      "licence": {
+        "expression": "CC-BY-4.0",
+        "name": "Creative Commons Attribution",
+        "url": "http://creativecommons.org/licenses/by/4.0/",
+        "checked_at": "2026-09-04",
+        "redistributable": true,
+        "field_of_use_restriction": false,
+        "requires_account_or_clickthrough": false,
+        "default_image_allowed": true,
+        "notes": "Attribution required: Blender Foundation"
+      },
+      "artifacts": [
+        {
+          "path": "content/cosmos-laundromat.mp4",
+          "media_type": "video/mp4",
+          "size_bytes": 220087570,
+          "sha256": "ed4f43b895920072f8e995520d85f8470708a2909258ab5b6d102e7a3f5fca0f",
+          "duration_seconds": 731
+        }
+      ]
+    }
+  ]
+}

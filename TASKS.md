@@ -720,8 +720,25 @@ deciding what a shelf should contain gets around it.
       page some state renders and nothing had ever rendered a shelf. And a pack with no text in
       it gets an empty index, which is not harmless: it makes `/search` print *what the hub
       searched for* twice, once under the name of a pack that could never have answered.
-      What is left is what a fixture cannot be. **Nothing on this shelf is music.** The nav has
-      offered Music since the shelves were drawn and the hub still holds none. **The Voyager Golden Record is the right
+      **There is music on it now**, as of 4 September 2026: eighteen recordings, 45 MB, fetched
+      and built on the build machine and served through the interface
+      ([`content-packs/music-starter.json`](content-packs/music-starter.json),
+      [`measurements/wp3-media-packs/`](measurements/wp3-media-packs/media-packs.md)). Six were
+      given away by living rights holders under CC BY or BY-SA -- the Congo, an Arabic song,
+      an Argentine songwriter, Caribbean reggae, Brazilian samba, a Cherokee morning song --
+      and twelve are public domain because their copyright ran out.
+      **The Golden Record shape is not achievable and this row should stop claiming it is.**
+      Twenty-seven pieces standing for a civilisation needs recordings of the world's musical
+      traditions, and under a licence this project can ship they do not exist on the Internet
+      Archive. Restricting to public-domain marks returns opera and piano and almost nothing
+      else; the one genuine world-music collection, `InternationalFolkDances` -- 555 tracks from
+      forty countries -- is dated by its 2009 upload rather than by its recordings, which are
+      78rpm transcriptions off mid-century labels, and it was **refused** because shipping it
+      would have made every licence record in the manifest a guess. What is left is not a map of
+      the world. It is an honest shelf with six living grants on it, and the gap is now
+      documented rather than aspired to.
+      What is left is that **nothing has been played**. No sound has come out of a speaker,
+      here or anywhere, and not on a phone. **The Voyager Golden Record is the right
       shape**: twenty-seven pieces chosen to stand for a whole civilisation, each with a reason —
       the same method as the twelve-title Gutenberg starter pack, and the opposite of shipping
       whatever is free and large. **What it cannot be is the Golden Record's own audio.** Under
@@ -756,7 +773,22 @@ deciding what a shelf should contain gets around it.
       compression. **The storage half of this row closed on 24 August 2026**: `/library` is grown
       to fill its disk on the first boot, so a Hub A's 1–2 TB is what a film shelf is measured
       against rather than 512 MiB, and ten films stopped being the whole partition. What is left
-      is curation, which was always the harder half.
+      is curation, and that is done as of 4 September 2026: **five films, 461 MB, on the shelf**
+      and served ([`content-packs/film-starter.json`](content-packs/film-starter.json),
+      [`measurements/wp3-media-packs/`](measurements/wp3-media-packs/media-packs.md)). They are
+      the Blender open movies, all CC BY. **Big Buck Bunny is first because not one word is
+      spoken in it** -- on a hub offering fifty-eight interface languages to readers who may not
+      read well in any of them, a film needing no language at all is the rarest thing a shelf
+      can carry.
+      The premise this row was written on turned out to be wrong, which is worth keeping. It
+      said film earns its place where showing beats telling -- splinting a limb, delivering a
+      baby, grafting a tree -- and **that content does not exist under a licence this project can
+      ship**. What is free is C-SPAN proceedings and 1950s American industrial films; the useful
+      instruction (`Drill Your Own Water Well - Here's How` and its like) is uniformly NC or ND,
+      which fails [`docs/LICENSING.md`](docs/LICENSING.md) condition 3. So the shelf is five
+      good short films rather than a practical curriculum, and the practical curriculum is a
+      commissioning problem rather than a search problem.
+      What is left is that **no film has been watched**, here or anywhere, and not on a phone.
       **Film earns its place where showing beats telling**: splinting a limb, delivering a baby,
       grafting a tree, wiring a pump — every one of them a thing a book on this hub already
       describes worse. That is the selection principle as well as the case, and it is narrow on
