@@ -185,6 +185,7 @@ def test_a_download_that_stops_early_is_refused_and_leaves_nothing_behind(tmp_pa
 
     assert "stopped at 400 of 1000" in str(raised.value)
     assert not (tmp_path / "content/a-recording.mp3").exists()
+    assert "is worse than one that failed to fetch" in str(raised.value)
 
 
 def test_a_licence_that_changed_since_the_pack_was_chosen_is_refused(tmp_path):
@@ -328,3 +329,57 @@ def test_one_collection_is_fetched_once_however_many_tracks_come_off_it(tmp_path
         media.build_title(title(id="t%d" % index), tmp_path, opener=opener, fetch=False)
 
     assert sum(1 for url in calls if "/metadata/" in url) == 1
+
+
+# -- surviving a long fetch ---------------------------------------------------------------
+
+
+def test_a_file_already_on_disk_at_the_right_size_is_not_fetched_again(tmp_path):
+    """This is what makes a 565-track build resumable. It is here because a real run died at
+    track 83 on one `HTTP 500` and threw away 183 MB that were already down."""
+    target = tmp_path / "content/a-recording.mp3"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"x" * 1000)
+
+    calls = []
+
+    class Counting(Opener):
+        def __call__(self, request, timeout=None):
+            calls.append(request.full_url)
+            return super().__call__(request, timeout)
+
+    entry = media.build_title(title(), tmp_path, opener=Counting(item()), fetch=True)
+
+    assert not [url for url in calls if "/download/" in url]
+    assert entry["artifacts"][0]["sha256"] != "0" * 64
+
+
+def test_a_transient_server_error_is_retried_rather_than_ending_the_build(tmp_path):
+    """The metadata path had retries and the download path did not, so one 500 from the
+    Internet Archive ended a twenty-minute run."""
+    import urllib.error
+
+    state = {"failures": 2}
+
+    class Flaky(Opener):
+        def __call__(self, request, timeout=None):
+            if "/download/" in request.full_url and state["failures"]:
+                state["failures"] -= 1
+                raise urllib.error.HTTPError(request.full_url, 500, "boom", {}, None)
+            return super().__call__(request, timeout)
+
+    entry = media.build_title(title(), tmp_path, opener=Flaky(item()), fetch=True)
+
+    assert state["failures"] == 0
+    assert (tmp_path / "content/a-recording.mp3").read_bytes() == b"x" * 1000
+    assert entry["artifacts"][0]["size_bytes"] == 1000
+
+
+def test_a_download_that_keeps_failing_is_given_up_on_and_leaves_nothing(tmp_path):
+    opener = Opener(item(), payload=b"x" * 400)
+
+    with pytest.raises(media.BuildError) as raised:
+        media.build_title(title(), tmp_path, opener=opener, fetch=True)
+
+    assert "after 3 attempts" in str(raised.value)
+    assert not (tmp_path / "content/a-recording.mp3").exists()

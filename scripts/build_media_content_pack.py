@@ -246,26 +246,7 @@ def build_title(definition_title, pack_root, opener=None, fetch=True):
             archive_id=archive_id,
             path=urllib.parse.quote(definition_title["expect_file"]),
         )
-        digest = hashlib.sha256()
-        written = 0
-        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with (opener or urllib.request.urlopen)(request, timeout=600) as response, open(
-            target, "wb"
-        ) as handle:
-            while True:
-                block = response.read(CHUNK)
-                if not block:
-                    break
-                handle.write(block)
-                digest.update(block)
-                written += len(block)
-        if written != size:
-            target.unlink(missing_ok=True)
-            raise BuildError(
-                "the download stopped at {0} of {1} bytes. A film missing its last two minutes "
-                "is worse than one that failed to fetch.".format(written, size)
-            )
-        sha256 = digest.hexdigest()
+        sha256 = _download(url, target, size, opener=opener)
     else:
         sha256 = "0" * 64
 
@@ -304,6 +285,58 @@ def build_title(definition_title, pack_root, opener=None, fetch=True):
     if caveat:
         entry["owner_accepted"] = True
     return entry
+
+
+def _download(url, target, size, opener=None):
+    """Fetch one artifact, resuming a finished one and retrying a failed one.
+
+    **Both halves of this were learned the hard way on the same run.** A 565-track fetch died
+    at track 83 on a single `HTTP 500` from the Internet Archive, and it died completely: the
+    metadata path had retries and the download path did not, so one transient server error
+    threw away twenty minutes of work and 183 MB that were already on disk.
+
+    So a download that already sits on disk at the right size is not fetched again -- which
+    makes the whole build resumable, and makes re-running it after a failure cost only what is
+    missing -- and a download that fails is retried before it is given up on.
+    """
+    if target.exists() and target.stat().st_size == size:
+        digest = hashlib.sha256()
+        with open(target, "rb") as handle:
+            for block in iter(lambda: handle.read(CHUNK), b""):
+                digest.update(block)
+        return digest.hexdigest()
+
+    last = None
+    for attempt in range(RETRIES):
+        digest = hashlib.sha256()
+        written = 0
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with (opener or urllib.request.urlopen)(request, timeout=600) as response, open(
+                target, "wb"
+            ) as handle:
+                while True:
+                    block = response.read(CHUNK)
+                    if not block:
+                        break
+                    handle.write(block)
+                    digest.update(block)
+                    written += len(block)
+        except (urllib.error.URLError, OSError) as exc:  # noqa: PERF203
+            last = exc
+            time.sleep(REQUEST_SPACING_SECONDS * (attempt + 1))
+            continue
+        if written == size:
+            return digest.hexdigest()
+        last = "stopped at {0} of {1} bytes".format(written, size)
+        time.sleep(REQUEST_SPACING_SECONDS * (attempt + 1))
+
+    if target.exists():
+        target.unlink()
+    raise BuildError(
+        "the download failed after {0} attempts: {1}. A film missing its last two minutes is "
+        "worse than one that failed to fetch.".format(RETRIES, last)
+    )
 
 
 def _seconds(length):
@@ -362,13 +395,18 @@ def build(definition, output, opener=None, fetch=True):
 
     contents, refused = [], []
     for title in definition["titles"]:
+        suffix = Path(title["expect_file"]).suffix
+        resumed = (root / "content" / (title["id"] + suffix)).exists()
         try:
             contents.append(build_title(title, root, opener=opener, fetch=fetch))
-            print("  ok      {0}".format(title["id"]), file=sys.stderr)
+            print(
+                "  {0} {1}".format("resumed " if resumed else "ok     ", title["id"]),
+                file=sys.stderr,
+            )
         except BuildError as exc:
             refused.append({"id": title["id"], "archive_id": title.get("archive_id"), "why": str(exc)})
             print("  REFUSED {0}: {1}".format(title["id"], exc), file=sys.stderr)
-        if fetch:
+        if fetch and not resumed:
             time.sleep(REQUEST_SPACING_SECONDS)
 
     if not contents:

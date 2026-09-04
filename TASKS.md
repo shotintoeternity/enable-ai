@@ -727,7 +727,23 @@ deciding what a shelf should contain gets around it.
       given away by living rights holders under CC BY or BY-SA -- the Congo, an Arabic song,
       an Argentine songwriter, Caribbean reggae, Brazilian samba, a Cherokee morning song --
       and twelve are public domain because their copyright ran out.
-      **The Golden Record shape is not achievable and this row should stop claiming it is.**
+      **The Golden Record shape is back on, at the owner's direction of 4 September 2026, and
+      the whole collection is down.** 565 tracks from 71 countries and traditions, 1.37 GB, on
+      the build machine and served
+      ([`content-packs/music-world.json`](content-packs/music-world.json),
+      [`measurements/wp3-media-packs/world-shelf.md`](measurements/wp3-media-packs/world-shelf.md)).
+      Cutting it to a Golden-Record-sized selection is the owner's to do, from the real thing
+      rather than from a search result, and the per-country table in that measurement is what
+      to cut from.
+      The provenance check that had refused all of it was **overridden rather than removed**.
+      Every one of the 565 carries `owner_accepted: true`, the reason sits in `licence.notes`
+      after `PROVENANCE:`, and `default_image_allowed` is false on all of them -- so a partner
+      can see exactly which records rest on judgement rather than on a verified date and drop
+      those without touching the rest. The override does not reach a licence that forbids the
+      use: an unverifiable date is missing evidence, `NC` and `ND` are restrictions somebody
+      wrote down, and no flag turns those off.
+      **What was true about the earlier refusal is still true and is now a disclosed risk
+      rather than a hidden one.**
       Twenty-seven pieces standing for a civilisation needs recordings of the world's musical
       traditions, and under a licence this project can ship they do not exist on the Internet
       Archive. Restricting to public-domain marks returns opera and piano and almost nothing
@@ -737,8 +753,11 @@ deciding what a shelf should contain gets around it.
       would have made every licence record in the manifest a guess. What is left is not a map of
       the world. It is an honest shelf with six living grants on it, and the gap is now
       documented rather than aspired to.
-      What is left is that **nothing has been played**. No sound has come out of a speaker,
-      here or anywhere, and not on a phone. **The Voyager Golden Record is the right
+      Two things are left. **Nothing has been played** -- no sound has come out of a speaker,
+      here or anywhere, and not on a phone. And **the shelf is now a 130 KB page**: `/music`
+      renders all 583 titles at once, which is the defect found on 19 August when `/library` put
+      59,585 books on one page, and it will be worse on the phone this has never been read on.
+      Paging or grouping by country comes before anybody holds it. **The Voyager Golden Record is the right
       shape**: twenty-seven pieces chosen to stand for a whole civilisation, each with a reason —
       the same method as the twelve-title Gutenberg starter pack, and the opposite of shipping
       whatever is free and large. **What it cannot be is the Golden Record's own audio.** Under
