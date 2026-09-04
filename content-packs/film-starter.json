@@ -1,0 +1,97 @@
+{
+  "schema": "enable-ai/content-pack-definition/1",
+  "pack": {
+    "id": "film-starter",
+    "name": "Watching Shelf",
+    "version": "1.0.0",
+    "description": "Five short films from the Blender open-movie projects, released under Creative Commons Attribution.",
+    "languages": [
+      "en"
+    ],
+    "jurisdictions": [
+      "GLOBAL"
+    ],
+    "kind": "video",
+    "notes": "CC BY rather than public domain, which passes all four conditions in docs/LICENSING.md: the licence is free, it can be handed to a partner with no terms of ours attached, it carries no field-of-use restriction, and the files download with no account. Attribution is an obligation the manifest carries per title and the reading view prints. Deliberately no feature films: `Night of the Living Dead` is public domain, famous and important, and it is graphic horror, and PARTNER_BRIEF.md says outright that this project ships no content filter -- so putting it on a default shelf is a choice a partner makes, not one we make for them. See docs/CONTENT_PACKS.md#the-watching-shelf."
+  },
+  "source": {
+    "name": "Internet Archive",
+    "homepage": "https://archive.org/",
+    "metadata_api": "https://archive.org/metadata/{archive_id}",
+    "download": "https://archive.org/download/{archive_id}/{file}"
+  },
+  "titles": [
+    {
+      "id": "big-buck-bunny",
+      "archive_id": "BigBuckBunny_124",
+      "expect_title": "Big Buck Bunny",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/3.0/",
+      "expect_file": "Content/big_buck_bunny_720p_surround.mp4",
+      "expect_size_bytes": 61878609,
+      "media_type": "video/mp4",
+      "topics": [
+        "animation",
+        "no-dialogue"
+      ],
+      "why": "**Not one word is spoken in it.** Ten minutes that anybody understands without reading, without hearing a language they know, and without having been taught how to watch a film. On a hub offering fifty-eight interface languages that is the rarest property a film can have, and it is why this one is first."
+    },
+    {
+      "id": "elephants-dream",
+      "archive_id": "ElephantsDream",
+      "expect_title": "Elephants Dream",
+      "expect_creator": "Orange Open Movie Project Studio",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/3.0/us/",
+      "expect_file": "ed_1024_512kb.mp4",
+      "expect_size_bytes": 47065346,
+      "media_type": "video/mp4",
+      "topics": [
+        "animation"
+      ],
+      "why": "The first of the open movies, made in 2006 to prove the tools the rest of this shelf was made with. Strange, largely wordless, and here because a shelf should show where the things on it came from."
+    },
+    {
+      "id": "sintel",
+      "archive_id": "Sintel",
+      "expect_title": "Sintel",
+      "expect_creator": "Blender Foundation",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/3.0/",
+      "expect_file": "sintel-2048-stereo_512kb.mp4",
+      "expect_size_bytes": 77410288,
+      "media_type": "video/mp4",
+      "topics": [
+        "animation"
+      ],
+      "why": "Fifteen minutes with almost no dialogue: a girl raises a dragon and loses it. The one film here that reliably makes people cry, which is something a library should be able to do."
+    },
+    {
+      "id": "tears-of-steel",
+      "archive_id": "Tears-of-Steel",
+      "expect_title": "Tears of Steel",
+      "expect_creator": "Ton Roosendaal",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/3.0/",
+      "expect_file": "tears_of_steel_1080p.mp4",
+      "expect_size_bytes": 76119705,
+      "media_type": "video/mp4",
+      "topics": [
+        "film",
+        "science-fiction"
+      ],
+      "why": "Live action rather than animation, so the shelf is not only cartoons. Shot in Amsterdam with the effects added afterwards, and released with everything that made it."
+    },
+    {
+      "id": "cosmos-laundromat",
+      "archive_id": "CosmosLaundromatFirstCycle",
+      "expect_title": "Cosmos Laundromat: First Cycle",
+      "expect_creator": "Blender Foundation",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/4.0/",
+      "expect_file": "Cosmos Laundromat - First Cycle (1080p).mp4",
+      "expect_size_bytes": 220087570,
+      "media_type": "video/mp4",
+      "topics": [
+        "animation"
+      ],
+      "why": "The newest and the best-looking. Twelve minutes, very little speech, and a joke that lands without translation. It is also the largest file on the shelf at 220 MB, which is the only one whose size was argued about."
+    }
+  ]
+}

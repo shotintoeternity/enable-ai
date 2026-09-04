@@ -1,0 +1,289 @@
+{
+  "schema": "enable-ai/content-pack-definition/1",
+  "pack": {
+    "id": "music-starter",
+    "name": "Listening Shelf",
+    "version": "1.0.0",
+    "description": "Eighteen recordings: six given away by the people who made them, and twelve whose copyright has run out.",
+    "languages": [
+      "mul"
+    ],
+    "jurisdictions": [
+      "US"
+    ],
+    "kind": "audio",
+    "notes": "Two kinds of free, kept deliberately separate. Six tracks are CC BY or CC BY-SA -- a living rights holder made a grant, so no date matters. Twelve are public domain because a US sound recording published in 1925 or earlier is, and for each of those the date on the item IS the recording date. Compilations whose upload date is not the recording date were refused: see docs/CONTENT_PACKS.md#what-was-refused-and-why."
+  },
+  "source": {
+    "name": "Internet Archive",
+    "homepage": "https://archive.org/",
+    "metadata_api": "https://archive.org/metadata/{archive_id}",
+    "download": "https://archive.org/download/{archive_id}/{file}"
+  },
+  "titles": [
+    {
+      "id": "congo-traditional",
+      "archive_id": "ThomasLadonne_Congo_Traditional",
+      "expect_title": "Africa - Congo - Traditional",
+      "expect_creator": "Traditional, Democratic Republic of the Congo",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by-sa/2.5/",
+      "expect_file": "Ba_Banzele_Congo.mp3",
+      "expect_size_bytes": 1358950,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "traditional",
+        "africa"
+      ],
+      "why": "Traditional music recorded in the Congo and released under CC BY-SA by the person who recorded it. On a shelf where almost everything free is either European or expired, a living grant from central Africa is the rarest item here."
+    },
+    {
+      "id": "old-arabic-songs",
+      "archive_id": "OldArabicSongs..partNo1",
+      "expect_title": "old arabic songs..part no 1",
+      "expect_creator": "fatmashatou",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/3.0/",
+      "expect_file": "1.mp3",
+      "expect_size_bytes": 2692955,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "song",
+        "arabic"
+      ],
+      "why": "Arabic song, uploaded under CC BY by the person who holds it. The interface offers Arabic to readers on every page; until this, the hub could not play them a note of it."
+    },
+    {
+      "id": "gabriel-rud",
+      "archive_id": "Gabriel_Rud_Primer_Disco_Cantautor_Argentino",
+      "expect_title": "Gabriel Rud",
+      "expect_creator": "Gabriel Rud",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/2.5/",
+      "expect_file": "GABRIEL_RUD_01_La_Manzana.ogg",
+      "expect_size_bytes": 1988142,
+      "media_type": "audio/ogg",
+      "topics": [
+        "song",
+        "argentina"
+      ],
+      "why": "An Argentine singer-songwriter's first record, given away under CC BY in 2005. One person deciding their work should travel is a different kind of freedom from a copyright running out, and the shelf should carry both."
+    },
+    {
+      "id": "itation",
+      "archive_id": "itaitonrecordsitation",
+      "expect_title": "itation ",
+      "expect_creator": "itaiton records",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by/2.5/",
+      "expect_file": "HigherMeditationRiddimPreview3.mp3",
+      "expect_size_bytes": 5479917,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "reggae",
+        "caribbean"
+      ],
+      "why": "Caribbean reggae under CC BY. Music made to be played loud in the open, which is what a hub in a courtyard is for."
+    },
+    {
+      "id": "samba-brazil",
+      "archive_id": "zezinho-fernandes-samba-brazil",
+      "expect_title": "Zezinho Fernandes Samba Brazil",
+      "expect_creator": "Zezinho Fernandes",
+      "expect_licenseurl": "https://creativecommons.org/licenses/by/4.0/",
+      "expect_file": "ZezinhoFernandes-SambaBrazil.mp3",
+      "expect_size_bytes": 11230112,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "samba",
+        "brazil"
+      ],
+      "why": "Brazilian samba under CC BY 4.0, and the newest recording on the shelf by eighty years."
+    },
+    {
+      "id": "cherokee-morning-song",
+      "archive_id": "SacredSongsAndChants",
+      "expect_title": "Cherokee Morning Song",
+      "expect_creator": "Michael Drake",
+      "expect_licenseurl": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "expect_file": "CherokeeMorningSong.mp3",
+      "expect_size_bytes": 7700061,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "chant",
+        "north-america"
+      ],
+      "why": "A Cherokee morning song, under CC BY-SA. The shelf is otherwise a map of places that record music for sale; this is one that does not."
+    },
+    {
+      "id": "caruso-mattinata",
+      "archive_id": "mattinata1903",
+      "expect_title": "Mattinata",
+      "expect_creator": "Enrico Caruso and Ruggiero Leoncavallo",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "mattinata1903.mp3",
+      "expect_size_bytes": 630053,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "song",
+        "opera"
+      ],
+      "why": "Caruso singing Leoncavallo in 1903, with Leoncavallo himself at the piano. The composer is in the room, and there is no older way to hear that."
+    },
+    {
+      "id": "patti-last-rose-of-summer",
+      "archive_id": "rossum1905",
+      "expect_title": "The Last Rose Of Summer",
+      "expect_creator": "Adelina Patti",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "rossum1905.mp3",
+      "expect_size_bytes": 845596,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "song"
+      ],
+      "why": "Adelina Patti was born in 1843. She is close to the earliest-born human being whose singing anyone alive can hear."
+    },
+    {
+      "id": "la-paloma",
+      "archive_id": "lapaloma1903",
+      "expect_title": "La Paloma",
+      "expect_creator": "Zelie DeLussen",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "lapaloma1903.mp3",
+      "expect_size_bytes": 763170,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "song"
+      ],
+      "why": "One of the most recorded songs in the world, written in Spain about Cuba and sung on every continent since."
+    },
+    {
+      "id": "ferera-paalihu-southern-blues",
+      "archive_id": "southern1924",
+      "expect_title": "Southern Blues (Guitar Duet)",
+      "expect_creator": "Ferera and Paalihu",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "southern1924.mp3",
+      "expect_size_bytes": 2162978,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "guitar",
+        "hawaii"
+      ],
+      "why": "Hawaiian steel guitar played by Hawaiians in 1924 -- the instrument and the slide technique that went on to shape blues and country music."
+    },
+    {
+      "id": "dreamy-hawaiian-shore",
+      "archive_id": "dhawaii1923",
+      "expect_title": "Dreamy Hawaiian Shore (With Vocal Steel Guitar Imitation)",
+      "expect_creator": "Virginia Burt",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "dhawaii1923.mp3",
+      "expect_size_bytes": 1150751,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "guitar",
+        "hawaii"
+      ],
+      "why": "Steel guitar with a voice over it, so that tradition is on the shelf twice rather than once."
+    },
+    {
+      "id": "that-funny-jas-band",
+      "archive_id": "fjasband1916",
+      "expect_title": "That Funny Jas Band from Dixieland",
+      "expect_creator": "Collins and Harlan",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "fjasband1916.mp3",
+      "expect_size_bytes": 1165602,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "jazz"
+      ],
+      "why": "Recorded in 1916, when the word was still spelled *jas*. A music being named while it happened."
+    },
+    {
+      "id": "charleston",
+      "archive_id": "charleston1925",
+      "expect_title": "Charleston (Fox Trot)",
+      "expect_creator": "Golden Gate Orchestra",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "charleston1925.mp3",
+      "expect_size_bytes": 1232680,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "dance",
+        "jazz"
+      ],
+      "why": "The Charleston, 1925 -- the newest recording in the world this project can ship on a copyright argument, and it stays the newest until 1 January 2027."
+    },
+    {
+      "id": "ballin-the-jack",
+      "archive_id": "balljack1914",
+      "expect_title": "Ball In' The Jack",
+      "expect_creator": "The National Promenade Band",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "balljack1914.mp3",
+      "expect_size_bytes": 1319202,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "dance"
+      ],
+      "why": "A dance whose instructions are its lyrics, which is worth something on a hub with no teacher on it."
+    },
+    {
+      "id": "sousa-stars-and-stripes",
+      "archive_id": "starsstrp1906",
+      "expect_title": "The Stars and Stripes Forever",
+      "expect_creator": "John Philip Sousa's Band",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "starsstrp1906.mp3",
+      "expect_size_bytes": 825637,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "band",
+        "march"
+      ],
+      "why": "Sousa's own band playing Sousa. A march survives a small speaker in a noisy room better than anything else here."
+    },
+    {
+      "id": "gilmores-band-hearts-and-flowers",
+      "archive_id": "hearts1901",
+      "expect_title": "Hearts and Flowers",
+      "expect_creator": "Gilmore's Band",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "hearts1901.mp3",
+      "expect_size_bytes": 1446684,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "band"
+      ],
+      "why": "The oldest recording on the shelf, from 1901."
+    },
+    {
+      "id": "silent-night",
+      "archive_id": "silent1912",
+      "expect_title": "Silent Night",
+      "expect_creator": "Elizabeth Spencer and Harry Anthony",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "silent1912.mp3",
+      "expect_size_bytes": 1026048,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "song",
+        "carol"
+      ],
+      "why": "Sung in more than a hundred languages and older than recording itself; this is a 1912 reading of it."
+    },
+    {
+      "id": "pop-goes-the-weasel",
+      "archive_id": "dalmaine_pop_goes_the_weasel",
+      "expect_title": "Pop Goes the Weasel Medley",
+      "expect_creator": "Dalmaine",
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "dalmaine_pop_goes_the_weasel.mp3",
+      "expect_size_bytes": 3739479,
+      "media_type": "audio/mpeg",
+      "topics": [
+        "dance"
+      ],
+      "why": "A tune a large part of the world already knows, from 1902, so somebody meeting this shelf recognises something on it."
+    }
+  ]
+}
