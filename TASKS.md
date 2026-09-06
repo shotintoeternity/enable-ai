@@ -792,13 +792,29 @@ deciding what a shelf should contain gets around it.
       compression. **The storage half of this row closed on 24 August 2026**: `/library` is grown
       to fill its disk on the first boot, so a Hub A's 1–2 TB is what a film shelf is measured
       against rather than 512 MiB, and ten films stopped being the whole partition. What is left
-      is curation, and that is done as of 4 September 2026: **five films, 461 MB, on the shelf**
-      and served ([`content-packs/film-starter.json`](content-packs/film-starter.json),
-      [`measurements/wp3-media-packs/`](measurements/wp3-media-packs/media-packs.md)). They are
-      the Blender open movies, all CC BY. **Big Buck Bunny is first because not one word is
-      spoken in it** -- on a hub offering fifty-eight interface languages to readers who may not
-      read well in any of them, a film needing no language at all is the rarest thing a shelf
-      can carry.
+      is curation, and that is done as of 6 September 2026: **thirty-six films, 6.96 GB, on the
+      shelf** and served ([`content-packs/film-starter.json`](content-packs/film-starter.json),
+      [`measurements/wp3-media-packs/watching-shelf.md`](measurements/wp3-media-packs/watching-shelf.md)).
+      Nosferatu, Caligari, Battleship Potemkin, Man With A Movie Camera, Keaton's *The General*
+      and *Sherlock Jr.*, eight Chaplin shorts, Phantom of the Opera, The Lost World, Haxan,
+      Intolerance, the 1910 Edison Frankenstein, Felix the Cat, the first cartoon Mickey Mouse
+      speaks in -- and the five Blender open movies for colour and sound.
+      **It was five films for two days, and the reason was a filter rather than a shortage.**
+      This build required an explicit free `licenseurl` on every item, which is the wrong test
+      for film: a Creative Commons URL is something an uploader types, and a film whose
+      copyright expired has nobody to type one. The Archive holds 5,093 pre-1931 features and
+      3,489 silent films and that requirement excluded almost all of them, while the search
+      itself went to Prelinger and keyword queries and never asked `collection:feature_films` at
+      all. Eight of the thirty-six carry no licence field whatsoever and are here on their date.
+      **Two cutoffs, and confusing them is expensive both ways**: a published work gets 95 years
+      so 1930 and earlier is free, while a sound recording runs on the Music Modernization Act's
+      schedule where the line is 1925. A 1928 film is free and a 1928 recording is not. A pack
+      declares which it is in `public_domain_year`.
+      **Silent film is the answer to the language problem, at scale.** Big Buck Bunny was alone
+      on the shelf because not one word is spoken in it; thirty-one silent films have the same
+      property, and `Man With A Movie Camera` has no intertitles at all. On a hub offering
+      fifty-eight interface languages to readers who may not read well in any of them, that is
+      worth more than resolution.
       The premise this row was written on turned out to be wrong, which is worth keeping. It
       said film earns its place where showing beats telling -- splinting a limb, delivering a
       baby, grafting a tree -- and **that content does not exist under a licence this project can
@@ -807,7 +823,14 @@ deciding what a shelf should contain gets around it.
       which fails [`docs/LICENSING.md`](docs/LICENSING.md) condition 3. So the shelf is five
       good short films rather than a practical curriculum, and the practical curriculum is a
       commissioning problem rather than a search problem.
-      What is left is that **no film has been watched**, here or anywhere, and not on a phone.
+      Two are left out on purpose and both are one line for a site that wants them.
+      `The Birth of a Nation` is public domain and is a recruiting film for the Ku Klux Klan;
+      `Night of the Living Dead` is public domain and is graphic horror, and
+      [`PARTNER_BRIEF.md`](PARTNER_BRIEF.md) says outright that this project ships no content
+      filter. Neither goes on a default shelf for schools and clinics on our say-so.
+      What is left is that **no film has been watched**, here or anywhere, and not on a phone --
+      and that the shelf is a long page, the same defect `/music` has at 583 titles and
+      `/library` had at 59,585 books.
       **Film earns its place where showing beats telling**: splinting a limb, delivering a baby,
       grafting a tree, wiring a pump — every one of them a thing a book on this hub already
       describes worse. That is the selection principle as well as the case, and it is narrow on
