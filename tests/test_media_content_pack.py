@@ -254,8 +254,12 @@ def test_the_shipped_definitions_are_readable_and_name_a_free_licence_per_title(
 
     assert definition["pack"]["id"] == name
     assert definition["titles"]
+    cutoff = definition["pack"].get("public_domain_year")
     for entry in definition["titles"]:
-        ok, why = media.licence_is_free(entry["expect_licenseurl"])
+        # A pre-1931 film carries no licence field and does not need one; its date is the
+        # evidence. Anything newer has to say what licence it is under.
+        year = int(str(entry.get("topics", [""])[-1])) if str(entry.get("topics", [""])[-1]).isdigit() else None
+        ok, why = media.licence_is_free(entry["expect_licenseurl"], year=year, public_domain_year=cutoff)
         assert ok, "{0}: {1}".format(entry["id"], why)
         assert entry["why"].strip(), "{0} has no reason recorded".format(entry["id"])
         assert entry["media_type"].split("/")[0] in ("audio", "video")
@@ -383,3 +387,59 @@ def test_a_download_that_keeps_failing_is_given_up_on_and_leaves_nothing(tmp_pat
 
     assert "after 3 attempts" in str(raised.value)
     assert not (tmp_path / "content/a-recording.mp3").exists()
+
+
+# -- public domain by expiry, which has no licence field to read --------------------------
+
+
+def test_an_old_film_with_no_licence_field_is_public_domain_on_its_date():
+    """**This is the check that cost this project its film catalogue for two days.** A Creative
+    Commons URL is something an uploader types; a film whose copyright expired has nobody to
+    type one. Requiring the field excluded 5,093 pre-1931 features -- Caligari, Potemkin,
+    Keaton, the Chaplin shorts -- and left a shelf of five."""
+    ok, why = media.licence_is_free(None, year=1924, public_domain_year=1930)
+
+    assert ok is True, why
+
+
+def test_a_film_with_no_licence_field_and_a_date_inside_copyright_is_still_refused():
+    ok, why = media.licence_is_free(None, year=1955, public_domain_year=1930)
+
+    assert ok is False
+    assert "1955" in why and "1930" in why
+
+
+def test_no_licence_and_no_date_is_refused():
+    ok, why = media.licence_is_free(None, year=None, public_domain_year=1930)
+
+    assert ok is False
+
+
+def test_a_pack_that_sets_no_public_domain_year_still_needs_a_licence():
+    """The music packs set 1925 and the film pack sets 1930. A pack that sets neither has not
+    said what it thinks it is carrying, and is not given the benefit of the doubt."""
+    ok, why = media.licence_is_free(None, year=1800, public_domain_year=None)
+
+    assert ok is False
+    assert "no public-domain year" in why
+
+
+def test_the_two_cutoffs_are_different_and_the_pack_says_which_it_uses():
+    """Sound recordings were carved out of ordinary copyright until the Music Modernization Act
+    and run on their own schedule; films never were. Confusing the two costs a catalogue in one
+    direction and ships something still in copyright in the other."""
+    assert media.PUBLIC_DOMAIN_RECORDING_YEAR == 1925
+    assert media.PUBLIC_DOMAIN_WORK_YEAR == 1930
+
+    # A 1928 film is free; a 1928 recording is not.
+    media.check_public_domain_year({"date": "1928"}, PD, cutoff=1930)
+    with pytest.raises(media.BuildError):
+        media.check_public_domain_year({"date": "1928"}, PD, cutoff=1925)
+
+
+def test_the_film_pack_declares_its_cutoff():
+    root = Path(__file__).resolve().parents[1]
+    definition = media.load_definition(root / "content-packs/film-starter.json")
+
+    assert definition["pack"]["public_domain_year"] == 1930
+    assert len(definition["titles"]) > 30

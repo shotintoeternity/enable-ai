@@ -3,16 +3,17 @@
   "pack": {
     "id": "film-starter",
     "name": "Watching Shelf",
-    "version": "1.0.0",
-    "description": "Five short films from the Blender open-movie projects, released under Creative Commons Attribution.",
+    "version": "2.0.0",
+    "description": "Thirty-six films: five modern open-licensed shorts, and thirty-one silent films made between 1908 and 1930.",
     "languages": [
       "en"
     ],
     "jurisdictions": [
-      "GLOBAL"
+      "US"
     ],
     "kind": "video",
-    "notes": "CC BY rather than public domain, which passes all four conditions in docs/LICENSING.md: the licence is free, it can be handed to a partner with no terms of ours attached, it carries no field-of-use restriction, and the files download with no account. Attribution is an obligation the manifest carries per title and the reading view prints. Deliberately no feature films: `Night of the Living Dead` is public domain, famous and important, and it is graphic horror, and PARTNER_BRIEF.md says outright that this project ships no content filter -- so putting it on a default shelf is a choice a partner makes, not one we make for them. See docs/CONTENT_PACKS.md#the-watching-shelf."
+    "public_domain_year": 1930,
+    "notes": "**Silent film is the answer to the language problem.** Big Buck Bunny was on this shelf alone because not a word is spoken in it; the Internet Archive holds 5,093 pre-1931 features and 3,489 silent films with the same property, and the first version of this pack missed all of them by requiring an explicit Creative Commons licence field. A film whose copyright expired has nobody to type one. These are judged on their date -- a US work published in 1930 or earlier is public domain in 2026 -- which is the same evidence a court would use. `The Birth of a Nation` is public domain and is left out: it is a recruiting film for the Ku Klux Klan, and no shelf assembled for schools and clinics is going to carry it by default."
   },
   "source": {
     "name": "Internet Archive",
@@ -92,6 +93,502 @@
         "animation"
       ],
       "why": "The newest and the best-looking. Twelve minutes, very little speech, and a joke that lands without translation. It is also the largest file on the shelf at 220 MB, which is the only one whose size was argued about."
+    },
+    {
+      "id": "chaplin-kids-auto-race",
+      "archive_id": "CC_1914_02_07_KidsAutoRaceAtVenice",
+      "expect_title": "Charlie Chaplin's \"Kids Auto Race At Venice\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1914_02_07_KidsAutoRaceAtVenice_512kb.mp4",
+      "expect_size_bytes": 26012537,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1914"
+      ],
+      "why": "Chaplin's second film and the first time the Tramp appears, in 1914. Six minutes, and the joke is a man refusing to get out of the way of a camera."
+    },
+    {
+      "id": "chaplin-tillies-punctured-romance",
+      "archive_id": "CC_1914_11_14_TilliesPuncturedRomance",
+      "expect_title": "Charlie Chaplin's \"Tillies Punctured Romance\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1914_11_14_TilliesPuncturedRomance_512kb.mp4",
+      "expect_size_bytes": 311583364,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1914"
+      ],
+      "why": "The first feature-length comedy ever made, 1914."
+    },
+    {
+      "id": "chaplin-the-floorwalker",
+      "archive_id": "CC_1916_05_15_TheFloorwalker",
+      "expect_title": "Charlie Chaplin's \"The Floorwalker\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1916_05_15_TheFloorwalker_512kb.mp4",
+      "expect_size_bytes": 84881060,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "The escalator one. Chaplin built the first moving staircase ever used in a film and then fell down it for two reels."
+    },
+    {
+      "id": "chaplin-one-am",
+      "archive_id": "CC_1916_08_07_One_A_M",
+      "expect_title": "Charlie Chaplin's \"One A.M.\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1916_08_07_One_A_M_512kb.mp4",
+      "expect_size_bytes": 73198157,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "Chaplin alone on screen for the whole film, fighting a house. As close to pure physical comedy as cinema gets."
+    },
+    {
+      "id": "chaplin-the-count",
+      "archive_id": "CC_1916_09_04_TheCount",
+      "expect_title": "Charlie Chaplin's \"The Count\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1916_09_04_TheCount_512kb.mp4",
+      "expect_size_bytes": 87932292,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "Chaplin impersonating a nobleman at a party, 1916."
+    },
+    {
+      "id": "chaplin-the-pawnshop",
+      "archive_id": "CC_1916_10_02_ThePawnshop",
+      "expect_title": "Charlie Chaplin's \" The Pawnshop\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1916_10_02_ThePawnshop_512kb.mp4",
+      "expect_size_bytes": 88687079,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "The clock scene: Chaplin dismantles an alarm clock as though performing surgery. Two minutes that get shown in film schools."
+    },
+    {
+      "id": "chaplin-the-rink",
+      "archive_id": "CC_1916_12_04_TheRink",
+      "expect_title": "Charlie Chaplin's \"The Rink\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1916_12_04_TheRink_512kb.mp4",
+      "expect_size_bytes": 84950811,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "Chaplin on roller skates, which is the entire film and is enough."
+    },
+    {
+      "id": "chaplin-the-immigrant",
+      "archive_id": "CC_1917_06_17_TheImmigrant",
+      "expect_title": "Charlie Chaplin's \"The Immigrant\"",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "CC_1917_06_17_TheImmigrant_512kb.mp4",
+      "expect_size_bytes": 87117322,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1917"
+      ],
+      "why": "Chaplin arriving at Ellis Island, 1917 -- a comedy about being poor and foreign, made by somebody who had been both."
+    },
+    {
+      "id": "keaton-the-general",
+      "archive_id": "The_General_Buster_Keaton",
+      "expect_title": "The General (complete & clearer) (1926)",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "The_General_512kb.mp4",
+      "expect_size_bytes": 302790246,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1926"
+      ],
+      "why": "Keaton's masterpiece, 1926. A locomotive chase where every stunt is real and he does all of them himself."
+    },
+    {
+      "id": "keaton-sherlock-jr",
+      "archive_id": "silent-sherlock-jr-",
+      "expect_title": "Sherlock Jr.",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "Sherlock Jr..mp4",
+      "expect_size_bytes": 232158869,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1924"
+      ],
+      "why": "Keaton walks into a cinema screen and the film changes around him, in 1924, done in-camera. Still one of the best special-effects sequences ever shot."
+    },
+    {
+      "id": "west-of-hot-dog",
+      "archive_id": "westofhotdog",
+      "expect_title": "West of Hot Dog",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "WestOfHotDog_512kb.mp4",
+      "expect_size_bytes": 133300350,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1924"
+      ],
+      "why": "A Stan Laurel western parody from 1924, before Laurel met Hardy."
+    },
+    {
+      "id": "nosferatu",
+      "archive_id": "Nosferatu_most_complete_version_93_mins.",
+      "expect_title": "Nosferatu, eine Symphonie des Grauens (A Symphony of Horror)",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "Nosferatu_1922_Symphony_of_Horror_512kb.mp4",
+      "expect_size_bytes": 395416378,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1922"
+      ],
+      "why": "The first vampire film, 1922, made without the rights to *Dracula* -- a court ordered every copy destroyed and this is what survived."
+    },
+    {
+      "id": "cabinet-of-dr-caligari",
+      "archive_id": "TheCabinetOfDr.Caligari1920FULLMOVIE",
+      "expect_title": "The Cabinet Of Dr. Caligari (1920) 1994 Restoration",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "The Cabinet of Dr. Caligari (1920) FULL MOVIE.mp4",
+      "expect_size_bytes": 338923562,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1920"
+      ],
+      "why": "1920, and the painted sets lean and tilt because the story is told by someone unreliable. The film that invented saying that with a set."
+    },
+    {
+      "id": "battleship-potemkin",
+      "archive_id": "BattleshipPotemkin",
+      "expect_title": "Bronenosets Potyomkin (Battleship Potemkin)",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Battleship_Potemkin_512kb.mp4",
+      "expect_size_bytes": 317355846,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1925"
+      ],
+      "why": "Eisenstein, 1925. The Odessa steps sequence is the most quoted five minutes in cinema."
+    },
+    {
+      "id": "man-with-a-movie-camera",
+      "archive_id": "ChelovekskinoapparatomManWithAMovieCamera",
+      "expect_title": "Chelovek s kinoapparatom (Man With A Movie Camera)",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Chelovek_s_kino-apparatom_512kb.mp4",
+      "expect_size_bytes": 257515942,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1929"
+      ],
+      "why": "Vertov, 1929: a day in a Soviet city with no story, no actors and no intertitles at all. The one film here with literally nothing to read."
+    },
+    {
+      "id": "haxan",
+      "archive_id": "Haxan_tinted_and_subtitled",
+      "expect_title": "Haxan",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Haxan_512kb.mp4",
+      "expect_size_bytes": 457147486,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1922"
+      ],
+      "why": "A 1922 Swedish-Danish film about witchcraft that is part documentary and part horror, and was banned nearly everywhere."
+    },
+    {
+      "id": "phantom-of-the-opera",
+      "archive_id": "ThePhantomoftheOpera",
+      "expect_title": "The Phantom of the Opera",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Phantom_of_the_Opera_512kb.mp4",
+      "expect_size_bytes": 463554725,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1925"
+      ],
+      "why": "Lon Chaney, 1925, and the unmasking scene that audiences reportedly fainted at."
+    },
+    {
+      "id": "the-lost-world",
+      "archive_id": "lost_world",
+      "expect_title": "The Lost World",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "lost_world_512kb.mp4",
+      "expect_size_bytes": 296892995,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1925"
+      ],
+      "why": "1925, and the first film to put stop-motion dinosaurs on a screen -- the direct ancestor of *King Kong*."
+    },
+    {
+      "id": "20000-leagues-under-the-sea",
+      "archive_id": "20000LeaguesUndertheSea",
+      "expect_title": "20,000 Leagues Under the Sea",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "20000_Leagues_Under_the_Sea_512kb.mp4",
+      "expect_size_bytes": 429700405,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "1916, and the first feature shot underwater, using a system of mirrors and a tube."
+    },
+    {
+      "id": "intolerance",
+      "archive_id": "Intolerance",
+      "expect_title": "Intolerance",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Intolerance_512kb.mp4",
+      "expect_size_bytes": 680249262,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1916"
+      ],
+      "why": "Griffith's 1916 epic, four stories across three thousand years. Made as an answer to the outrage at his own previous film."
+    },
+    {
+      "id": "the-iron-mask",
+      "archive_id": "iron_mask",
+      "expect_title": "The Iron Mask",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "iron_mask_512kb.mp4",
+      "expect_size_bytes": 315106088,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1929"
+      ],
+      "why": "Douglas Fairbanks as d'Artagnan, 1929, and his last silent film."
+    },
+    {
+      "id": "mark-of-zorro",
+      "archive_id": "markofzorro-1920",
+      "expect_title": "Mark of Zorro",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "markofzorro_512kb.mp4",
+      "expect_size_bytes": 324093088,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1920"
+      ],
+      "why": "Fairbanks in 1920, inventing the swashbuckler and most of what a film hero does with a sword."
+    },
+    {
+      "id": "frankenstein-1910",
+      "archive_id": "FrankensteinfullMovie",
+      "expect_title": "Frankenstein",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "Frankenstein1910.mp4",
+      "expect_size_bytes": 41411573,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1910"
+      ],
+      "why": "The 1910 Edison Frankenstein, thought lost for decades. Thirteen minutes."
+    },
+    {
+      "id": "fantasmagorie",
+      "archive_id": "Fantasmagorie",
+      "expect_title": "Fantasmagorie",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "expect_file": "Emile Cohl - Fantasmagorie 1908-aEAObel8yIE.mp4",
+      "expect_size_bytes": 4803755,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1908"
+      ],
+      "why": "Émile Cohl, 1908. Widely called the first animated cartoon: seventy seconds of a stick figure being drawn and redrawn."
+    },
+    {
+      "id": "how-a-mosquito-operates",
+      "archive_id": "WinsorMcCay1912HowAMosquitoOperates",
+      "expect_title": "Winsor McCay - How A Mosquito Operates",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "expect_file": "Winsor_McCay_(1912)_How_a_Mosquito_Operates.mp4",
+      "expect_size_bytes": 32700759,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1912"
+      ],
+      "why": "Winsor McCay, 1912, animating a mosquito with more character than most actors."
+    },
+    {
+      "id": "namakura-gatana",
+      "archive_id": "namakura-gatana-1917",
+      "expect_title": "Namakura Gatana 1917",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "Namakura Gatana 1917 restoration.ia.mp4",
+      "expect_size_bytes": 94085624,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1917"
+      ],
+      "why": "One of the oldest surviving Japanese animations, 1917, found in a junk shop in 2008."
+    },
+    {
+      "id": "felix-all-balled-up",
+      "archive_id": "Felix_the_cat-all_balled_up",
+      "expect_title": "Collectie Filmcollectief - Felix the Cat - All balled up",
+      "expect_creator": null,
+      "expect_licenseurl": null,
+      "expect_file": "Felix_the_Cat-All_balled_up_512kb.mp4",
+      "expect_size_bytes": 14691760,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1924"
+      ],
+      "why": "Felix the Cat, 1924 -- the first cartoon character to be a star, before Mickey existed."
+    },
+    {
+      "id": "felix-in-hollywood",
+      "archive_id": "Felix_inHollywood_NoAudio",
+      "expect_title": "Felix in Hollywood",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Felix_inHollywood_NoAudio_512kb.mp4",
+      "expect_size_bytes": 44435229,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1923"
+      ],
+      "why": "Felix, 1923, wandering a studio backlot."
+    },
+    {
+      "id": "felix-april-maze",
+      "archive_id": "Felix_AprilMaze_NoAudio",
+      "expect_title": "Felix the Cat in April Maze",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "expect_file": "Felix_AprilMaze_NoAudio_512kb.mp4",
+      "expect_size_bytes": 37264969,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1930"
+      ],
+      "why": "Felix, 1930."
+    },
+    {
+      "id": "the-karnival-kid",
+      "archive_id": "the-karnival-kid-1929",
+      "expect_title": "The Karnival Kid (1929)",
+      "expect_creator": null,
+      "expect_licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "expect_file": "The Karnival Kid (1929).mp4",
+      "expect_size_bytes": 44930774,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1929"
+      ],
+      "why": "1929, and the first time Mickey Mouse speaks."
+    },
+    {
+      "id": "mutt-and-jeff-on-strike",
+      "archive_id": "mutt-and-jeff-on-strike-1920",
+      "expect_title": "Mutt and Jeff: On Strike",
+      "expect_creator": null,
+      "expect_licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "expect_file": "mutt-and-jeff-on-strike-1920.mp4",
+      "expect_size_bytes": 369581841,
+      "media_type": "video/mp4",
+      "topics": [
+        "silent",
+        "film",
+        "1920"
+      ],
+      "why": "1920: the cartoon characters go on strike against their own animator."
     }
   ]
 }

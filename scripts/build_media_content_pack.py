@@ -78,9 +78,17 @@ FREE_LICENCE_MARKERS = (
 #: forbids the derivative that transcoding a film for a hub would be.
 FORBIDDEN_LICENCE_MARKERS = ("-nc", "-nd", "noncommercial", "noderiv")
 
-#: The last year a US sound recording can have been published and be in the public domain
+#: The last year a US **sound recording** can have been published and be in the public domain
 #: today. Bump it on 1 January of the year the next one lands: 1926 becomes free in 2027.
 PUBLIC_DOMAIN_RECORDING_YEAR = 1925
+
+#: The last year a US **published work** -- a film, among other things -- can have been
+#: published and be in the public domain today. It is 95 years, so in 2026 that is 1930.
+#:
+#: **These two numbers are different and confusing them costs a catalogue.** Sound recordings
+#: were carved out of ordinary copyright until the Music Modernization Act and run on their own
+#: schedule; films never were. A pack says which of the two it is, in `public_domain_year`.
+PUBLIC_DOMAIN_WORK_YEAR = 1930
 
 
 class BuildError(Exception):
@@ -131,14 +139,31 @@ def fetch_metadata(archive_id, opener=None):
     return document
 
 
-def licence_is_free(url):
+def licence_is_free(url, year=None, public_domain_year=None):
     """Whether a licence URL is one this project may put in a default image.
 
     Returns `(ok, reason)`. The reason is carried into the refusal so a build log says which
     of the four conditions the item failed rather than only that it failed.
     """
     if not url:
-        return False, "the item records no licence at all, and an unstated licence is not a free one"
+        # **No licence field is not the same as no licence, and treating them as one cost this
+        # project its entire film catalogue for two days.** A Creative Commons URL is something
+        # an uploader types; a film whose copyright expired has nobody to type it. The Internet
+        # Archive holds 5,093 pre-1931 features -- Caligari, Potemkin, Keaton, the Chaplin
+        # shorts -- and requiring an explicit mark excluded nearly all of them while a search
+        # restricted to Prelinger returned 1950s American industrial films and nothing else.
+        #
+        # So an item with no licence field is judged on its date, which is the same evidence a
+        # court would use, and refused when the date does not carry it.
+        if year is not None and public_domain_year is not None and year <= public_domain_year:
+            return True, ""
+        if public_domain_year is None:
+            return False, "the item records no licence and this pack sets no public-domain year"
+        return False, (
+            "the item records no licence and was published in {0}; this pack treats {1} and "
+            "earlier as public domain".format(year if year is not None else "an unstated year",
+                                              public_domain_year)
+        )
     lowered = str(url).lower()
     for marker in FORBIDDEN_LICENCE_MARKERS:
         if marker in lowered:
@@ -160,7 +185,7 @@ def recording_year(metadata):
     return None
 
 
-def check_public_domain_year(metadata, licence_url, owner_accepted=None):
+def check_public_domain_year(metadata, licence_url, owner_accepted=None, cutoff=None):
     """Refuse a public-domain claim on a recording too new to have one.
 
     Only applies to a *public domain* claim. A CC BY item is licensed by whoever holds the
@@ -179,22 +204,26 @@ def check_public_domain_year(metadata, licence_url, owner_accepted=None):
     can drop those tracks without touching the rest.
     """
     lowered = str(licence_url or "").lower()
-    if "publicdomain" not in lowered and "/zero" not in lowered:
+    if licence_url and "publicdomain" not in lowered and "/zero" not in lowered:
         return
+    if not licence_url:
+        # Already judged on its date by `licence_is_free`; there is no upstream claim to check.
+        return
+    cutoff = PUBLIC_DOMAIN_RECORDING_YEAR if cutoff is None else cutoff
     year = recording_year(metadata)
     if year is None:
         raise BuildError(
             "claims public domain and records no date, so nothing here can tell whether that "
             "is true"
         )
-    if year > PUBLIC_DOMAIN_RECORDING_YEAR:
+    if year > cutoff:
         if owner_accepted:
-            return "published {0}, which is later than the {1} a US recording needs for the "\
+            return "published {0}, which is later than the {1} this pack needs for the "\
                    "public-domain claim upstream to be checkable. Accepted by the project "\
-                   "owner anyway: {2}".format(year, PUBLIC_DOMAIN_RECORDING_YEAR, owner_accepted)
+                   "owner anyway: {2}".format(year, cutoff, owner_accepted)
         raise BuildError(
-            "is marked public domain upstream and was published in {0}. US recordings are "
-            "public domain through {1} only; {0} is not free until 1 January {2}. The upstream "
+            "is marked public domain upstream and was published in {0}. This pack treats {1} "
+            "and earlier as public domain; {0} is not free until 1 January {2}. The upstream "
             # The Music Modernization Act gives a recording published 1923-1946 a hundred years
             # from publication, so a 1927 side is free on 1 January 2028.
             "mark is wrong.".format(year, PUBLIC_DOMAIN_RECORDING_YEAR, year + 101)
@@ -208,18 +237,21 @@ def find_file(document, name):
     raise BuildError("the item no longer carries {0}".format(name))
 
 
-def build_title(definition_title, pack_root, opener=None, fetch=True):
+def build_title(definition_title, pack_root, opener=None, fetch=True, public_domain_year=None):
     """Verify one title against its upstream record and fetch it. Returns a manifest entry."""
     archive_id = definition_title["archive_id"]
     document = fetch_metadata(archive_id, opener=opener)
     metadata = document["metadata"]
 
     licence_url = metadata.get("licenseurl")
-    ok, reason = licence_is_free(licence_url)
+    year = recording_year(metadata)
+    ok, reason = licence_is_free(licence_url, year=year, public_domain_year=public_domain_year)
     if not ok:
         raise BuildError(reason)
     owner_accepted = definition_title.get("owner_accepted")
-    caveat = check_public_domain_year(metadata, licence_url, owner_accepted=owner_accepted)
+    caveat = check_public_domain_year(
+        metadata, licence_url, owner_accepted=owner_accepted, cutoff=public_domain_year
+    )
 
     expected = definition_title.get("expect_licenseurl")
     if expected and str(expected) != str(licence_url):
@@ -390,6 +422,8 @@ def _licence_record(url, creator, caveat=None):
 def build(definition, output, opener=None, fetch=True):
     pack = dict(definition["pack"])
     kind = pack.pop("kind", None)
+    # 1925 for sound recordings, 1930 for films. A pack says which it is.
+    public_domain_year = pack.pop("public_domain_year", None)
     root = Path(output)
     root.mkdir(parents=True, exist_ok=True)
 
@@ -398,7 +432,12 @@ def build(definition, output, opener=None, fetch=True):
         suffix = Path(title["expect_file"]).suffix
         resumed = (root / "content" / (title["id"] + suffix)).exists()
         try:
-            contents.append(build_title(title, root, opener=opener, fetch=fetch))
+            contents.append(
+                build_title(
+                    title, root, opener=opener, fetch=fetch,
+                    public_domain_year=public_domain_year,
+                )
+            )
             print(
                 "  {0} {1}".format("resumed " if resumed else "ok     ", title["id"]),
                 file=sys.stderr,
