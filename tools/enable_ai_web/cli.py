@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import DEFAULT_HOSTNAME, DEFAULT_PORT
+from .voice import Voice
 from .server import DEFAULT_MODEL, HubInterface, hub_config, serve
 from .tls import DEFAULT_HTTPS_PORT, TLS_DIRNAME, certificate_pair, start_https
 
@@ -75,6 +76,19 @@ def main(argv=None):
         help="where files people add are kept (default: uploads/ under the library root)",
     )
     serve_cmd.add_argument(
+        "--listen-command",
+        help="command that prints {\"text\", \"language\"} for an audio file, "
+        "such as scripts/hub_listen.py --model PATH",
+    )
+    serve_cmd.add_argument(
+        "--speak-command",
+        help="command that reads text on stdin and writes WAV to stdout for a language code, "
+        "such as scripts/hub_speak.py --voices-dir DIR --voice en=VOICE",
+    )
+    serve_cmd.add_argument(
+        "--speak-languages", default="", help="comma-separated codes the speak command has voices for"
+    )
+    serve_cmd.add_argument(
         "--no-uploads", action="store_true", help="do not let people add files"
     )
 
@@ -118,6 +132,11 @@ def main(argv=None):
             None
             if args.no_uploads
             else args.uploads_root or Path(args.library_root) / "uploads"
+        ),
+        voice=(
+            Voice(args.listen_command, args.speak_command, args.speak_languages.split(","))
+            if args.listen_command or args.speak_command
+            else None
         ),
     )
     where = args.address if args.port == 80 else "{0}:{1}".format(args.address, args.port)

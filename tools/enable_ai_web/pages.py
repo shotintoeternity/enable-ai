@@ -617,6 +617,34 @@ FILES_TILE = ("/files", "files", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 
               'a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>')
 
 
+def _talk_form(words, unheard=False):
+    """The microphone. It opens the phone's own recorder and sends what comes back.
+
+    A file field rather than a live microphone, because a browser only allows a live one on
+    an HTTPS page and a hub on its own Wi-Fi is not one. The whole round button is the field's
+    label; `talk.js` sends the recording the moment there is one, and without script the
+    button underneath does.
+    """
+    return """      <form class="talk" method="post" action="{action}" enctype="multipart/form-data">
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          <span>{talk}</span>
+          <input type="file" name="audio" accept="audio/*" capture required>
+        </label>
+{unheard}        <button type="submit">{ask}</button>
+      </form>
+""".format(
+        action=words.link("/listen"),
+        talk=_text(words["talk"]),
+        ask=_text(words["ask"]),
+        unheard=(
+            '        <p class="caution">{0}</p>\n'.format(_text(words["unheard"]))
+            if unheard
+            else ""
+        ),
+    )
+
+
 def _tiles(words, files=False):
     tiles = TILES + (FILES_TILE,) if files else TILES
     links = "\n".join(
@@ -685,7 +713,7 @@ def files_page(hub, files, words=None, here=None, refused=False):
     return document(hub, words["files"], body, words=words)
 
 
-def welcome_page(hub, from_portal=False, words=None, here=None, files=False):
+def welcome_page(hub, from_portal=False, words=None, here=None, files=False, unheard=False):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
     Rebuilt on 7 December 2026 from the owner's prototype: a language pill, the question box,
@@ -719,9 +747,11 @@ def welcome_page(hub, from_portal=False, words=None, here=None, files=False):
   </div>
   <main id="main" class="home">
     <div class="wrap">
-{ask}{tiles}{examples}{portal_note}    </div>
+{talk}{ask}{tiles}{examples}{portal_note}    </div>
   </main>
-""".format(
+{talk_script}""".format(
+        talk=_talk_form(words, unheard) if hub.get("talks") else "",
+        talk_script='  <script src="/talk.js" defer></script>\n' if hub.get("talks") else "",
         picker=language_form(words, here),
         # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the
         # bottom two-thirds of the screen, which is exactly where the tiles and the tappable
@@ -923,7 +953,7 @@ def ask_page(hub, record, question="", searchable=True, words=None, here=None):
         thread=thread_block(record, words),
         question=_text(record["question"]),
         forgotten=forgotten_note(record, words),
-        region=answer_region(record, words),
+        region=answer_region(record, words, speaks=hub.get("speaks", ())),
         # The way out of the answer and into the library's own index. It is below the answer
         # rather than beside the box, because the reader it is for is the one who has read what
         # came back and wants the passages without the paragraph -- and because searching
@@ -973,7 +1003,7 @@ def unfinished(record):
     return record["status"] == "working" or record.get("library_status") == "working"
 
 
-def answer_region(record, words=None):
+def answer_region(record, words=None, speaks=()):
     """Everything below the question box: the answer, the library's answer, the passages.
 
     Rendered as one fragment because it is also what `/ask.json` hands to `ask.js`. Two ways of
@@ -1043,9 +1073,17 @@ def answer_region(record, words=None):
         answer = """      <div class="answer {kind}">
         <p class="from">{notice}</p>
 {paragraphs}
-        {tail}
+        {tail}{hear}
       </div>
 """.format(
+            # A player for the finished answer, where this hub has a voice for the language.
+            # No label: the play triangle is the same in every language.
+            hear=(
+                '\n        <audio class="hear" controls preload="none" '
+                'src="/speak?k={0}"></audio>'.format(_attr(record["key"]))
+                if status != "working" and record.get("answer") and words.code in speaks
+                else ""
+            ),
             notice=_text(words["from_model"]),
             kind=("working" if status == "working" else
                   "interrupted" if status == "interrupted" else "direct"),

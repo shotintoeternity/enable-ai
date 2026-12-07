@@ -1422,3 +1422,78 @@ p {
   padding: var(--s3);
   overflow-wrap: anywhere;
 }
+
+/* -- talking and hearing --------------------------------------------------------------------
+
+   The microphone is the biggest thing on the front page. The file field inside it is what
+   opens the phone's recorder; it is kept out of sight, not out of reach of a keyboard. */
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  margin: var(--s4) 0 0;
+}
+
+.talk label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  font-size: 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.talk svg {
+  box-sizing: content-box;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 2.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.talk input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.talk label:focus-within svg {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.talk.sending svg {
+  opacity: 0.5;
+}
+
+.talk button {
+  min-height: 3rem;
+  padding: 0 var(--s4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--raise);
+  border: 0;
+  border-radius: 1.5rem;
+  cursor: pointer;
+}
+
+.hear {
+  display: block;
+  width: 100%;
+  margin-top: var(--s3);
+}

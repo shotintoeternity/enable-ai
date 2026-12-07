@@ -1523,6 +1523,35 @@ STRINGS = {
         "id": "Berkas ini tidak dapat ditambahkan. Mungkin terlalu besar, atau jenisnya tidak disimpan perangkat ini.",
         "ur": "یہ فائل شامل نہیں ہو سکی۔ ہو سکتا ہے یہ بہت بڑی ہو، یا ایسی قسم کی ہو جو یہ آلہ نہیں رکھتا۔",
     },
+    # -- Talking to the hub. Added 7 December 2026; not read by a speaker either.
+    "talk": {
+        "en": "Tap and talk",
+        "es": "Toca y habla",
+        "fr": "Touchez et parlez",
+        "pt": "Toque e fale",
+        "ar": "اضغط وتكلّم",
+        "hi": "दबाएँ और बोलें",
+        "bn": "চাপুন এবং বলুন",
+        "zh": "点一下，然后说话",
+        "ru": "Нажмите и говорите",
+        "sw": "Bonyeza na uongee",
+        "id": "Ketuk dan bicara",
+        "ur": "دبائیں اور بولیں",
+    },
+    "unheard": {
+        "en": "That could not be heard. Try again, or type your question.",
+        "es": "No se pudo oír. Inténtalo de nuevo o escribe tu pregunta.",
+        "fr": "Cela n'a pas pu être entendu. Réessayez, ou écrivez votre question.",
+        "pt": "Não foi possível ouvir. Tente de novo, ou escreva a sua pergunta.",
+        "ar": "تعذّر سماع ذلك. حاول مرة أخرى أو اكتب سؤالك.",
+        "hi": "यह सुना नहीं जा सका। फिर कोशिश करें, या अपना सवाल लिखें।",
+        "bn": "এটি শোনা যায়নি। আবার চেষ্টা করুন, অথবা আপনার প্রশ্ন লিখুন।",
+        "zh": "没有听清。请再试一次，或者把问题写下来。",
+        "ru": "Не удалось расслышать. Попробуйте ещё раз или напишите вопрос.",
+        "sw": "Haikusikika. Jaribu tena, au andika swali lako.",
+        "id": "Tidak terdengar. Coba lagi, atau ketik pertanyaan Anda.",
+        "ur": "یہ سنا نہیں جا سکا۔ دوبارہ کوشش کریں، یا اپنا سوال لکھیں۔",
+    },
 }
 
 

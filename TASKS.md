@@ -10,7 +10,9 @@ cannot ship without.
 1. **Identify the reader's language.** Built on 7 December 2026 for the phone's own setting
    (`Accept-Language`) and for a typed question in a script only one offered language uses.
    The reader's pick always wins. Not built: telling Latin-script languages apart from what
-   is typed, and anything spoken. Run in tests only, never on a phone.
+   is typed. A spoken question takes the language Whisper reports when the reader has
+   not picked one, once Whisper is running.
+   Run in tests only, never on a phone.
 2. **A small or large model, chosen by the hardware.** Built as `enable-ai-detect`; never run
    on target hardware.
 3. **Books, films and music.** Defined in [`content-packs/`](content-packs/).
@@ -21,8 +23,13 @@ cannot ship without.
 5. **A very simple interface for people new to phones and the internet.** The front page is
    now a language pill, the question box and three picture tiles for the shelves, light by
    default. Looked at as a 390 px render in English and Arabic, never on a phone. Still to
-   come: talking (Whisper) and hearing the answer (Piper). The answer page and the page
-   header now follow the same look; the book and shelf pages keep their old layout.
+   The answer page and the page header follow the same look; the book and shelf pages keep
+   their old layout.
+6. **Talking and hearing.** The hub's side is built (7 December 2026): a microphone on the
+   front page that opens the phone's recorder, `/listen`, and a player on finished answers.
+   It is tested against stand-in programs only. **Whisper and Piper have never been run**:
+   `scripts/hub_listen.py` and `scripts/hub_speak.py` are written from their documentation
+   and are the first thing to run on a real box. Only one English voice is licence-cleared.
 
 Also required: the Wi-Fi access point, and a setup script that installs the services on
 plain Debian. Both are

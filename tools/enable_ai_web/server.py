@@ -15,7 +15,7 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from . import DEFAULT_HOSTNAME, DEFAULT_PORT
 from .library import (
@@ -195,9 +195,21 @@ class HubInterface:
     """
 
     def __init__(
-        self, hub, library_root, assets=ASSETS, endpoint=None, model=DEFAULT_MODEL, uploads=None
+        self,
+        hub,
+        library_root,
+        assets=ASSETS,
+        endpoint=None,
+        model=DEFAULT_MODEL,
+        uploads=None,
+        voice=None,
     ):
-        self.hub = hub
+        # `voice` is a `voice.Voice`, or `None` for a hub that neither listens nor speaks.
+        # The pages learn what it can do from the hub record, so they need no other argument.
+        self.voice = voice
+        self.hub = (
+            dict(hub, talks=voice.listens, speaks=voice.speak_languages) if voice else hub
+        )
         # Where added files are kept. `None` means the hub does not take files: no tile, no
         # page, no POST. Nothing is created there until a file is actually added.
         self.uploads = Uploads(uploads) if uploads is not None else None
@@ -334,6 +346,7 @@ class HubInterface:
                     words=words,
                     here=here,
                     files=self.uploads is not None,
+                    unheard="no" in query.get("heard", []),
                 ),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
@@ -343,6 +356,9 @@ class HubInterface:
 
         if path == "/ask.json":
             return self._ask_fragment(query, words)
+
+        if path == "/speak":
+            return self._speak(query, range_header)
 
         if path.lstrip("/") in MEDIA_SHELVES:
             return Response(
@@ -471,7 +487,7 @@ class HubInterface:
             "status": record["status"],
             "library_status": record.get("library_status"),
             "done": not unfinished(record),
-            "html": answer_region(record, words),
+            "html": answer_region(record, words, speaks=self.hub.get("speaks", ())),
         }
         return Response(
             200,
@@ -702,21 +718,72 @@ class HubInterface:
             item["path"], item["size"], item["content_type"], range_header, headers
         )
 
-    def receive(self, path, query, host=None, content_type=None, body=b"", accept_language=None):
-        """Answer the one POST the hub takes: a file added on `/files`.
+    def post_limit(self, path):
+        """The most bytes a POST to `path` may carry, or `None` if the hub takes none there."""
+        if path == "/files" and self.uploads is not None:
+            return self.uploads.max_file_bytes
+        if path == "/listen" and self.voice is not None and self.voice.listens:
+            return self.voice.max_audio_bytes
+        return None
 
-        Always a 303 back to the page, so a reload shows the list instead of sending the file
-        again, and so the reader stays in their language.
+    def receive(self, path, query, host=None, content_type=None, body=b"", accept_language=None):
+        """Answer a POST: a file added on `/files`, or a recording sent to `/listen`.
+
+        Always a 303, so a reload never sends the thing again and the reader stays in their
+        language. A recording becomes an ordinary question at `/ask`.
         """
-        if self.uploads is None or path != "/files" or not self.is_own_host(host):
+        if self.post_limit(path) is None or not self.is_own_host(host):
             return Response(404, b"")
         words = self.reading_language(query, accept_language, path)
         parsed = parse_multipart(content_type, body) if body else None
-        kept = self.uploads.add(*parsed) if parsed else None
-        location = "/files?lang={0}".format(words.code) if words.carried else "/files"
-        if kept is None:
-            location += ("&" if "?" in location else "?") + "added=no"
-        return Response(303, b"", headers={"Location": location, "Cache-Control": "no-store"})
+        carried = "lang={0}".format(words.code) if words.carried else ""
+
+        if path == "/listen":
+            heard = self.voice.listen(*parsed) if parsed else None
+            if heard is None:
+                location = "/?" + "&".join(part for part in (carried, "heard=no") if part)
+            else:
+                text, spoken = heard
+                # The language spoken is used only when the reader has not chosen one. Their
+                # own pick wins, here as everywhere: a short recording misheard as a sister
+                # language would otherwise flip the page's script on someone who had chosen.
+                if not query.get("lang") and language(spoken)["code"] == spoken:
+                    carried = "lang={0}".format(spoken)
+                location = "/ask?" + "&".join(
+                    part for part in ("q=" + quote(text, safe=""), carried) if part
+                )
+        else:
+            kept = self.uploads.add(*parsed) if parsed else None
+            location = "/files?" + "&".join(
+                part for part in (carried, "" if kept else "added=no") if part
+            )
+        return Response(
+            303, b"", headers={"Location": location.rstrip("?"), "Cache-Control": "no-store"}
+        )
+
+    def _speak(self, query, range_header=None):
+        """A finished answer read aloud, as WAV. 404 for anything the hub has no voice for."""
+        key = (query.get("k") or [""])[0]
+        record = self.desk.get(key) if self.voice is not None and key else None
+        spoken = (
+            self.voice.speak(key, record.get("answer"), record.get("language") or DEFAULT_LANGUAGE)
+            if record
+            else None
+        )
+        if spoken is None:
+            return Response(404, b"")
+        # Range for the same reason `_media` has it: a phone asks for the first two bytes
+        # before it will play anything.
+        headers = {"Accept-Ranges": "bytes", "Cache-Control": "no-store"}
+        span = parse_byte_range(range_header, len(spoken))
+        if span is RANGE_UNSATISFIABLE:
+            headers["Content-Range"] = "bytes */{0}".format(len(spoken))
+            return Response(416, b"", content_type="audio/wav", headers=headers)
+        if span is None:
+            return Response(200, spoken, content_type="audio/wav", headers=headers)
+        start, end = span
+        headers["Content-Range"] = "bytes {0}-{1}/{2}".format(start, end, len(spoken))
+        return Response(206, spoken[start : end + 1], content_type="audio/wav", headers=headers)
 
     def _asset(self, path):
         name = path.lstrip("/")
@@ -747,6 +814,7 @@ class HubInterface:
             "/icon.svg",
             "/ask.js",
             "/lang.js",
+            "/talk.js",
             "/nowhere",
         ]
         paths.extend("/{0}".format(kind) for kind in sorted(MEDIA_SHELVES))
@@ -816,12 +884,13 @@ class _Handler(BaseHTTPRequestHandler):
             "accept_language": self.headers.get("Accept-Language"),
         }
         length = self.headers.get("Content-Length", "")
-        if interface.uploads is None or split.path != "/files" or not length.isdigit():
+        limit = interface.post_limit(split.path)
+        if limit is None or not length.isdigit():
             # Nothing was read, so the connection cannot be reused: the unread body would be
             # taken for the next request.
             return self._send(Response(404, b"", headers={"Connection": "close"}))
         length = int(length)
-        too_big = length > interface.uploads.max_file_bytes + UPLOAD_FRAMING_BYTES
+        too_big = length > limit + UPLOAD_FRAMING_BYTES
         if too_big or not interface.upload_slots.acquire(blocking=False):
             # Read and thrown away rather than left unread: answering while the phone is
             # still sending resets the connection, and the reader sees the browser's error
@@ -870,8 +939,17 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def serve(
-    hub, library_root, bind="0.0.0.0", port=None, endpoint=None, model=DEFAULT_MODEL, uploads=None
+    hub,
+    library_root,
+    bind="0.0.0.0",
+    port=None,
+    endpoint=None,
+    model=DEFAULT_MODEL,
+    uploads=None,
+    voice=None,
 ):
-    interface = HubInterface(hub, library_root, endpoint=endpoint, model=model, uploads=uploads)
+    interface = HubInterface(
+        hub, library_root, endpoint=endpoint, model=model, uploads=uploads, voice=voice
+    )
     handler = type("Handler", (_Handler,), {"interface": interface})
     return ThreadingHTTPServer((bind, port or hub["port"]), handler)

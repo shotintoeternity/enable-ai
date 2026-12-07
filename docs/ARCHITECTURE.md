@@ -38,6 +38,12 @@ phone browser -- Wi-Fi --> the box
   so everyone sees every file; files are renamed, limited to an allowlist of kinds, and served
   so that nothing in them can run. See `tools/enable_ai_web/uploads.py`.
 
+The web server does not link either speech program. It runs two configured commands --
+listen: an audio file in, `{"text", "language"}` out; speak: text in, WAV out -- described in
+`tools/enable_ai_web/voice.py`, with whisper.cpp and Piper wrappers in `scripts/`. Listening also needs ffmpeg on the box,
+to turn a phone's recording into what Whisper reads. As of 7 December 2026 those wrappers
+have not been run anywhere.
+
 Known risks, none of which the structure fixes: the current model was measured as poor in
 Hindi, Bengali, Swahili and Urdu; Piper has cleared voices for few languages; and a phone
 browser needs HTTPS for a live microphone, so talking starts with the phone's own recorder.
