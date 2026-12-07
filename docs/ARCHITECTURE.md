@@ -3,6 +3,45 @@
 **Status: specification.** Nothing described here has been built or benchmarked. Performance
 figures are design targets drawn from published third-party work.
 
+## The architecture as of 7 December 2026
+
+The owner cut the project to five goals and asked for a simpler design. This section is the
+current plan. Everything below it is the earlier specification, kept as a record; where the two
+disagree, this section wins.
+
+```
+phone browser -- Wi-Fi --> the box
+                           |- web server      the pages, the shelves, uploads
+                           |- llama.cpp       one model, small or large, picked at boot
+                           |- whisper.cpp     speech to text; also names the language spoken
+                           |- Piper           reads answers aloud
+                           `- one disk        books, films, music, uploads, search index
+```
+
+- **One box, one web page.** People join the box's Wi-Fi and a page opens. No app, no client
+  software, no hub-to-hub sync. The model API is internal; the web page is its only client.
+- **Language.** The interface follows the phone's setting. Whisper identifies a spoken
+  language while transcribing. For a typed question the model is told to answer in the
+  language of the question. The reader's own pick always wins.
+- **Two model tiers**, chosen by memory at boot by `enable-ai-detect`: small (Qwen3 1.7B) and
+  large (Qwen3 4B or 8B).
+- **Two reference boxes.** Small: Raspberry Pi 5, 8 or 16 GB. Large: a used x86 mini PC with
+  16-32 GB of RAM, on CPU or its built-in graphics. Other hardware in the detect matrix is
+  best-effort, not a target.
+- **Plain Debian and one setup script.** The immutable A/B image, signed update bundles and
+  rollback in [`OS_IMAGE.md`](OS_IMAGE.md) are parked until there are boxes in the field to
+  update. Until then a box is updated by re-running the script or swapping its disk.
+- **Answers keep the books.** The model answers first, and matching passages from the books
+  are shown under it as a source the reader can open. It is already built, and a small model
+  is weakest exactly where a reader most needs something to check against.
+- **Uploads** are a folder on the same disk, shown as a fourth shelf. There are no accounts,
+  so everyone sees every file; files are renamed, limited to an allowlist of kinds, and served
+  so that nothing in them can run. See `tools/enable_ai_web/uploads.py`.
+
+Known risks, none of which the structure fixes: the current model was measured as poor in
+Hindi, Bengali, Swahili and Urdu; Piper has cleared voices for few languages; and a phone
+browser needs HTTPS for a live microphone, so talking starts with the phone's own recorder.
+
 ## Shape of the system
 
 Three roles, deliberately separated so that cost concentrates where it buys the most:

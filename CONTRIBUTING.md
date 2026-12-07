@@ -67,6 +67,7 @@ workflow will first run when this work is pushed.
 
 - **Nothing gets claimed that has not been measured.** If you contribute benchmarks, say what
   hardware, what model, what quantisation, and what you did not test.
+  This applies to published numbers; an ordinary change does not need a measurement record.
 - **Upstream first.** If a fix belongs in llama.cpp, Kiwix, Meshtastic or Debian, it goes
   there, not here.
 - **No new hardware designs.** This project deliberately builds none. Proposals to design a

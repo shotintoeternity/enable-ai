@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import re
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -32,12 +33,21 @@ from .library import (
     shelf_of,
 )
 from .ask import AnswerDesk, open_indexes
-from .words import DEFAULT_LANGUAGE, LANGUAGES, Words
+from .uploads import Uploads, parse_multipart
+from .words import (
+    DEFAULT_LANGUAGE,
+    LANGUAGES,
+    Words,
+    from_accept_language,
+    from_typed_text,
+    language,
+)
 from .pages import (
     MEDIA_SHELVES,
     answer_region,
     ask_page,
     catalogue_page,
+    files_page,
     library_page,
     media_src,
     not_found_page,
@@ -92,6 +102,13 @@ CONTENT_SECURITY_POLICY = (
 #: different status codes -- 416 with the real size, so the player can correct itself, against
 #: 200 with the whole file.
 RANGE_UNSATISFIABLE = object()
+
+#: For a file somebody added: nothing in it may run, whatever it turns out to be.
+UPLOAD_SECURITY_POLICY = "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+#: Room for the form's own framing around the largest file allowed.
+UPLOAD_FRAMING_BYTES = 64 * 1024
+#: How much of a file that is too big the hub will read and throw away so it can say so.
+UPLOAD_DISCARD_BYTES = 512 * 1024 * 1024
 
 BYTE_RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 
@@ -177,8 +194,16 @@ class HubInterface:
     opening a socket.
     """
 
-    def __init__(self, hub, library_root, assets=ASSETS, endpoint=None, model=DEFAULT_MODEL):
+    def __init__(
+        self, hub, library_root, assets=ASSETS, endpoint=None, model=DEFAULT_MODEL, uploads=None
+    ):
         self.hub = hub
+        # Where added files are kept. `None` means the hub does not take files: no tile, no
+        # page, no POST. Nothing is created there until a file is actually added.
+        self.uploads = Uploads(uploads) if uploads is not None else None
+        # A file is held in memory while it is checked and written, and the model shares
+        # that memory, so only two are ever in flight.
+        self.upload_slots = threading.BoundedSemaphore(2)
         self.library_root = Path(library_root)
         self.assets = Path(assets)
         # Clients that have seen the front page. Their probes are answered as success from
@@ -216,15 +241,28 @@ class HubInterface:
         return host.split(":")[0].lower() in {n.split(":")[0] for n in self.own_hostnames()}
 
     @staticmethod
-    def reading_language(query):
-        """The language this request is in, from the query string and nowhere else.
+    def reading_language(query, accept_language=None, path=None):
+        """The language this request is in.
 
-        `Words` falls back to English for anything it does not recognise, so a typo, a stale
-        bookmark or a hostile value is answered with the page a reader would have got without
-        it rather than with an error. The choice is never read from a cookie or a header: it
-        lives in the URL, which is the same rule a conversation is held to here.
+        In order: `lang` in the URL, which is the reader's own pick and always wins; the
+        script of a typed question, when only one offered language is written in it; the
+        language the phone asks for in `Accept-Language`; English. Nothing is stored -- no
+        cookie -- and anything unrecognised is English rather than an error.
+
+        `/ask` and `/ask.json` both come through here, so the page and the script that polls
+        for its answer always agree on the language the answer is filed under.
         """
-        return Words((query.get("lang") or [""])[0])
+        picked = (query.get("lang") or [""])[0].strip().lower()
+        asked_for = from_accept_language(accept_language)
+        if picked:
+            # Carried on every link when it differs from what the phone asks for, or the
+            # next tap would hand the reader back to the phone's language.
+            return Words(picked, keep_in_links=asked_for not in (None, language(picked)["code"]))
+        if path in ("/ask", "/ask.json"):
+            typed = from_typed_text((query.get("q") or [""])[0])
+            if typed:
+                return Words(typed)
+        return Words(asked_for or "")
 
     def packs(self):
         try:
@@ -263,7 +301,9 @@ class HubInterface:
 
     # -- routes ----------------------------------------------------------------
 
-    def respond(self, path, query, host=None, client=None, range_header=None):
+    def respond(
+        self, path, query, host=None, client=None, range_header=None, accept_language=None
+    ):
         """Answer one GET. `client` is whatever identifies the device, usually its address."""
         if path in PROBE_RESPONSES or path == CAPTIVE_PORTAL_API_PATH:
             return self._probe(path, client)
@@ -277,7 +317,7 @@ class HubInterface:
         # One reading of the language per request, handed to every page below. The pages that
         # have not been translated yet still get it, because the nav and the `lang` attribute
         # on the document are theirs as much as the front page's.
-        words = self.reading_language(query)
+        words = self.reading_language(query, accept_language, path)
         # Where the reader is, so the language picker can submit back to this page instead of
         # throwing away whatever brought them here. See `pages.language_form`.
         here = (path, query)
@@ -288,7 +328,13 @@ class HubInterface:
             from_portal = "portal" in query.get("from", [])
             return Response(
                 200,
-                welcome_page(self.hub, from_portal=from_portal, words=words, here=here),
+                welcome_page(
+                    self.hub,
+                    from_portal=from_portal,
+                    words=words,
+                    here=here,
+                    files=self.uploads is not None,
+                ),
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
@@ -307,6 +353,25 @@ class HubInterface:
 
         if path.startswith("/media/"):
             return self._media(path, range_header, words, here)
+
+        if self.uploads is not None and path == "/files":
+            return Response(
+                200,
+                files_page(
+                    self.hub,
+                    self.uploads.listing(),
+                    words=words,
+                    here=here,
+                    refused="no" in query.get("added", []),
+                ),
+                headers={
+                    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+                    "Cache-Control": "no-store",
+                },
+            )
+
+        if self.uploads is not None and path.startswith("/files/"):
+            return self._upload_bytes(path, range_header, words, here)
 
         if path == "/search":
             return self._search(query, words, here)
@@ -592,6 +657,11 @@ class HubInterface:
             "Content-Security-Policy": CONTENT_SECURITY_POLICY,
         }
 
+        return self._ranged(resolved, size, media_type, range_header, headers)
+
+    @staticmethod
+    def _ranged(resolved, size, media_type, range_header, headers):
+        """A file's bytes, whole or the part a player asked for."""
         span = parse_byte_range(range_header, size)
         if span is RANGE_UNSATISFIABLE:
             headers["Content-Range"] = "bytes */{0}".format(size)
@@ -607,6 +677,46 @@ class HubInterface:
             chunk = handle.read(end - start + 1)
         headers["Content-Range"] = "bytes {0}-{1}/{2}".format(start, end, size)
         return Response(206, chunk, content_type=media_type, headers=headers)
+
+    # -- files people add ------------------------------------------------------
+
+    def _upload_bytes(self, path, range_header, words, here=None):
+        """One added file. A stranger's bytes on the hub's own address, so it is served with
+        the type from the allowlist, never sniffed, sandboxed, and never able to run script."""
+        item = self.uploads.find(unquote(path[len("/files/"):]))
+        if item is None:
+            return Response(
+                404,
+                not_found_page(self.hub, words=words, here=here),
+                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            )
+        headers = {
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": UPLOAD_SECURITY_POLICY,
+        }
+        if item["shown"] == "file":
+            headers["Content-Disposition"] = 'attachment; filename="{0}"'.format(item["name"])
+        return self._ranged(
+            item["path"], item["size"], item["content_type"], range_header, headers
+        )
+
+    def receive(self, path, query, host=None, content_type=None, body=b"", accept_language=None):
+        """Answer the one POST the hub takes: a file added on `/files`.
+
+        Always a 303 back to the page, so a reload shows the list instead of sending the file
+        again, and so the reader stays in their language.
+        """
+        if self.uploads is None or path != "/files" or not self.is_own_host(host):
+            return Response(404, b"")
+        words = self.reading_language(query, accept_language, path)
+        parsed = parse_multipart(content_type, body) if body else None
+        kept = self.uploads.add(*parsed) if parsed else None
+        location = "/files?lang={0}".format(words.code) if words.carried else "/files"
+        if kept is None:
+            location += ("&" if "?" in location else "?") + "added=no"
+        return Response(303, b"", headers={"Location": location, "Cache-Control": "no-store"})
 
     def _asset(self, path):
         name = path.lstrip("/")
@@ -640,6 +750,8 @@ class HubInterface:
             "/nowhere",
         ]
         paths.extend("/{0}".format(kind) for kind in sorted(MEDIA_SHELVES))
+        if self.uploads is not None:
+            paths.append("/files")
         # Every page a reader walks through, once per language. Each is a different set of
         # words and, for Arabic and Urdu, a different `dir`; a check that walked only the
         # English ones would be checking a twelfth of what the hub actually serves. `/ask` and
@@ -664,6 +776,9 @@ class HubInterface:
 
 
 class _Handler(BaseHTTPRequestHandler):
+    #: Seconds a connection may sit silent. Without it a phone that drops off the Wi-Fi in the
+    #: middle of sending a file would hold its upload slot until the hub restarted.
+    timeout = 30
     server_version = "enable-ai-hub"
     sys_version = ""
     protocol_version = "HTTP/1.1"
@@ -676,6 +791,7 @@ class _Handler(BaseHTTPRequestHandler):
             host=self.headers.get("Host"),
             client=self.client_address[0],
             range_header=self.headers.get("Range"),
+            accept_language=self.headers.get("Accept-Language"),
         )
         self._send(response)
 
@@ -687,8 +803,55 @@ class _Handler(BaseHTTPRequestHandler):
             host=self.headers.get("Host"),
             client=self.client_address[0],
             range_header=self.headers.get("Range"),
+            accept_language=self.headers.get("Accept-Language"),
         )
         self._send(response, body=False)
+
+    def do_POST(self):
+        split = urlsplit(self.path)
+        interface = self.interface
+        query = parse_qs(split.query)
+        about = {
+            "host": self.headers.get("Host"),
+            "accept_language": self.headers.get("Accept-Language"),
+        }
+        length = self.headers.get("Content-Length", "")
+        if interface.uploads is None or split.path != "/files" or not length.isdigit():
+            # Nothing was read, so the connection cannot be reused: the unread body would be
+            # taken for the next request.
+            return self._send(Response(404, b"", headers={"Connection": "close"}))
+        length = int(length)
+        too_big = length > interface.uploads.max_file_bytes + UPLOAD_FRAMING_BYTES
+        if too_big or not interface.upload_slots.acquire(blocking=False):
+            # Read and thrown away rather than left unread: answering while the phone is
+            # still sending resets the connection, and the reader sees the browser's error
+            # page instead of the sentence saying the file was too big. Nothing is kept in
+            # memory, so this needs no slot. Past the bound the connection is simply closed.
+            refused = interface.receive(split.path, query, **about)
+            if length > UPLOAD_DISCARD_BYTES or not self._discard(length):
+                refused.headers["Connection"] = "close"
+            return self._send(refused)
+        try:
+            # The handler's `timeout` is on this read: a phone that walks out of range
+            # mid-upload raises here, and the slot it held is released below.
+            response = interface.receive(
+                split.path,
+                query,
+                content_type=self.headers.get("Content-Type"),
+                body=self.rfile.read(length),
+                **about
+            )
+        finally:
+            interface.upload_slots.release()
+        self._send(response)
+
+    def _discard(self, length):
+        while length > 0:
+            chunk = self.rfile.read(min(length, 64 * 1024))
+            if not chunk:
+                return False
+            length -= len(chunk)
+        return True
 
     def _send(self, response, body=True):
         self.send_response(response.status)
@@ -706,7 +869,9 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(hub, library_root, bind="0.0.0.0", port=None, endpoint=None, model=DEFAULT_MODEL):
-    interface = HubInterface(hub, library_root, endpoint=endpoint, model=model)
+def serve(
+    hub, library_root, bind="0.0.0.0", port=None, endpoint=None, model=DEFAULT_MODEL, uploads=None
+):
+    interface = HubInterface(hub, library_root, endpoint=endpoint, model=model, uploads=uploads)
     handler = type("Handler", (_Handler,), {"interface": interface})
     return ThreadingHTTPServer((bind, port or hub["port"]), handler)

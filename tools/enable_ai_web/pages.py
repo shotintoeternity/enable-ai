@@ -16,6 +16,7 @@ import re
 from html import escape
 from urllib.parse import quote
 
+from .uploads import ACCEPT as UPLOAD_ACCEPT
 from .words import ANSWERS_WELL, DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
 
 from .ask import MAX_REMEMBERED
@@ -288,23 +289,6 @@ MEDIA_SHELVES = {
 EMPTY_SHELVES = MEDIA_SHELVES
 
 
-def _nav(hub, current, words):
-    links = []
-    for shelf in SHELVES:
-        here = ' aria-current="page"' if shelf["path"] == current else ""
-        links.append(
-            '<a href="{path}"{here}>{label}</a>'.format(
-                path=words.link(shelf["path"]), here=here, label=_text(words[shelf["word"]])
-            )
-        )
-    return """    <nav class="shelves" aria-label="Sections">
-      {links}
-    </nav>
-""".format(
-        links="\n      ".join(links)
-    )
-
-
 def _sitehead(hub, current=None, words=None, picker=True, here=None):
     """The hub's name, its shelves and the language picker, on every page.
 
@@ -325,15 +309,19 @@ def _sitehead(hub, current=None, words=None, picker=True, here=None):
     did before this.
     """
     words = words or Words(DEFAULT_LANGUAGE)
+    # One way back -- a home button -- and the language pill. The text nav went on 7 December
+    # 2026: the shelves are the picture tiles on the front page, and four small words at the
+    # top of every page were four things to read before the page itself.
     return """  <div class="sitehead">
     <div class="wrap">
-      <a class="site" href="{home}">{name}</a>
-{nav}{picker}    </div>
+      <a class="site" href="{home}" aria-label="{name}">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>
+      </a>
+{picker}    </div>
   </div>
 """.format(
         home=words.link("/"),
-        name=_text(hub["name"]),
-        nav=_nav(hub, current, words),
+        name=_attr(hub["name"]),
         picker=language_form(words, here) if picker else "",
     )
 
@@ -391,7 +379,7 @@ def _carried(words):
     translated page needs this or the reader is back in English the moment they submit
     anything. Links carry the choice through `Words.link`; forms carry it through here.
     """
-    if words is None or words.is_default:
+    if words is None or not words.carried:
         return ""
     return '\n        <input type="hidden" name="lang" value="{0}">'.format(_attr(words.code))
 
@@ -615,27 +603,95 @@ def _example_questions(words=None):
     )
 
 
-def welcome_page(hub, from_portal=False, words=None, here=None):
+#: The shelves as pictures. Stroke icons drawn here so the hub serves every byte of them.
+TILES = (
+    ("/library", "nav_books", '<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13'
+     'c-3-.5-6 0-8 1.5zM12 6v13"/>'),
+    ("/film", "nav_film", '<rect x="3" y="5" width="18" height="14" rx="3"/>'
+     '<path d="M10 9.5v5l4.5-2.5z"/>'),
+    ("/music", "nav_music", '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/>'
+     '<circle cx="16.5" cy="16" r="2.5"/>'),
+)
+
+FILES_TILE = ("/files", "files", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5'
+              'a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>')
+
+
+def _tiles(words, files=False):
+    tiles = TILES + (FILES_TILE,) if files else TILES
+    links = "\n".join(
+        """        <a href="{href}">
+          <svg aria-hidden="true" viewBox="0 0 24 24">{icon}</svg>
+          {label}
+        </a>""".format(href=words.link(path), icon=icon, label=_text(words[word]))
+        for path, word, icon in tiles
+    )
+    return """      <nav class="tiles{four}" aria-label="Sections">
+{links}
+      </nav>
+""".format(
+        links=links, four=" four" if files else ""
+    )
+
+
+def files_page(hub, files, words=None, here=None, refused=False):
+    """What people have added from their own phones, and the button to add more.
+
+    Everyone sees everything here -- the hub has no accounts -- and the page says so before
+    the button rather than after it.
+    """
+    words = words or Words(DEFAULT_LANGUAGE)
+    items = []
+    for item in files:
+        src = "/files/{0}".format(quote(item["name"], safe=""))
+        if item["shown"] == "image":
+            shown = '<a href="{0}"><img src="{0}" alt="" loading="lazy"></a>'.format(src)
+        elif item["shown"] in ("audio", "video"):
+            shown = '<{0} controls preload="none" src="{1}"></{0}>'.format(item["shown"], src)
+        else:
+            shown = '<a class="download" href="{0}" download>{1}</a>'.format(
+                src, _text(item["name"])
+            )
+        items.append("        <li>{0}</li>".format(shown))
+    listing = (
+        '      <ul class="files">\n{0}\n      </ul>\n'.format("\n".join(items))
+        if items
+        else '      <p class="lede">{0}</p>\n'.format(_text(words["files_none"]))
+    )
+    body = _sitehead(hub, "/files", words, here=here) + """  <main id="main">
+    <div class="wrap">
+      <h1>{title}</h1>
+      <form class="addfile" method="post" action="{action}" enctype="multipart/form-data">
+        <p id="filesnotice">{notice}</p>
+{refused}        <input type="file" name="file" accept="{accept}" required
+               aria-label="{add}" aria-describedby="filesnotice">
+        <button type="submit">{add}</button>
+      </form>
+{listing}    </div>
+  </main>
+""".format(
+        title=_text(words["files"]),
+        action=words.link("/files"),
+        notice=_text(words["files_notice"]),
+        refused=(
+            '        <p class="caution">{0}</p>\n'.format(_text(words["files_refused"]))
+            if refused
+            else ""
+        ),
+        accept=_attr(UPLOAD_ACCEPT),
+        add=_text(words["files_add"]),
+        listing=listing,
+    )
+    return document(hub, words["files"], body, words=words)
+
+
+def welcome_page(hub, from_portal=False, words=None, here=None, files=False):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
-    They get here from a phone that has just told them this network has no internet, which
-    everywhere else in their life means something is broken. The page says otherwise before it
-    says anything about itself.
-
-    It asks them something rather than describing itself, and there is nothing else on it: the
-    question, the box, four questions they can tap, and one link to the books. The audience
-    includes people who have never had an interface to understand, and every sentence a page
-    spends explaining itself is one they have to get past before they can use it.
-
-    What used to be here and is not: a band saying the network has no internet, the hub's name
-    at 28 px, a panel for the catalogue, a paragraph on how to come back, and a footer. All
-    removed at the owner's direction. `docs/WEB_INTERFACE.md` records what each of them was
-    for, so that putting one back is a decision rather than a rediscovery.
-
-    What has been added back, at the owner's direction on 19 August 2026, is one control: the
-    language dropdown. It earns the space the removed things did not, because a reader who
-    cannot read the page cannot use anything else on it, and it is the only page that carries
-    the control -- every other page follows the choice through the links.
+    Rebuilt on 7 December 2026 from the owner's prototype: a language pill, the question box,
+    the shelves as three picture tiles, and four questions to tap. No name bar, no text nav,
+    and nothing about the hub itself. A microphone and a My files tile join it when the hub
+    can listen and take uploads; until then it offers only what works.
     """
     words = words or Words(DEFAULT_LANGUAGE)
     portal_note = ""
@@ -654,19 +710,24 @@ def welcome_page(hub, from_portal=False, words=None, here=None):
             note=_text(words["portal_note"]), hostname=_text(hub["hostname"])
         )
 
-    body = _sitehead(hub, "/", words, here=here) + """  <main id="main">
+    # The front page has no name bar and no text nav: the language pill, the question box,
+    # then the shelves as picture tiles. Only things that work are offered -- talking and
+    # uploading get their buttons when the hub can do them.
+    body = """  <div class="sitehead homehead">
     <div class="wrap">
-{ask}{examples}{portal_note}      <a class="readbooks" href="{books}">{read_books}</a>
-    </div>
+{picker}    </div>
+  </div>
+  <main id="main" class="home">
+    <div class="wrap">
+{ask}{tiles}{examples}{portal_note}    </div>
   </main>
 """.format(
-        books=words.link("/library"),
-        read_books=_text(words["read_books"]),
+        picker=language_form(words, here),
         # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the
-        # bottom two-thirds of the screen, which is exactly where the tappable questions are.
-        # A reader who already knows what to type loses one tap; a reader who does not would
-        # lose the thing that tells them.
+        # bottom two-thirds of the screen, which is exactly where the tiles and the tappable
+        # questions are.
         ask=ask_form(hero=True, words=words),
+        tiles=_tiles(words, files),
         examples=_example_questions(words),
         portal_note=portal_note,
     )

@@ -1039,6 +1039,10 @@ at all.
 
 ### The choice lives in the URL and nowhere else
 
+**Changed on 7 December 2026.** `lang` in the URL still wins and nothing is stored, but when
+the URL says nothing the hub now uses the phone's `Accept-Language`, and on `/ask` the script
+of the typed question when only one offered language is written in it.
+
 `?lang=sw` is the whole of it. No cookie, no session, nothing kept on the reader's side — the
 same rule [a conversation](#a-thread-is-a-url-and-nothing-else) is held to. So a language
 survives a bookmark, the back button, the scriptless reload and a hub restart, and
@@ -1163,6 +1167,10 @@ the size a reader holds has not been checked.** Chrome headless at 390 px agains
 is the whole of what it took.
 
 ## Dark by default, light when the device asks
+
+**Reversed on 7 December 2026.** Light is now the default and dark is for a device that asks
+for it. The owner chose the light design with the new front page. The reasoning below is the
+record of the earlier decision.
 
 The interface is dark unless a device explicitly asks for light, which is the opposite of the
 usual arrangement and is a decision about where these hubs go: a room lit by one bulb or

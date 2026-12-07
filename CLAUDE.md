@@ -47,11 +47,20 @@ private key is not on the Mac. They are still running and nothing here uses them
 
 ## What this project values
 
-The rest of the ground rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md). The one that shapes
-most decisions here: **nothing gets claimed that has not been measured**, and a measurement
-names the machine it was taken on and whether the hardware was real or a fixture. Docs record
-decisions and their reasoning, not just descriptions. A guard that refuses to build something
-wrong is preferred to a comment asking people to be careful.
+**Scope is five things** — language identification, a model sized to the hardware, books, films
+and music, file upload, and an interface for people new to phones. Everything else is parked;
+the list is at the top of [`TASKS.md`](TASKS.md). Do not extend parked work unasked.
+
+**Keep changes light.** The owner asked for less ceremony on 7 December 2026:
+
+- Short commit messages and short notes. No essay per change.
+- A measurement record is needed only for a number that goes to a funder, a partner or the
+  README. When one is made, it still names the machine and whether the hardware was real.
+- Do not add a guard script, a capture plan or a test that pins the wording of a document
+  unless asked.
+- Do not claim something works that has not been run. That rule is unchanged.
+
+The remaining ground rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Before a pull request:
 

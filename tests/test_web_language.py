@@ -24,6 +24,7 @@ from enable_ai_web.pages import EXAMPLE_QUESTIONS, welcome_page
 from enable_ai_web.server import HubInterface, hub_config
 from enable_ai_web.more_languages import CORE
 from enable_ai_web.words import (
+    from_typed_text,
     DEFAULT_LANGUAGE,
     FULL_LANGUAGES,
     LANGUAGES,
@@ -77,8 +78,8 @@ def test_picking_a_language_changes_the_words_the_page_asks_with(interface):
 def test_the_shelves_are_translated_too(interface):
     page = _page(interface, "/", lang="es")
 
-    for word in ("Preguntar", "Libros", "Música", "Cine"):
-        assert ">{0}</a>".format(word) in page
+    for word in ("Libros", "Música", "Cine"):
+        assert "{0}\n        </a>".format(word) in page
 
 
 def test_a_right_to_left_language_lays_the_page_out_right_to_left(interface):
@@ -100,7 +101,7 @@ def test_a_language_nobody_recognises_is_answered_in_english(interface):
 def test_the_choice_is_carried_by_every_link_on_the_page(interface):
     page = _page(interface, "/", lang="fr")
 
-    for href in ("/library?lang=fr", "/music?lang=fr", "/film?lang=fr", "/?lang=fr"):
+    for href in ("/library?lang=fr", "/music?lang=fr", "/film?lang=fr"):
         assert 'href="{0}"'.format(href) in page
 
 
@@ -118,7 +119,7 @@ def test_the_choice_survives_a_page_that_is_not_translated_yet(interface):
     page = _page(interface, "/library", lang="ur")
 
     assert '<html lang="ur" dir="rtl">' in page
-    assert ">کتابیں</a>" in page
+    assert 'href="/?lang=ur"' in page  # the home button
     assert 'value="ur"' in page  # the search box on that page keeps it too
 
 
@@ -134,7 +135,7 @@ def test_the_answer_page_keeps_the_language_it_was_asked_in(interface):
     page = _page(interface, "/ask", q="fever headache rash", lang="ru")
 
     assert '<html lang="ru" dir="ltr">' in page
-    assert ">Книги</a>" in page
+    assert 'href="/?lang=ru"' in page  # the home button
 
 
 def test_the_dropdown_needs_no_javascript(interface):
@@ -221,10 +222,10 @@ def test_a_missing_string_falls_back_to_english_rather_than_to_nothing(monkeypat
     page = welcome_page(hub_config(), words=Words("sw"))
 
     assert "Unataka kujua nini?" in page
-    assert "Read books" in page
+    assert "Books" in page
 
 
-def test_the_language_is_never_read_from_anywhere_but_the_url(interface):
+def test_the_language_is_never_stored_on_the_reader_s_device(interface):
     """No cookie and no session: the same rule a conversation is held to here."""
     response = interface.respond("/", {"lang": ["ar"]}, client="10.0.0.5")
 
@@ -396,3 +397,69 @@ def test_the_library_refusal_survives_an_answer_that_is_not_in_english():
     # The sentence the prompt used to ask for still counts, for a model that ignores the token.
     assert says_insufficient("The local library does not contain enough information.")
     assert not says_insufficient("Boil the water for one minute.")
+
+
+def _from_phone(interface, path, accept_language, **query):
+    response = interface.respond(
+        path, {key: [value] for key, value in query.items()}, accept_language=accept_language
+    )
+    return response.body.decode("utf-8")
+
+
+def test_the_page_opens_in_the_language_the_phone_asks_for(interface):
+    page = _from_phone(interface, "/", "sw-TZ,sw;q=0.9,en;q=0.8")
+
+    assert '<html lang="sw"' in page
+    assert 'href="/library?lang=sw"' in page
+
+
+def test_a_phone_asking_for_nothing_on_offer_gets_english(interface):
+    for header in (None, "", "*", "xx-YY,zz;q=0.5", "sw;q=0"):
+        assert '<html lang="en"' in _from_phone(interface, "/", header), header
+
+
+def test_the_phone_s_order_of_preference_is_followed(interface):
+    assert '<html lang="fr"' in _from_phone(interface, "/", "en;q=0.4, fr;q=0.9, xx")
+
+
+def test_a_reader_s_own_pick_beats_the_phone_and_sticks(interface):
+    """The trap: English is the default, and links used to drop a default language. On a
+    Swahili phone that would hand a reader who picked English straight back to Swahili."""
+    page = _from_phone(interface, "/", "sw", lang="en")
+
+    assert '<html lang="en"' in page
+    assert 'href="/library?lang=en"' in page
+    assert '<input type="hidden" name="lang" value="en">' in page
+
+
+def test_without_a_phone_preference_english_addresses_are_unchanged(interface):
+    page = _page(interface, "/", lang="en")
+
+    assert 'href="/library"' in page
+    assert "lang=en" not in page
+
+
+def test_a_question_typed_in_a_script_only_one_language_uses_is_answered_in_it(interface):
+    page = _from_phone(interface, "/ask", None, q="น้ำดื่มปลอดภัยไหม")
+
+    assert '<html lang="th"' in page
+
+
+def test_the_page_and_its_polling_script_agree_on_the_typed_language(interface):
+    query = {"q": ["น้ำดื่มปลอดภัยไหม"]}
+
+    assert interface.reading_language(query, "en", "/ask").code == "th"
+    assert interface.reading_language(query, "en", "/ask.json").code == "th"
+
+
+def test_a_script_several_languages_share_changes_nothing(interface):
+    # Latin could be thirty of the offered languages and Arabic four, so neither is guessed.
+    assert from_typed_text("como hago que el agua sea segura") is None
+    assert from_typed_text("كيف أجعل الماء آمنا") is None
+    assert from_typed_text("") is None
+
+
+def test_a_picked_language_is_not_overridden_by_what_is_typed(interface):
+    page = _from_phone(interface, "/ask", None, q="น้ำดื่มปลอดภัยไหม", lang="fr")
+
+    assert '<html lang="fr"' in page

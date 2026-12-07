@@ -36,26 +36,27 @@
    what it got before. */
 
 :root {
-  /* Dark is the base and light is the exception, which is the opposite of the usual way round
-     and is deliberate: a room lit by one bulb or none, a phone at night, a screen someone is
-     reading beside a sleeping child. A device that asks for light gets light, below.
+  /* Light is the base and dark is for a device that asks for it. Reversed on 7 December 2026
+     with the new front page: the owner chose the light design, and a cheap phone in daylight
+     and an e-ink reader both want ink on paper. */
+  color-scheme: light dark;
 
-     This costs the e-ink reader and the cost is recorded rather than hidden -- reflective
-     screens want ink on paper, and an e-reader reporting no preference lands here.
-     docs/WEB_INTERFACE.md carries the decision and what would reverse it. */
-  color-scheme: dark light;
+  /* The colour of the one thing to press, and the edge of the box to type in. */
+  --accent: #0b5fff;
+  --accent-ink: #ffffff;
+  --field-edge: #6b7a86;
 
-  --paper: #14151a;
-  --raise: #1b1d23;
-  --ink: #eceef2;
-  --ink-soft: #99a1ad;
-  --edge: #2a2e37;
+  --paper: #f4f6f8;
+  --raise: #ffffff;
+  --ink: #10212b;
+  --ink-soft: #4a5a66;
+  --edge: #dce3e9;
 
   /* The one accent, and it is lamplight rather than a signal colour on purpose: this page is
      read at night by a lamp, and the thing it marks -- a book stands behind this -- is warmth
      rather than an alert. */
-  --sourced: #e8b063;
-  --sourced-dim: #3a2c15;
+  --sourced: #8a5512;
+  --sourced-dim: #efe1cb;
 
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
@@ -74,19 +75,18 @@
   --rule: 3px;
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    /* Neutral paper rather than warm cream. Warm cream under a high-contrast serif is the
-       house style of every generated page on the internet right now, and this is a library
-       that has to look like somebody made it. Neutral also greys down evenly, which is what
-       the reader on the reflective screen actually gets. */
-    --paper: #f4f4f2;
-    --raise: #ffffff;
-    --ink: #15181c;
-    --ink-soft: #565d67;
-    --edge: #e0e0dd;
-    --sourced: #8a5512;
-    --sourced-dim: #efe1cb;
+    --paper: #14151a;
+    --raise: #1b1d23;
+    --ink: #eceef2;
+    --ink-soft: #99a1ad;
+    --edge: #2a2e37;
+    --sourced: #e8b063;
+    --sourced-dim: #3a2c15;
+    --accent: #8fb0ff;
+    --accent-ink: #10131a;
+    --field-edge: #8a93a0;
   }
 }
 
@@ -1112,4 +1112,313 @@ p {
     border-inline-start: 2px solid #000;
     background: none;
   }
+}
+
+/* -- the front page ------------------------------------------------------------------------
+
+   Language pill, the question box, then the shelves as picture tiles. Big targets, few words. */
+
+.homehead {
+  border-bottom: 0;
+}
+
+.homehead .wrap {
+  padding-top: var(--s3);
+}
+
+.homehead .pick select,
+.homehead .pick button {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  min-height: 3rem;
+  max-width: 100%;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--raise);
+}
+
+.home .ask.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s4) 0;
+}
+
+.home .ask.hero h1 {
+  flex: 1 0 100%;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(1.75rem, 7vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.home .askhint {
+  flex: 1 0 100%;
+  margin: 0 0 var(--s2);
+  font-size: 1.0625rem;
+}
+
+.home .ask.hero input[type="search"] {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0 var(--s3);
+  font-family: var(--sans);
+  font-size: 1.1875rem;
+  background: var(--raise);
+  border: 2px solid var(--field-edge);
+  border-radius: 1.875rem;
+}
+
+.home .ask.hero input[type="search"]:focus {
+  border-color: var(--accent);
+}
+
+.home .ask.hero button {
+  width: auto;
+  min-width: 0;
+  min-height: 3.75rem;
+  margin-top: 0;
+  padding: 0 var(--s4);
+  font-size: 1.125rem;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 1.875rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.tiles a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 7rem;
+  padding: var(--s2);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: var(--raise);
+  border-radius: 1.25rem;
+}
+
+.tiles a:hover,
+.tiles a:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.tiles svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* -- every other page, brought to the front page's look -------------------------------------
+
+   A home button and the language pill at the top; boxes to type in are pills with the one
+   blue button; the answer is large; a book it came from is a card. */
+
+.sitehead {
+  border-bottom: 0;
+}
+
+.sitehead .wrap {
+  justify-content: space-between;
+  padding-top: var(--s3);
+}
+
+.homehead .wrap {
+  justify-content: flex-start;
+}
+
+.site {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  color: var(--ink);
+  background: var(--raise);
+  border-radius: 1.5rem;
+}
+
+.site svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sitehead .pick select,
+.sitehead .pick button {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  min-height: 3rem;
+  max-width: 100%;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--raise);
+}
+
+.ask input[type="search"] {
+  min-height: 3.5rem;
+  padding: 0 var(--s3);
+  font-family: var(--sans);
+  background: var(--raise);
+  border: 2px solid var(--field-edge);
+  border-radius: 1.875rem;
+}
+
+.ask input[type="search"]:focus {
+  border-color: var(--accent);
+}
+
+.ask button {
+  min-height: 3.5rem;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 1.875rem;
+}
+
+/* The question the reader asked, as their side of a conversation. */
+.question {
+  width: fit-content;
+  max-width: 88%;
+  margin: var(--s3) 0 var(--s4);
+  margin-inline-start: auto;
+  padding: var(--s2) var(--s3);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  background: var(--edge);
+  border-radius: 1.25rem;
+  border-end-end-radius: 0.25rem;
+}
+
+.answer,
+.library {
+  padding: 0;
+  border: 0;
+}
+
+.answer.direct > p:not(.from):not(.took) {
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.library,
+.sources li {
+  padding: var(--s3);
+  background: var(--raise);
+  border: 0;
+  border-radius: 1.25rem;
+}
+
+.library {
+  margin-top: var(--s4);
+}
+
+/* A few lines of the passage; the title above it opens the whole page of the book. */
+.sources blockquote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+/* -- files people add ---------------------------------------------------------------------- */
+
+.tiles.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.addfile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--raise);
+  border-radius: 1.25rem;
+}
+
+.addfile p {
+  margin: 0;
+}
+
+.addfile input[type="file"] {
+  max-width: 100%;
+  min-height: 3rem;
+  font: inherit;
+  color: var(--ink);
+}
+
+.addfile button {
+  min-height: 3.5rem;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: 1.875rem;
+  cursor: pointer;
+}
+
+.files {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files li {
+  overflow: hidden;
+  background: var(--raise);
+  border-radius: 1.25rem;
+}
+
+.files img,
+.files video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.files audio {
+  display: block;
+  width: 100%;
+}
+
+.files .download {
+  display: block;
+  padding: var(--s3);
+  overflow-wrap: anywhere;
 }

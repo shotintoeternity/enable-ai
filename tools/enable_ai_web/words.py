@@ -38,6 +38,8 @@ here hoping somebody remembers.
 
 from __future__ import annotations
 
+import unicodedata
+from collections import Counter
 from urllib.parse import quote
 
 from .more_languages import CORE, MORE_LANGUAGES
@@ -1449,6 +1451,78 @@ STRINGS = {
         "id": "Buka {0}",
         "ur": "{0} پر جائیں",
     },
+    # -- Files people add from their own phones. Added 7 December 2026; like every other
+    # -- translation here, none of these has been read by a speaker.
+    "files": {
+        "en": "Files",
+        "es": "Archivos",
+        "fr": "Fichiers",
+        "pt": "Ficheiros",
+        "ar": "الملفات",
+        "hi": "फ़ाइलें",
+        "bn": "ফাইল",
+        "zh": "文件",
+        "ru": "Файлы",
+        "sw": "Faili",
+        "id": "Berkas",
+        "ur": "فائلیں",
+    },
+    "files_add": {
+        "en": "Add a file",
+        "es": "Añadir un archivo",
+        "fr": "Ajouter un fichier",
+        "pt": "Adicionar um ficheiro",
+        "ar": "أضف ملفًا",
+        "hi": "फ़ाइल जोड़ें",
+        "bn": "ফাইল যোগ করুন",
+        "zh": "添加文件",
+        "ru": "Добавить файл",
+        "sw": "Ongeza faili",
+        "id": "Tambah berkas",
+        "ur": "فائل شامل کریں",
+    },
+    "files_notice": {
+        "en": "Everyone who uses this hub can see the files added here.",
+        "es": "Todas las personas que usan este equipo pueden ver los archivos añadidos aquí.",
+        "fr": "Toutes les personnes qui utilisent cet appareil peuvent voir les fichiers ajoutés ici.",
+        "pt": "Todas as pessoas que usam este equipamento podem ver os ficheiros adicionados aqui.",
+        "ar": "كل من يستخدم هذا الجهاز يمكنه رؤية الملفات المضافة هنا.",
+        "hi": "इस डिवाइस का उपयोग करने वाला हर व्यक्ति यहाँ जोड़ी गई फ़ाइलें देख सकता है।",
+        "bn": "এই যন্ত্র ব্যবহারকারী সবাই এখানে যোগ করা ফাইল দেখতে পারে।",
+        "zh": "使用这台设备的每个人都能看到这里添加的文件。",
+        "ru": "Все, кто пользуется этим устройством, видят добавленные сюда файлы.",
+        "sw": "Kila mtu anayetumia kifaa hiki anaweza kuona faili zilizoongezwa hapa.",
+        "id": "Semua orang yang memakai perangkat ini dapat melihat berkas yang ditambahkan di sini.",
+        "ur": "اس آلے کو استعمال کرنے والا ہر شخص یہاں شامل کی گئی فائلیں دیکھ سکتا ہے۔",
+    },
+    "files_none": {
+        "en": "No files yet.",
+        "es": "Aún no hay archivos.",
+        "fr": "Aucun fichier pour l'instant.",
+        "pt": "Ainda não há ficheiros.",
+        "ar": "لا توجد ملفات بعد.",
+        "hi": "अभी कोई फ़ाइल नहीं है।",
+        "bn": "এখনও কোনো ফাইল নেই।",
+        "zh": "还没有文件。",
+        "ru": "Файлов пока нет.",
+        "sw": "Bado hakuna faili.",
+        "id": "Belum ada berkas.",
+        "ur": "ابھی کوئی فائل نہیں ہے۔",
+    },
+    "files_refused": {
+        "en": "This file could not be added. It may be too big, or a kind this hub does not keep.",
+        "es": "No se pudo añadir este archivo. Puede ser demasiado grande o de un tipo que este equipo no guarda.",
+        "fr": "Ce fichier n'a pas pu être ajouté. Il est peut-être trop gros, ou d'un type que cet appareil ne garde pas.",
+        "pt": "Não foi possível adicionar este ficheiro. Pode ser demasiado grande ou de um tipo que este equipamento não guarda.",
+        "ar": "تعذرت إضافة هذا الملف. قد يكون كبيرًا جدًا أو من نوع لا يحفظه هذا الجهاز.",
+        "hi": "यह फ़ाइल जोड़ी नहीं जा सकी। यह बहुत बड़ी हो सकती है, या ऐसी किस्म की जिसे यह डिवाइस नहीं रखता।",
+        "bn": "এই ফাইল যোগ করা যায়নি। এটি খুব বড় হতে পারে, অথবা এমন ধরনের যা এই যন্ত্র রাখে না।",
+        "zh": "无法添加这个文件。它可能太大，或者是这台设备不保存的类型。",
+        "ru": "Этот файл не удалось добавить. Возможно, он слишком большой или такого типа, который это устройство не хранит.",
+        "sw": "Faili hii haikuweza kuongezwa. Huenda ni kubwa mno, au ni aina ambayo kifaa hiki hakihifadhi.",
+        "id": "Berkas ini tidak dapat ditambahkan. Mungkin terlalu besar, atau jenisnya tidak disimpan perangkat ini.",
+        "ur": "یہ فائل شامل نہیں ہو سکی۔ ہو سکتا ہے یہ بہت بڑی ہو، یا ایسی قسم کی ہو جو یہ آلہ نہیں رکھتا۔",
+    },
 }
 
 
@@ -1494,7 +1568,10 @@ def language(code):
 class Words:
     """The interface's words in one language, with English behind them."""
 
-    def __init__(self, code):
+    def __init__(self, code, keep_in_links=False):
+        # `keep_in_links` is for a reader whose phone asks for one language and who picked
+        # another: the pick has to ride on every link, even when the pick is English.
+        self.keep_in_links = keep_in_links
         self.language = language(code)
         self.code = self.language["code"]
         self.dir = self.language["dir"]
@@ -1520,6 +1597,11 @@ class Words:
     def is_default(self):
         return self.code == DEFAULT_LANGUAGE
 
+    @property
+    def carried(self):
+        """Whether links and forms have to name this language to keep the reader in it."""
+        return self.keep_in_links or not self.is_default
+
     def link(self, href):
         """`href` with this language carried into it.
 
@@ -1528,7 +1610,62 @@ class Words:
         they left it. English adds nothing, so an English hub's addresses are exactly what they
         were before this existed.
         """
-        if self.is_default:
+        if not self.carried:
             return href
         separator = "&amp;" if "?" in href else "?"
         return "{0}{1}lang={2}".format(href, separator, quote(self.code, safe=""))
+
+
+def from_accept_language(header):
+    """The first language a browser's `Accept-Language` asks for that this hub offers.
+
+    Returns a code, or `None` when the header is missing or names nothing on offer. Regions
+    are dropped (`pt-BR` is `pt`) and `*` is ignored.
+    """
+    wanted = []
+    for position, part in enumerate((header or "").split(",")):
+        tag, _, params = part.strip().partition(";")
+        weight = 1.0
+        for param in params.split(";"):
+            name, _, value = param.strip().partition("=")
+            if name == "q":
+                try:
+                    weight = float(value)
+                except ValueError:
+                    weight = 0.0
+        code = tag.strip().lower().split("-")[0]
+        # Phones send `fil` for Filipino, and old Androids `in` and `iw`.
+        code = {"fil": "tl", "in": "id", "iw": "he"}.get(code, code)
+        if code in LANGUAGE_BY_CODE and weight > 0:
+            wanted.append((-weight, position, code))
+    return min(wanted)[2] if wanted else None
+
+
+def _script(text):
+    """The script most of a text's letters are in, as Unicode names it (`LATIN`, `THAI`...)."""
+    scripts = Counter(
+        unicodedata.name(letter, "?").split()[0] for letter in text or "" if letter.isalpha()
+    )
+    if scripts["HIRAGANA"] or scripts["KATAKANA"]:
+        return "KANA"
+    return scripts.most_common(1)[0][0] if scripts else None
+
+
+#: Scripts only one offered language is written in, worked out from the language table.
+_BY_SCRIPT = {}
+for _language in LANGUAGES:
+    _BY_SCRIPT.setdefault(_script(_language["endonym"]), []).append(_language["code"])
+ONLY_LANGUAGE_OF_SCRIPT = {
+    script: codes[0] for script, codes in _BY_SCRIPT.items() if len(codes) == 1
+}
+if "ja" in LANGUAGE_BY_CODE:
+    ONLY_LANGUAGE_OF_SCRIPT["KANA"] = "ja"
+
+
+def from_typed_text(text):
+    """The language a typed question is in, when its script settles it; otherwise `None`.
+
+    Script only: Thai letters mean Thai, but Latin letters could be thirty languages and
+    Arabic letters four, so those return `None` and the reader's own choice stands.
+    """
+    return ONLY_LANGUAGE_OF_SCRIPT.get(_script(text))

@@ -50,3 +50,4 @@ terraform/*.tfvars
 .agents/
 .claude/
 skills-lock.json
+examples/content-packs/uploads/

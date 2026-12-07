@@ -70,6 +70,13 @@ def main(argv=None):
     serve_cmd = subcommands.add_parser("serve", help="serve the interface")
     _hub_arguments(serve_cmd)
     serve_cmd.add_argument("--bind", default="0.0.0.0", help="address to listen on")
+    serve_cmd.add_argument(
+        "--uploads-root",
+        help="where files people add are kept (default: uploads/ under the library root)",
+    )
+    serve_cmd.add_argument(
+        "--no-uploads", action="store_true", help="do not let people add files"
+    )
 
     render_cmd = subcommands.add_parser(
         "render", help="print one page to stdout without opening a socket"
@@ -107,6 +114,11 @@ def main(argv=None):
         port=args.port,
         endpoint=args.model_endpoint,
         model=args.model,
+        uploads=(
+            None
+            if args.no_uploads
+            else args.uploads_root or Path(args.library_root) / "uploads"
+        ),
     )
     where = args.address if args.port == 80 else "{0}:{1}".format(args.address, args.port)
     sys.stderr.write(

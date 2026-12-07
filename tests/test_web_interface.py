@@ -35,8 +35,8 @@ def test_the_welcome_page_says_nothing_about_itself(interface):
     body = _body(response)
 
     assert response.status == 200
-    # The hub's name, once in the <title> and once in the header a reader taps to come back.
-    assert body.count("Enable AI Hub") == 2
+    # The hub's name is in the <title> and nowhere on the page: the front page has no name bar.
+    assert body.count("Enable AI Hub") == 1
 
     # Everything the page used to say about itself is gone, at the owner's direction: the
     # network warning, how to come back, the interface version, and the footer that carried
@@ -59,11 +59,13 @@ def test_the_front_page_opens_with_the_question_box(interface):
 
     assert "<h1><label for=\"q\">What do you want to know?</label></h1>" in body
     box = body.index('<form class="ask hero"')
-    # One link to the books, after the questions and shaped differently from them: those are
-    # things to ask, this is somewhere else to go.
-    assert box < body.index('<a class="readbooks" href="/library">Read books</a>')
-    # Nothing of the page's own prose is above it. The nav is, and is meant to be.
-    assert body.index('<main id="main">') < box
+    # The shelves follow the box as picture tiles, and only shelves the hub can open.
+    tiles = body.index('<nav class="tiles"')
+    assert box < tiles
+    for shelf in ("/library", "/film", "/music"):
+        assert tiles < body.index('<a href="{0}">'.format(shelf))
+    # Only the language pill is above it.
+    assert body.index('<form class="pick"') < body.index('<main id="main" class="home">') < box
     # The catalogue is offered nowhere on the page and nowhere in the nav.
     assert "/catalogue" not in body
 
@@ -473,6 +475,5 @@ def test_the_front_page_carries_no_counts_to_read(interface):
     # reader deciding whether to tap "Read books" is not deciding on a number.
     body = _body(interface.respond("/", {}, client="10.0.0.2"))
 
-    assert ">Read books<" in body
     assert "titles" not in body
     assert "collection" not in body

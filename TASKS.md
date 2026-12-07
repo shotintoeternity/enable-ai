@@ -2,6 +2,46 @@
 
 Living task list for the implementation work behind [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+## Scope, as of 7 December 2026
+
+The owner cut the project back to five things. Work on these, and on the two pieces a hub
+cannot ship without.
+
+1. **Identify the reader's language.** Built on 7 December 2026 for the phone's own setting
+   (`Accept-Language`) and for a typed question in a script only one offered language uses.
+   The reader's pick always wins. Not built: telling Latin-script languages apart from what
+   is typed, and anything spoken. Run in tests only, never on a phone.
+2. **A small or large model, chosen by the hardware.** Built as `enable-ai-detect`; never run
+   on target hardware.
+3. **Books, films and music.** Defined in [`content-packs/`](content-packs/).
+4. **File upload.** Built on 7 December 2026 as a Files shelf: photos, sound, video, PDF and
+   text up to 25 MB each, kept under `uploads/` in the library. Everyone on the hub sees every
+   file and the page says so. Nobody can delete one from the interface. Run in tests and over
+   a loopback socket, never from a phone.
+5. **A very simple interface for people new to phones and the internet.** The front page is
+   now a language pill, the question box and three picture tiles for the shelves, light by
+   default. Looked at as a 390 px render in English and Arabic, never on a phone. Still to
+   come: talking (Whisper) and hearing the answer (Piper). The answer page and the page
+   header now follow the same look; the book and shelf pages keep their old layout.
+
+Also required: the Wi-Fi access point, and a setup script that installs the services on
+plain Debian. Both are
+rows under [The product UI](#the-product-ui).
+
+**Parked.** The code stays; nobody works on it until the five things above exist:
+
+- LoRa text tier and data-tier mesh sync (`tools/enable_ai_mesh`)
+- the terminal client shell and its Termux and Linux install notes (`tools/enable_ai_client`)
+- Quick / Think / Deep Think request admission (`tools/enable_ai_runtime`)
+- the immutable A/B OS image, slot rollback and USB update bundles (plain Debian and a
+  setup script instead; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md))
+- hardware beyond the two reference boxes, and the model API for third-party clients
+- reproducible-build proofs
+- HTTPS
+- capture plans and validators for hardware that has not been bought
+
+Rows for parked work further down this file are kept as a record, not as a to-do list.
+
 ## Now
 
 Everything here can be picked up today, on a development machine, with no hardware this project

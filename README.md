@@ -8,6 +8,15 @@ reference material, and serves both over a local mesh to devices people already 
 
 No connectivity. No accounts. No subscription. No data leaving the site.
 
+## Scope
+
+As of 7 December 2026 the project is five things: identify the reader's language, run a small
+or large model depending on the hardware, carry books, films and music, let people upload
+files, and do it through an interface simple enough for someone who has never used a phone.
+The mesh, the terminal client, request admission modes, update bundles, reproducible-build
+proofs and HTTPS are **parked**: the code and the notes below remain, and nobody is working on
+them. The current list is at the top of [`TASKS.md`](TASKS.md).
+
 ## Status
 
 **Early implementation.** Local proof slices now exist across detection, retrieval, request
