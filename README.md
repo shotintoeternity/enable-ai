@@ -1,4 +1,7 @@
-# Enable AI
+# The Village Well
+
+*Renamed from Enable AI on 7 December 2026. Commands, packages and file names still say
+`enable-ai`; only the name people see has changed.*
 
 Offline AI, books, and communications for the people the cloud does not reach.
 

@@ -156,13 +156,14 @@ class Response:
 
 
 def hub_config(
-    name="Enable AI Hub",
+    name="The Village Well",
     hostname=DEFAULT_HOSTNAME,
     address="192.168.4.1",
     port=DEFAULT_PORT,
     network_name=None,
     version=INTERFACE_VERSION,
     domain=None,
+    secure=None,
 ):
     """Everything the pages need to say where the reader is.
 
@@ -174,6 +175,13 @@ def hub_config(
     the name a reader is told to type -- that stays `hostname`, which needs no certificate and
     no registrar -- but the hub has to recognise requests addressed to it, or every HTTPS
     request is answered with a redirect to the portal and the browser loops.
+
+    `secure` is this hub's own HTTPS address as a phone reaches it, such as
+    `https://box.example.org`, and is given only when a certificate is being served. The
+    plain page a phone opens on joining the Wi-Fi cannot use a live microphone; with this
+    set, its microphone button checks that the HTTPS page really answers and goes there.
+    Nothing is ever redirected: a hub whose certificate has run out fails that check and the
+    button stays the recorder it was.
     """
     return {
         "name": name,
@@ -183,6 +191,7 @@ def hub_config(
         "network_name": network_name,
         "version": version,
         "domain": domain,
+        "secure": secure,
     }
 
 
@@ -235,6 +244,19 @@ class HubInterface:
         port = self.hub["port"]
         base = host if port == 80 else "{0}:{1}".format(host, port)
         return "http://{0}/?from=portal".format(base)
+
+    def _front_page_policy(self):
+        """The front page may load one picture from this hub's own HTTPS address.
+
+        That picture is how the microphone button finds out whether the HTTPS page is
+        really there before sending anybody to it. No other page gets the allowance.
+        """
+        secure = self.hub.get("secure")
+        if not (secure and self.hub.get("talks")):
+            return CONTENT_SECURITY_POLICY
+        return CONTENT_SECURITY_POLICY.replace(
+            "img-src 'self' data:", "img-src 'self' data: {0}".format(secure)
+        )
 
     def own_hostnames(self):
         names = {self.hub["hostname"], self.hub["address"], "localhost", "127.0.0.1", "[::1]"}
@@ -348,7 +370,7 @@ class HubInterface:
                     files=self.uploads is not None,
                     unheard="no" in query.get("heard", []),
                 ),
-                headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+                headers={"Content-Security-Policy": self._front_page_policy()},
             )
 
         if path == "/ask":

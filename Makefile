@@ -137,7 +137,7 @@ lora-text-demo: venv
 data-sync-demo: venv
 	rm -rf .demo/data-sync
 	mkdir -p .demo/data-sync/source
-	printf "Enable AI local sync demo payload split into several small blocks.\n" > .demo/data-sync/source/demo.txt
+	printf "Village Well local sync demo payload split into several small blocks.\n" > .demo/data-sync/source/demo.txt
 	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-bundle-create \
 		--spool .demo/data-sync/hub-a \
 		--source .demo/data-sync/source/demo.txt \
@@ -307,7 +307,7 @@ content-index-upgrade: venv
 LIBRARY ?= examples/content-packs
 PORT    ?= 8080
 LISTEN  ?= 0.0.0.0
-HUB_NAME ?= Enable AI Hub
+HUB_NAME ?= The Village Well
 PAGE     ?= /
 
 web-ui-serve: venv

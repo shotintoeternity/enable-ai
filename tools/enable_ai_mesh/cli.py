@@ -26,7 +26,7 @@ def _dump(document):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="enable-ai-mesh",
-        description="Prototype Enable AI mesh queue operations.",
+        description="Prototype Village Well mesh queue operations.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
 

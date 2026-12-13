@@ -1,4 +1,4 @@
-"""Build and sign an Enable AI OS update bundle, and optionally put it on a stick.
+"""Build and sign a Village Well OS update bundle, and optionally put it on a stick.
 
 [`validate_update_bundle.py`](validate_update_bundle.py) says what a bundle must look like and
 [`hub_update_service.py`](hub_update_service.py) installs one on a hub. Nothing made one. This

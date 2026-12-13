@@ -1,4 +1,4 @@
-"""Validate an Enable AI OS update bundle before it can be installed.
+"""Validate a Village Well OS update bundle before it can be installed.
 
 This command checks the USB bundle layout, manifest shape, payload hashes, and detached
 signature files. When --public-key is supplied it also asks OpenSSL to verify the detached

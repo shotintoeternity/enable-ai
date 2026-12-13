@@ -19,8 +19,10 @@ import subprocess
 import tempfile
 import threading
 
-#: A recording, not a film: a minute of phone speech is about a megabyte.
-MAX_AUDIO_BYTES = 10 * 1024 * 1024
+#: Sized for video, not sound. Tried on the owner's phone on 7 December 2026, the recorder
+#: button opened the video camera, and a short clip of someone asking a question is tens of
+#: megabytes where the same words as sound would be one. The listen command keeps the sound.
+MAX_AUDIO_BYTES = 50 * 1024 * 1024
 #: Speech is slow on a small box, but not this slow.
 TIMEOUT_SECONDS = 180
 #: Spoken answers kept so that pressing play twice does not make the voice twice.

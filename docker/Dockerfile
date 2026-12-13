@@ -39,7 +39,7 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF \
 FROM debian:${DEBIAN_VERSION}
 
 LABEL org.opencontainers.image.title="enable-ai" \
-      org.opencontainers.image.description="Toolchain for building and serving an Enable AI hub library" \
+      org.opencontainers.image.description="Toolchain for building and serving a Village Well hub library" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 # python3 only. This package declares no runtime dependencies on purpose -- see pyproject.toml

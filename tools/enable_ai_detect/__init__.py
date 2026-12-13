@@ -1,4 +1,4 @@
-"""Hardware probing and llama.cpp backend selection for Enable AI hubs.
+"""Hardware probing and llama.cpp backend selection for Village Well hubs.
 
 Two halves, deliberately separated:
 

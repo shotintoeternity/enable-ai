@@ -1,4 +1,4 @@
-"""Mesh queueing and store-and-forward sync prototypes for Enable AI."""
+"""Mesh queueing and store-and-forward sync prototypes for The Village Well."""
 
 MESH_MESSAGE_SCHEMA = "enable-ai/mesh-message/1"
 MESH_QUEUE_RECORD_SCHEMA = "enable-ai/mesh-queue-record/1"

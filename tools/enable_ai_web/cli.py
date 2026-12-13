@@ -18,7 +18,7 @@ def _hub_arguments(parser):
         required=True,
         help="directory holding content-pack directories; /library on a hub",
     )
-    parser.add_argument("--hub-name", default="Enable AI Hub", help="the name a reader sees")
+    parser.add_argument("--hub-name", default="The Village Well", help="the name a reader sees")
     parser.add_argument(
         "--hostname", default=DEFAULT_HOSTNAME, help="the name a reader is told to type"
     )
@@ -59,12 +59,21 @@ def _hub_arguments(parser):
     parser.add_argument(
         "--https-port", type=int, default=DEFAULT_HTTPS_PORT, help="port to serve TLS on"
     )
+    parser.add_argument(
+        "--public-https-port",
+        type=int,
+        default=443,
+        help=(
+            "the HTTPS port a phone reaches, which a box's firewall forwards to --https-port. "
+            "Used only to write the address the microphone button goes to."
+        ),
+    )
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="enable-ai-web",
-        description="Serve the Enable AI hub interface to readers on the hub's own network.",
+        description="Serve the Village Well interface to readers on the hub's own network.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
 
@@ -108,6 +117,12 @@ def main(argv=None):
         domain=args.domain,
     )
     tls_dir = args.tls_dir or (Path(args.library_root) / TLS_DIRNAME)
+    if args.domain and certificate_pair(tls_dir) is not None:
+        # Only a hub that is really serving a certificate tells its pages about HTTPS.
+        hub["secure"] = "https://{0}{1}".format(
+            args.domain,
+            "" if args.public_https_port == 443 else ":{0}".format(args.public_https_port),
+        )
 
     if args.command == "render":
         interface = HubInterface(

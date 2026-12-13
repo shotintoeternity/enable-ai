@@ -51,3 +51,7 @@ terraform/*.tfvars
 .claude/
 skills-lock.json
 examples/content-packs/uploads/
+
+# certificates and keys from scripts/issue_certificate.sh
+tls-out/
+certbot-state/

@@ -129,7 +129,7 @@ COLLAPSED_TAGS = {"select"}
 #: written in their own script precisely so that they do *not* change with the interface, which
 #: is what lets a reader who cannot read the page find the one they can. And a citation marker
 #: has to match the `[C1]` the model wrote in the paragraph above it, in any language.
-SAME_IN_EVERY_LANGUAGE = {"Enable AI Hub", "Enable AI"} | {
+SAME_IN_EVERY_LANGUAGE = {"The Village Well", "Enable AI Hub", "Enable AI"} | {
     language["endonym"] for language in LANGUAGES
 }
 

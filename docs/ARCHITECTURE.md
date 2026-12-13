@@ -48,6 +48,12 @@ Known risks, none of which the structure fixes: the current model was measured a
 Hindi, Bengali, Swahili and Urdu; Piper has cleared voices for few languages; and a phone
 browser needs HTTPS for a live microphone, so talking starts with the phone's own recorder.
 
+**13 December 2026.** The domain is `villagewellproject.org`; a box is
+`box.villagewellproject.org` on its own Wi-Fi, with a Let's Encrypt certificate fetched
+elsewhere and copied to `/library/tls/`. Certificate lifetimes fall to 64 days in February
+2027 and 45 days in February 2028, and nothing yet carries a new one to a box that is never
+online. See [`WEB_INTERFACE.md`](WEB_INTERFACE.md#serving-over-https).
+
 ## Shape of the system
 
 Three roles, deliberately separated so that cost concentrates where it buys the most:

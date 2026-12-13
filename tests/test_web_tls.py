@@ -154,7 +154,7 @@ def test_the_interface_is_served_over_https_when_a_certificate_is_there(library,
         status, body = _get("https://127.0.0.1:{0}/".format(port), context=context)
 
         assert status == 200
-        assert "Enable AI Hub" in body
+        assert "The Village Well" in body
     finally:
         if https:
             https.shutdown()
@@ -187,7 +187,7 @@ def test_http_is_never_redirected_to_https(library, tls_dir):
         status, body = _get("http://127.0.0.1:{0}/".format(port))
 
         assert status == 200
-        assert "Enable AI Hub" in body
+        assert "The Village Well" in body
         assert "https://" not in body.replace("https://www.", ""), "no upgrade was advertised"
     finally:
         if https:

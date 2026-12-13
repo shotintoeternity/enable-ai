@@ -36,7 +36,7 @@ def test_the_welcome_page_says_nothing_about_itself(interface):
 
     assert response.status == 200
     # The hub's name is in the <title> and nowhere on the page: the front page has no name bar.
-    assert body.count("Enable AI Hub") == 1
+    assert body.count("The Village Well") == 1
 
     # Everything the page used to say about itself is gone, at the owner's direction: the
     # network warning, how to come back, the interface version, and the footer that carried

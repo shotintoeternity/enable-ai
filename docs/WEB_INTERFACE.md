@@ -1198,6 +1198,37 @@ Two things hold across both palettes:
 
 ## Serving over HTTPS
 
+> **13 December 2026.** HTTPS is no longer optional polish: the live microphone needs it.
+> The domain is `villagewellproject.org` and a box's name is `box.villagewellproject.org`,
+> one name and so one certificate and one private key shared by every box. A key taken off
+> one box lets someone imitate any box to a phone on a network they control. That is accepted for now.
+> [`scripts/issue_certificate.sh`](../scripts/issue_certificate.sh) wraps the certbot
+> command below. It was run on the AWS build machine that day: a real Let's Encrypt
+> certificate, valid to 13 March 2027, is in `/library/tls` on the kept volume, and the web
+> tool on that machine answered `https://box.villagewellproject.org:8443/` with it, verified
+> by curl against the system's trusted authorities with the name pointed at 127.0.0.1. Not
+> tried from a phone or on a box. The self-signed test certificate that was in `/library/tls`
+> is now in `/library/tls-selfsigned-test-2026-08`.
+>
+> Two things below are out of date. USB update bundles, named as the renewal channel, are
+> parked, so there is currently **no** way to renew a box that is never online. And the
+> lifetime is shrinking: 90 days now, 64 days from 10 February 2027, 45 days from
+> 16 February 2028 ([Let's Encrypt](https://letsencrypt.org/2026/10/07/64-day-certs)).
+>
+> **The plain page now points at the HTTPS one, for the microphone only.** This changes the
+> rule below that no page advertises HTTPS. HTTP is still never redirected. A box serving a
+> certificate under `--domain` writes its HTTPS address on the microphone button
+> (`data-secure`), and the front page's policy allows one picture from that address.
+> `talk.js` loads the box's icon from there; only if it arrives does a tap go to the HTTPS
+> page. A certificate that has run out fails that check and the recorder button stays.
+> `--public-https-port` (default 443) is the port written into that address. Run in headless
+> Chromium on the build machine; not on a phone. Whether an iPhone allows the microphone
+> inside its Wi-Fi sign-in sheet has not been tried.
+>
+> Renewal: [`scripts/box_install_certificate.sh`](../scripts/box_install_certificate.sh) puts
+> a newer certificate on a box from a stick or a web address and restarts the web service,
+> which reads the certificate once at start. Nothing yet issues on a schedule.
+
 **Decision: the hub serves HTTPS when a certificate is present and HTTP always. The
 certificate is a Let's Encrypt certificate obtained by DNS-01 somewhere with internet, and
 delivered to the hub like content. The hub never speaks ACME, and HTTP is never redirected.**

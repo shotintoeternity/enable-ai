@@ -1,7 +1,7 @@
-"""Build the first Enable AI Debian hub OS image artifact.
+"""Build the first Village Well Debian hub OS image artifact.
 
 The real build path is intentionally plain: debootstrap a minimal Debian root, install a
-kernel, add the Enable AI boot/state files, create a UEFI disk image with the partition layout
+kernel, add the Village Well boot/state files, create a UEFI disk image with the partition layout
 from docs/OS_IMAGE.md, and publish hashes plus a build record. It expects to run as root on a
 Linux builder or inside a privileged/containerized Linux build environment.
 """

@@ -30,6 +30,45 @@ cannot ship without.
    It is tested against stand-in programs only. **Whisper and Piper have never been run**:
    `scripts/hub_listen.py` and `scripts/hub_speak.py` are written from their documentation
    and are the first thing to run on a real box. Only one English voice is licence-cleared.
+   Tried by the owner on an iPhone on 7 December 2026 (from a test page, not a hub): the
+   microphone button opened the **video camera**, not a sound recorder. The hub accepts the
+   clip and keeps its sound as a fallback. The owner's direction: a real button. `talk.js` now
+   makes a live tap-to-talk microphone on an HTTPS page; it has not been run in a browser.
+   **HTTPS is therefore no longer parked.** The hub already serves it when given a
+   certificate ([`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#serving-over-https)); what is
+   missing is a certificate and a way to renew it on a box with no internet.
+   **The domain is `villagewellproject.org`**, bought by the owner on 13 December 2026; every
+   box answers as `box.villagewellproject.org` on its own Wi-Fi. `scripts/issue_certificate.sh`
+   gets the certificate on a machine with internet. It was run on the AWS build machine on
+   13 December 2026: the certificate is in `/library/tls` on the kept volume, **runs out on
+   13 March 2027**, and the web tool served the front page with it there (checked with curl
+   on the same machine, not from a phone). No box has it.
+   Built and run on the build machine the same day (Debian 12, headless Chromium 156, a fake
+   microphone, a stand-in for Whisper):
+   - **The way from the plain page to the microphone.** A box serving a certificate puts its
+     HTTPS address on the microphone button. `talk.js` asks that address for the box's icon
+     first; only if it arrives does a tap go to the HTTPS page, which starts listening at
+     once. Tap, tap again, and the question page opened. With an HTTPS address that did not
+     answer, the plain page stayed as it was. Nothing is redirected.
+   - **`scripts/setup_box.sh`**: plain Debian to a box. Run with `WIFI=no`: the web service,
+     the firewall rules and the certificate timer came up. **The access point and name
+     service part has never run**; there is no machine with a radio. It answers every name
+     with the box, which is how `box.villagewellproject.org` resolves offline.
+   - **`scripts/box_install_certificate.sh`**: a box takes a newer certificate from a stick
+     or, when it happens to be online, from a web address, checks it and restarts the web
+     service. Run: installed, refused a certificate for another name, did nothing for one no
+     newer, opened a sealed file, and treated "not online" as normal.
+   **Renewal, as decided by Claude on the owner's "just make this happen":** certificates are
+   issued in one place with `issue_certificate.sh` (`SEAL_WITH=` makes the sealed copy); boxes
+   only receive them and never hold the Cloudflare token. **Not done: nothing runs the
+   issuing on a schedule or publishes the sealed file anywhere**, so the certificate still
+   ends on 13 March 2027 unless someone runs it. Not tried: a phone, Safari, an iPhone's Wi-Fi
+   sign-in window (which may not allow the microphone at all), real Whisper.
+   The lifetimes: Let's Encrypt certificates last 90 days today, 64 days from
+   10 February 2027 and 45 days from 16 February 2028, and no public authority may issue
+   longer than 47 days from March 2029. A box that is never online needs a new certificate
+   carried to it that often.
+   Not tried on Android.
 
 Also required: the Wi-Fi access point, and a setup script that installs the services on
 plain Debian. Both are
@@ -44,7 +83,6 @@ rows under [The product UI](#the-product-ui).
   setup script instead; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md))
 - hardware beyond the two reference boxes, and the model API for third-party clients
 - reproducible-build proofs
-- HTTPS
 - capture plans and validators for hardware that has not been bought
 
 Rows for parked work further down this file are kept as a record, not as a to-do list.

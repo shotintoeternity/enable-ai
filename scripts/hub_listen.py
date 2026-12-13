@@ -36,7 +36,8 @@ def main():
         wav = Path(work) / "in.wav"
         subprocess.run(
             [args.ffmpeg, "-loglevel", "error", "-y", "-i", args.recording,
-             "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
+             # Some phones hand over a video when asked for a recording; only its sound is used.
+             "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
             check=True,
         )
         subprocess.run(

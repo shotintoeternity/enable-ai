@@ -1,4 +1,4 @@
-"""Apply a validated Enable AI USB update bundle to a local disk image.
+"""Apply a validated Village Well USB update bundle to a local disk image.
 
 This is the first local installer proof for WP1. It validates the same bundle format accepted
 from USB media, writes the root artifact into the inactive root slot in a local image, and

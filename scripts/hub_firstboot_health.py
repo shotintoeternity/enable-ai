@@ -657,7 +657,7 @@ def _now():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Enable AI hub first boot health mark")
+    parser = argparse.ArgumentParser(description="Village Well hub first boot health mark")
     parser.add_argument("--root", default="/", help="filesystem root, for testing off a hub")
     parser.add_argument("--now", help="fixed timestamp, for reproducible test output")
     parser.add_argument(

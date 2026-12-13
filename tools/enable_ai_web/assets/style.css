@@ -1,4 +1,4 @@
-/* Enable AI hub interface.
+/* The Village Well interface.
 
    Every byte of this is served by the hub. No font is fetched, no stylesheet is imported, no
    image is requested from anywhere: `scripts/validate_no_external_origins.py` fails the build
@@ -1496,4 +1496,46 @@ p {
   display: block;
   width: 100%;
   margin-top: var(--s3);
+}
+
+/* The live microphone, where the page is served over HTTPS and talk.js can make one. It wears
+   what the file field's label wears. While it is listening the disc turns from blue to a
+   warm red and pulses, so the state shows without a word. */
+
+.talk .mic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 0;
+  padding: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border-radius: 0;
+}
+
+.talk .mic:focus-visible svg {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.talk.recording svg {
+  background: #b93a0a;
+  color: #ffffff;
+  animation: listening 1.2s ease-in-out infinite;
+}
+
+@keyframes listening {
+  50% {
+    box-shadow: 0 0 0 0.9rem rgba(185, 58, 10, 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk.recording svg {
+    animation: none;
+    box-shadow: 0 0 0 0.6rem rgba(185, 58, 10, 0.25);
+  }
 }

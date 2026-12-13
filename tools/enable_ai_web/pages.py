@@ -617,15 +617,19 @@ FILES_TILE = ("/files", "files", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 
               'a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>')
 
 
-def _talk_form(words, unheard=False):
+def _talk_form(words, unheard=False, secure=None):
     """The microphone. It opens the phone's own recorder and sends what comes back.
 
     A file field rather than a live microphone, because a browser only allows a live one on
     an HTTPS page and a hub on its own Wi-Fi is not one. The whole round button is the field's
     label; `talk.js` sends the recording the moment there is one, and without script the
     button underneath does.
+
+    `secure` is the hub's own HTTPS address, when it is serving a certificate. It rides on
+    the form as `data-secure`, and `talk.js` uses it to offer the live microphone from the
+    plain page: it checks the HTTPS page answers, and only then sends the tap there.
     """
-    return """      <form class="talk" method="post" action="{action}" enctype="multipart/form-data">
+    return """      <form class="talk" method="post" action="{action}"{secure} enctype="multipart/form-data">
         <label>
           <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
           <span>{talk}</span>
@@ -635,6 +639,13 @@ def _talk_form(words, unheard=False):
       </form>
 """.format(
         action=words.link("/listen"),
+        secure=(
+            ' data-secure="{0}" data-secure-page="{1}"'.format(
+                _attr(secure), _attr(secure + words.link("/"))
+            )
+            if secure
+            else ""
+        ),
         talk=_text(words["talk"]),
         ask=_text(words["ask"]),
         unheard=(
@@ -750,7 +761,7 @@ def welcome_page(hub, from_portal=False, words=None, here=None, files=False, unh
 {talk}{ask}{tiles}{examples}{portal_note}    </div>
   </main>
 {talk_script}""".format(
-        talk=_talk_form(words, unheard) if hub.get("talks") else "",
+        talk=_talk_form(words, unheard, hub.get("secure")) if hub.get("talks") else "",
         talk_script='  <script src="/talk.js" defer></script>\n' if hub.get("talks") else "",
         picker=language_form(words, here),
         # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the

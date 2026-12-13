@@ -173,3 +173,31 @@ def test_pressing_play_twice_makes_the_voice_once(voice):
 
 def test_markup_is_not_read_aloud():
     assert speakable("## Steps\n* **Boil** `it` [C12]") == "Steps\n Boil it"
+
+
+def test_a_hub_serving_https_tells_the_microphone_where_and_nothing_else(voice):
+    """The plain page names the HTTPS page for `talk.js` to check; nothing is redirected."""
+    interface = HubInterface(hub_config(secure="https://box.example.org"), LIBRARY, voice=voice)
+    try:
+        response = interface.respond("/", {"lang": ["fr"]})
+        page = response.body.decode("utf-8")
+        assert response.status == 200
+        assert 'data-secure="https://box.example.org"' in page
+        assert 'data-secure-page="https://box.example.org/?lang=fr"' in page
+        # The check loads one picture from there, so the front page alone allows it.
+        policy = response.headers["Content-Security-Policy"]
+        assert "img-src 'self' data: https://box.example.org;" in policy
+        assert "https://box.example.org" not in (
+            interface.respond("/library", {}).headers["Content-Security-Policy"]
+        )
+    finally:
+        interface.desk.close()
+
+
+def test_a_hub_without_https_says_nothing_about_it(interface):
+    try:
+        response = interface.respond("/", {})
+        assert "data-secure" not in response.body.decode("utf-8")
+        assert "https://" not in response.headers["Content-Security-Policy"]
+    finally:
+        interface.desk.close()

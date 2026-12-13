@@ -358,7 +358,7 @@ def install(options):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Enable AI hub update service")
+    parser = argparse.ArgumentParser(description="Village Well hub update service")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--from-usb", action="store_true", help="scan removable media for a bundle")
     source.add_argument("--bundle", help="install this bundle directory or tar")

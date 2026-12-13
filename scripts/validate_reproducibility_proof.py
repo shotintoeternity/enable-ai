@@ -1,4 +1,4 @@
-"""Validate an Enable AI third-party reproducibility proof packet.
+"""Validate a Village Well third-party reproducibility proof packet.
 
 The proof is a JSON record produced by someone rebuilding a hub from published material.
 By default this command validates the record shape. With --root it also verifies artifact
