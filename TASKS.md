@@ -20,11 +20,16 @@ cannot ship without.
    text up to 25 MB each, kept under `uploads/` in the library. Everyone on the hub sees every
    file and the page says so. Nobody can delete one from the interface. Run in tests and over
    a loopback socket, never from a phone.
-5. **A very simple interface for people new to phones and the internet.** The front page is
-   now a language pill, the question box and three picture tiles for the shelves, light by
-   default. Looked at as a 390 px render in English and Arabic, never on a phone. Still to
-   The answer page and the page header follow the same look; the book and shelf pages keep
-   their old layout.
+5. **A very simple interface for people new to phones and the internet.** Every page now has
+   the front page's look (13 December 2026): a home button and the language pill, a sans
+   heading, one pill to type in with one blue button, and a white rounded card for anything
+   that can be tapped. Book rows show the title and author only; line numbers are hidden in
+   the reading view; the film player fits the screen. The Files tile, the Files page and the
+   microphone label are translated in all 58 languages (unreviewed, like the rest).
+   Looked at as 390 px screenshots from headless Chromium on the build machine, against the
+   real library, in English, Arabic, Zulu and dark mode. **Never on a phone.** Japanese could
+   not be checked there (the machine has no CJK font). Still English everywhere: the
+   browser's own "Choose File" button, and the word "hub" in several sentences.
 6. **Talking and hearing.** The hub's side is built (7 December 2026): a microphone on the
    front page that opens the phone's recorder, `/listen`, and a player on finished answers.
    It is tested against stand-in programs only. **Whisper and Piper have never been run**:

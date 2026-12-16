@@ -1539,3 +1539,233 @@ p {
     box-shadow: 0 0 0 0.6rem rgba(185, 58, 10, 0.25);
   }
 }
+
+/* -- the shelves, the reading page and the small pages, finished ----------------------------
+
+   13 December 2026. The same few shapes as the front page everywhere: a sans heading, a
+   pill to type in with the one blue button, and a white rounded card for anything that can
+   be tapped. Serif is kept for words that come out of a book, and for nothing else. */
+
+h1,
+.packname {
+  font-family: var(--sans);
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 7vw, 2.25rem);
+  margin-top: var(--s4);
+}
+
+.packname {
+  font-size: 1.125rem;
+  margin-top: var(--s4);
+}
+
+/* Looking inside the books: the front page's box, one size down. */
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: center;
+}
+
+.find label {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.find input[type="search"] {
+  min-height: 3.5rem;
+  padding: 0 var(--s3);
+  font-family: var(--sans);
+  background: var(--raise);
+  border: 2px solid var(--field-edge);
+  border-radius: 1.875rem;
+}
+
+.find input[type="search"]:focus {
+  border-color: var(--accent);
+}
+
+.find button {
+  min-height: 3.5rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 1.875rem;
+}
+
+.searched {
+  border-radius: 1.25rem;
+}
+
+/* Anything in a list that can be tapped is a card with room for a thumb. */
+.packs li + li,
+.examples li + li {
+  margin-top: var(--s2);
+  border-top: 0;
+}
+
+.packs a,
+.examples a,
+.action {
+  min-height: 3.5rem;
+  padding: var(--s3);
+  background: var(--raise);
+  border: 0;
+  border-radius: 1.25rem;
+}
+
+.packs .title,
+.examples a,
+.action .label {
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.packs .meta {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.packs .meta:empty {
+  display: none;
+}
+
+.packs a:hover,
+.packs a:focus-visible,
+.examples a:hover,
+.examples a:focus-visible {
+  background: var(--edge);
+}
+
+/* The one way out of a page that has nothing else on it. */
+.action {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 1.875rem;
+}
+
+.action .detail {
+  color: inherit;
+}
+
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 var(--s3);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--raise);
+  border-radius: 1.5rem;
+}
+
+/* Reading. Line numbers are how a citation finds its passage; a reader never asked for
+   them, so on a phone they are not shown. The passage a question pointed at stays lit. */
+.block .lines {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.block.cited {
+  border: 0;
+  border-radius: 0.75rem;
+  padding: var(--s2) var(--s3);
+}
+
+.record {
+  padding: var(--s3);
+  background: var(--raise);
+  border-radius: 1.25rem;
+}
+
+/* Choosing a file: the browser's own button, made to look like the rest. */
+.addfile input[type="file"]::file-selector-button {
+  min-height: 3rem;
+  margin-inline-end: var(--s3);
+  padding: 0 var(--s3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--field-edge);
+  border-radius: 1.5rem;
+}
+
+.addfile + .lede,
+.addfile + p {
+  margin-top: var(--s4);
+}
+
+/* A title's own page: its name in the same voice as every other heading, and a player that
+   fits the screen it is on. */
+.booktitle,
+.byline {
+  font-family: var(--sans);
+}
+
+.byline {
+  font-size: 1.0625rem;
+}
+
+.player {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: var(--s3) 0;
+}
+
+video.player {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  border-radius: 1.25rem;
+}
+
+.record summary {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.record {
+  margin-top: var(--s2);
+  padding: 0 var(--s3);
+}
+
+.record dl {
+  padding-bottom: var(--s2);
+}
+
+/* A passage a question found: a card of its own, with the book's name in the page's voice
+   and the book's words in the book's. */
+.sources li + li {
+  margin-top: var(--s2);
+}
+
+.sources .title {
+  font-family: var(--sans);
+  font-weight: 600;
+}

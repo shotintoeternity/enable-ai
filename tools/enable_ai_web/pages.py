@@ -1673,16 +1673,10 @@ def library_page(hub, packs, searchable=True, words=None, here=None):
             # It is on `/music`, which is one tap away and says so.
             if shelf_of(title) != "books":
                 continue
-            licence = title.get("licence") or {}
-            meta = " &middot; ".join(
-                _text(part)
-                for part in (
-                    title.get("author"),
-                    title.get("kind"),
-                    licence.get("name") or licence.get("expression"),
-                )
-                if part
-            )
+            # The author and nothing else. What kind of file it is and its licence are on
+            # the book's own page; on every row of a long list they are the same two phrases
+            # over and over, between a reader and the names of the books.
+            meta = _text(title.get("author")) if title.get("author") else ""
             titles.append(
                 """        <li><a href="{href}">
           <span class="title">{label}</span>
@@ -1706,11 +1700,9 @@ def library_page(hub, packs, searchable=True, words=None, here=None):
         if not titles:
             continue
 
-        notes = (
-            "<p class=\"packmeta\">{0}</p>".format(_text(pack.get("notes")))
-            if pack.get("notes")
-            else ""
-        )
+        # A pack's notes are for whoever built it (how it was fetched, what was left out).
+        # They are in the manifest, and no longer between a reader and the list.
+        notes = ""
         sections.append(
             # `packname` and `packmeta` say, to anything reading this page, that these words
             # came off a pack manifest rather than out of this interface. That is what the
@@ -1881,7 +1873,13 @@ def title_page(hub, pack, title, blocks, cited=None, words=None, here=None, medi
     origin = " &middot; ".join(
         _text(part)
         for part in (
-            ", ".join(language_names(title.get("languages"))),
+            # "mul", "und" and "zxx" are catalogue codes for many, unknown and no language.
+            # They are not names, and a reader should not be shown them.
+            ", ".join(
+                language_names(
+                    [c for c in (title.get("languages") or []) if c not in ("mul", "und", "zxx")]
+                )
+            ),
             licence_label,
             upstream.get("name"),
         )

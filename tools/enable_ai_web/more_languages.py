@@ -833,3 +833,63 @@ CORE = {
                       "Dema mar mirovekî dilehîne çi divê bê kirin?", "Çima nan werimî dibe?"),
     },
 }
+
+
+#: The Files shelf and the microphone, added on 13 December 2026 so that the fourth tile and
+#: the round button are not the only English words on a front page in these languages.
+#: Unreviewed, like everything above: written by the same model, checked by no speaker. The
+#: notice matters most, because it is what tells a person that everyone can see their file.
+#: Order: files, files_add, files_notice, files_none, talk.
+_FILES_AND_TALK = {
+    "am": ("ፋይሎች", "ፋይል ጨምር", "ይህን መሣሪያ የሚጠቀም ሁሉ እዚህ የተጨመሩትን ፋይሎች ማየት ይችላል።", "እስካሁን ምንም ፋይል የለም።", "ነክተው ይናገሩ"),
+    "az": ("Fayllar", "Fayl əlavə et", "Bu cihazdan istifadə edən hər kəs bura əlavə olunan faylları görə bilər.", "Hələ fayl yoxdur.", "Toxun və danış"),
+    "de": ("Dateien", "Datei hinzufügen", "Alle, die dieses Gerät nutzen, können die hier hinzugefügten Dateien sehen.", "Noch keine Dateien.", "Tippen und sprechen"),
+    "el": ("Αρχεία", "Προσθήκη αρχείου", "Όλοι όσοι χρησιμοποιούν αυτή τη συσκευή μπορούν να δουν τα αρχεία που προστίθενται εδώ.", "Δεν υπάρχουν αρχεία ακόμη.", "Πατήστε και μιλήστε"),
+    "fa": ("فایل‌ها", "افزودن فایل", "هر کسی که از این دستگاه استفاده می‌کند می‌تواند فایل‌های افزوده‌شده در اینجا را ببیند.", "هنوز فایلی نیست.", "لمس کنید و حرف بزنید"),
+    "gu": ("ફાઇલો", "ફાઇલ ઉમેરો", "આ ઉપકરણ વાપરનાર દરેક વ્યક્તિ અહીં ઉમેરેલી ફાઇલો જોઈ શકે છે.", "હજી કોઈ ફાઇલ નથી.", "ટૅપ કરો અને બોલો"),
+    "ha": ("Fayiloli", "Ƙara fayil", "Duk wanda yake amfani da wannan na'ura zai iya ganin fayilolin da aka ƙara a nan.", "Babu fayil tukuna.", "Taɓa ka yi magana"),
+    "he": ("קבצים", "הוספת קובץ", "כל מי שמשתמש במכשיר הזה יכול לראות את הקבצים שנוספו כאן.", "אין עדיין קבצים.", "הקישו ודברו"),
+    "ht": ("Fichye", "Ajoute yon fichye", "Tout moun ki sèvi ak aparèy sa a ka wè fichye yo ajoute isit la.", "Poko gen fichye.", "Peze epi pale"),
+    "ig": ("Faịlụ", "Tinye faịlụ", "Onye ọ bụla na-eji ngwaọrụ a nwere ike ịhụ faịlụ ndị e tinyere ebe a.", "Enwebeghị faịlụ.", "Pịa ma kwuo okwu"),
+    "it": ("File", "Aggiungi un file", "Chiunque usi questo dispositivo può vedere i file aggiunti qui.", "Ancora nessun file.", "Tocca e parla"),
+    "ja": ("ファイル", "ファイルを追加", "この機器を使う人はだれでも、ここに追加されたファイルを見ることができます。", "まだファイルはありません。", "タップして話す"),
+    "jv": ("Berkas", "Tambah berkas", "Saben wong sing nganggo piranti iki bisa ndeleng berkas sing ditambahake ing kene.", "Durung ana berkas.", "Tutul banjur ngomong"),
+    "kk": ("Файлдар", "Файл қосу", "Осы құрылғыны пайдаланатын әркім мұнда қосылған файлдарды көре алады.", "Әзірге файл жоқ.", "Түртіп, сөйлеңіз"),
+    "km": ("ឯកសារ", "បន្ថែមឯកសារ", "អ្នកគ្រប់គ្នាដែលប្រើឧបករណ៍នេះអាចមើលឃើញឯកសារដែលបានបន្ថែមនៅទីនេះ។", "មិនទាន់មានឯកសារទេ។", "ចុច ហើយនិយាយ"),
+    "kn": ("ಫೈಲ್‌ಗಳು", "ಫೈಲ್ ಸೇರಿಸಿ", "ಈ ಸಾಧನವನ್ನು ಬಳಸುವ ಪ್ರತಿಯೊಬ್ಬರೂ ಇಲ್ಲಿ ಸೇರಿಸಿದ ಫೈಲ್‌ಗಳನ್ನು ನೋಡಬಹುದು.", "ಇನ್ನೂ ಯಾವುದೇ ಫೈಲ್‌ಗಳಿಲ್ಲ.", "ಟ್ಯಾಪ್ ಮಾಡಿ ಮಾತನಾಡಿ"),
+    "ko": ("파일", "파일 추가", "이 기기를 쓰는 사람은 누구나 여기에 추가된 파일을 볼 수 있습니다.", "아직 파일이 없습니다.", "누르고 말하기"),
+    "ku": ("Pel", "Pelekê zêde bike", "Her kesê ku vê amûrê bi kar tîne dikare pelên li vir hatine zêdekirin bibîne.", "Hê pel tune ne.", "Bitikîne û biaxive"),
+    "mg": ("Rakitra", "Hanampy rakitra", "Izay rehetra mampiasa ity fitaovana ity dia afaka mahita ny rakitra ampiana eto.", "Tsy mbola misy rakitra.", "Tsindrio dia mitenena"),
+    "ml": ("ഫയലുകൾ", "ഫയൽ ചേർക്കുക", "ഈ ഉപകരണം ഉപയോഗിക്കുന്ന എല്ലാവർക്കും ഇവിടെ ചേർത്ത ഫയലുകൾ കാണാം.", "ഇതുവരെ ഫയലുകളൊന്നുമില്ല.", "ടാപ്പ് ചെയ്ത് സംസാരിക്കുക"),
+    "mr": ("फाइल्स", "फाइल जोडा", "हे उपकरण वापरणारा प्रत्येकजण येथे जोडलेल्या फाइल्स पाहू शकतो.", "अजून कोणतीही फाइल नाही.", "टॅप करा आणि बोला"),
+    "ms": ("Fail", "Tambah fail", "Semua orang yang menggunakan peranti ini boleh melihat fail yang ditambah di sini.", "Belum ada fail.", "Ketik dan bercakap"),
+    "my": ("ဖိုင်များ", "ဖိုင်ထည့်ရန်", "ဤစက်ကို သုံးသူတိုင်း ဤနေရာတွင် ထည့်ထားသော ဖိုင်များကို မြင်နိုင်သည်။", "ဖိုင် မရှိသေးပါ။", "နှိပ်ပြီး ပြောပါ"),
+    "ne": ("फाइलहरू", "फाइल थप्नुहोस्", "यो उपकरण प्रयोग गर्ने सबैले यहाँ थपिएका फाइलहरू हेर्न सक्छन्।", "अहिलेसम्म कुनै फाइल छैन।", "ट्याप गरेर बोल्नुहोस्"),
+    "nl": ("Bestanden", "Bestand toevoegen", "Iedereen die dit apparaat gebruikt, kan de bestanden zien die hier zijn toegevoegd.", "Nog geen bestanden.", "Tik en praat"),
+    "ny": ("Mafayilo", "Onjezani fayilo", "Aliyense amene amagwiritsa ntchito chipangizochi atha kuona mafayilo amene awonjezedwa pano.", "Palibe mafayilo pakali pano.", "Dinani ndipo lankhulani"),
+    "om": ("Faayiloota", "Faayilii dabali", "Namni meeshaa kana fayyadamu hundi faayiloota asitti dabalaman arguu danda'a.", "Hanga ammaatti faayiliin hin jiru.", "Tuqiitii dubbadhu"),
+    "pa": ("ਫਾਈਲਾਂ", "ਫਾਈਲ ਜੋੜੋ", "ਇਸ ਯੰਤਰ ਨੂੰ ਵਰਤਣ ਵਾਲਾ ਹਰ ਕੋਈ ਇੱਥੇ ਜੋੜੀਆਂ ਫਾਈਲਾਂ ਦੇਖ ਸਕਦਾ ਹੈ।", "ਅਜੇ ਕੋਈ ਫਾਈਲ ਨਹੀਂ।", "ਟੈਪ ਕਰੋ ਅਤੇ ਬੋਲੋ"),
+    "pl": ("Pliki", "Dodaj plik", "Każdy, kto korzysta z tego urządzenia, może zobaczyć dodane tutaj pliki.", "Nie ma jeszcze plików.", "Dotknij i mów"),
+    "ps": ("فایلونه", "فایل اضافه کړئ", "هر څوک چې دا وسیله کاروي دلته اضافه شوي فایلونه لیدلی شي.", "تر اوسه هېڅ فایل نشته.", "ټک وکړئ او خبرې وکړئ"),
+    "ro": ("Fișiere", "Adaugă un fișier", "Oricine folosește acest dispozitiv poate vedea fișierele adăugate aici.", "Încă nu există fișiere.", "Atinge și vorbește"),
+    "rw": ("Amadosiye", "Ongeraho dosiye", "Umuntu wese ukoresha iki gikoresho ashobora kubona amadosiye yongewe hano.", "Nta dosiye irahari.", "Kanda maze uvuge"),
+    "si": ("ගොනු", "ගොනුවක් එක් කරන්න", "මෙම උපාංගය භාවිත කරන සෑම කෙනෙකුටම මෙහි එක් කළ ගොනු දැකිය හැකිය.", "තවම ගොනු නැත.", "තට්ටු කර කතා කරන්න"),
+    "sn": ("Mafaira", "Wedzera faira", "Munhu wese anoshandisa mudziyo uyu anogona kuona mafaira akawedzerwa pano.", "Hapasati pava nemafaira.", "Bata utaure"),
+    "so": ("Faylal", "Ku dar fayl", "Qof kasta oo isticmaala qalabkan wuu arki karaa faylasha halkan lagu daray.", "Weli fayl ma jiro.", "Taabo oo hadal"),
+    "ta": ("கோப்புகள்", "கோப்பைச் சேர்", "இந்தக் கருவியைப் பயன்படுத்தும் அனைவரும் இங்கே சேர்க்கப்பட்ட கோப்புகளைப் பார்க்க முடியும்.", "இன்னும் கோப்புகள் இல்லை.", "தட்டிப் பேசுங்கள்"),
+    "te": ("ఫైళ్లు", "ఫైల్ జోడించండి", "ఈ పరికరాన్ని వాడే ప్రతి ఒక్కరూ ఇక్కడ జోడించిన ఫైళ్లను చూడగలరు.", "ఇంకా ఫైళ్లు లేవు.", "నొక్కి మాట్లాడండి"),
+    "th": ("ไฟล์", "เพิ่มไฟล์", "ทุกคนที่ใช้อุปกรณ์นี้สามารถเห็นไฟล์ที่เพิ่มไว้ที่นี่ได้", "ยังไม่มีไฟล์", "แตะแล้วพูด"),
+    "tl": ("Mga file", "Magdagdag ng file", "Makikita ng lahat ng gumagamit ng device na ito ang mga file na idinagdag dito.", "Wala pang file.", "I-tap at magsalita"),
+    "tr": ("Dosyalar", "Dosya ekle", "Bu cihazı kullanan herkes buraya eklenen dosyaları görebilir.", "Henüz dosya yok.", "Dokun ve konuş"),
+    "uk": ("Файли", "Додати файл", "Усі, хто користується цим пристроєм, можуть бачити додані тут файли.", "Файлів ще немає.", "Торкніться і говоріть"),
+    "uz": ("Fayllar", "Fayl qoʻshish", "Bu qurilmadan foydalanadigan har bir kishi shu yerga qoʻshilgan fayllarni koʻra oladi.", "Hozircha fayl yoʻq.", "Bosing va gapiring"),
+    "vi": ("Tệp", "Thêm tệp", "Mọi người dùng thiết bị này đều có thể xem các tệp được thêm vào đây.", "Chưa có tệp nào.", "Chạm và nói"),
+    "xh": ("Iifayile", "Yongeza ifayile", "Wonke umntu osebenzisa esi sixhobo angazibona iifayile ezongezwe apha.", "Akukabikho zifayile.", "Cofa uze uthethe"),
+    "yo": ("Àwọn fáìlì", "Fi fáìlì kún un", "Gbogbo ẹni tó ń lo ẹ̀rọ yìí lè rí àwọn fáìlì tí a fi kún ibí.", "Kò sí fáìlì kankan síbẹ̀.", "Tẹ̀ ẹ́ kí o sì sọ̀rọ̀"),
+    "zu": ("Amafayela", "Engeza ifayela", "Wonke umuntu osebenzisa le divayisi angabona amafayela afakwe lapha.", "Awekho amafayela okwamanje.", "Thepha bese ukhuluma"),
+}
+
+for _code, _words in _FILES_AND_TALK.items():
+    CORE[_code].update(
+        zip(("files", "files_add", "files_notice", "files_none", "talk"), _words)
+    )
