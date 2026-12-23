@@ -57,6 +57,11 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   h1, h2, h3 { text-wrap: balance; }
   .hero h1 { font-size: clamp(36px, 3.9vw, 56px); }
+  /* the hero ends under the phone, so the next heading shows on the first screen */
+  main > section.hero.hero--split { height: auto; min-height: 0; padding-bottom: var(--s-7); }
+  main > section.hero.hero--split .hero__media { height: auto; min-height: 0; flex: none; padding-bottom: var(--s-6); }
+  main > section#interface { padding-top: var(--s-8); padding-bottom: var(--s-8); }
+  @media (max-width: 639px) { main > section#interface { padding-top: var(--s-5); } main > section.hero.hero--split { padding-bottom: var(--s-5); } }
   @media (max-width: 639px) { .hero h1 { font-size: 30px; } .hero .hero__lead { font-size: 16px; } .hero .btn-row { gap: var(--s-3); } }
   p, li { text-wrap: pretty; }
   .rows__value, .ui-win__age, .ui-term__t { font-variant-numeric: tabular-nums; }
@@ -67,7 +72,7 @@
   /* the hero's phone: the box's own front page as live HTML (tools/enable_ai_web, 13 December 2026) */
   .hero__media { display: flex; justify-content: center; align-items: flex-start; }
   .hero__media > .device { position: relative; inset: auto; margin: var(--s-7) 0 0; flex: none; width: 300px; padding: 10px; border-radius: 44px; background: #10212b; box-shadow: 0 30px 60px -24px rgb(74 52 20 / .35); }
-  .device__screen { height: clamp(420px, calc(100svh - 320px), 600px); overflow: hidden; border-radius: 34px; background: #f4f6f8; color: #10212b; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; font: 15px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+  .device__screen { height: 470px; overflow: hidden; border-radius: 34px; background: #f4f6f8; color: #10212b; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; font: 15px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
   .device__lang { align-self: flex-end; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid #dce3e9; font-size: 13px; }
   .device__talk { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 0 6px; font-size: 16px; }
   .device__mic { width: 84px; height: 84px; border-radius: 50%; background: #0b5fff; display: grid; place-items: center; }
@@ -124,7 +129,7 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#interface">Interface</a></div>
+      <div class="nav__item"><a class="nav__link" href="#interface">Answers</a></div>
       <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
       <div class="nav__item"><a class="nav__link" href="#hardware">Hardware</a></div>
     </nav>
@@ -143,7 +148,7 @@
       <div class="hero__text span-5">
         <h1 id="hero-h">Offline and open source AI, books, music, and videos for remote villages</h1>
         <p class="hero__lead">Helping the developing world connect to the information they care about.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="link" href="#interface">See the interface</a></div>
+        <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="link" href="#interface">See how it answers</a></div>
       </div>
       <div class="hero__media frame span-6 start-7">
         <div class="device ui" role="img" aria-label="The Village Well's front page on a phone: a microphone to tap and talk, a box to type a question, and tiles for books, film and music">
@@ -165,80 +170,11 @@
     </div></div>
   </section>
 
-  <section class="section" id="interface" aria-labelledby="interface-h">
+  <section class="section" id="interface" style="height: auto" aria-labelledby="interface-h">
     <div class="wrap">
       <div class="grid">
         <h2 id="interface-h" class="span-5">Answers come from the AI and books</h2>
         <p class="span-6 start-7">Ask out loud or type. The Village Well searches its own library, writes a short answer and shows the passage it used, so the reader can open the book and check. <a class="link" href="#hardware">See the hardware</a></p>
-      </div>
-      <div class="ui app fill" role="img" aria-label="The library on the box, with Three Hundred Aesop's Fables open, beside an answer about the fox and the grapes that cites that book" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Open" data-work="Reading" data-done="Cited">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Library <i>/</i> <b>Books</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Find a book</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 4c-1.4-1-3.4-1.3-5.4-1v8.7c2-.3 4 0 5.4 1 1.4-1 3.4-1.3 5.4-1V3c-2-.3-4 0-5.4 1zM8 4v8.7"/></svg>Books<em>12</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="2"/><path d="M6.8 6.3v3.4l3-1.7z"/></svg>Film<em>36</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M6 12V4l7-1.5v8"/><circle cx="4.3" cy="12" r="1.7"/><circle cx="11.3" cy="10.5" r="1.7"/></svg>Music<em>18</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Files</span>
-                <span class="ui-win__label">Shelves</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Children</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Fiction</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Author</span><span>Title</span><span>Status</span><span>Year</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">GT</span><span class="ui-win__who">Aesop, tr. Townsend</span><span class="ui-win__sub">Three Hundred Aesop’s Fables</span><span class="ui-win__st" data-st>Open</span><span class="ui-win__age">1867</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">LC</span><span class="ui-win__who">Lewis Carroll</span><span class="ui-win__sub">Alice’s Adventures in Wonderland</span><span class="ui-win__st" data-st>Open</span><span class="ui-win__age">1865</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">JB</span><span class="ui-win__who">J. M. Barrie</span><span class="ui-win__sub">Peter Pan</span><span class="ui-win__st" data-st>Open</span><span class="ui-win__age">1911</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">MT</span><span class="ui-win__who">Mark Twain</span><span class="ui-win__sub">The Adventures of Tom Sawyer</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1876</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">LM</span><span class="ui-win__who">L. M. Montgomery</span><span class="ui-win__sub">Anne of Green Gables</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1908</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">AD</span><span class="ui-win__who">Arthur Conan Doyle</span><span class="ui-win__sub">The Adventures of Sherlock Holmes</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1892</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">HW</span><span class="ui-win__who">H. G. Wells</span><span class="ui-win__sub">The Time Machine</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1895</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">RS</span><span class="ui-win__who">R. L. Stevenson</span><span class="ui-win__sub">Dr Jekyll and Mr Hyde</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1886</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">MS</span><span class="ui-win__who">Mary Shelley</span><span class="ui-win__sub">Frankenstein</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1818</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">JA</span><span class="ui-win__who">Jane Austen</span><span class="ui-win__sub">Pride and Prejudice</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1813</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">JM</span><span class="ui-win__who">John Stuart Mill</span><span class="ui-win__sub">On Liberty</span><span class="ui-win__st is-done" data-st>Cited</span><span class="ui-win__age">1859</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head">
-              <span class="ui-agent" aria-hidden="true"></span>
-              <div class="ui-title">The Village Well</div>
-              <span class="ui-chat__online">On this box</span>
-              <span class="ui-spacer"></span>
-            </div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">English</div>
-              <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">What is the lesson of the fox and the grapes?</span></div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-chat__answer">The fox cannot reach the grapes, so he says they were sour anyway. The fable ends: <b>“It is easy to despise what you cannot get.”</b></span>
-                  <span class="ui-chat__srcs">
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 4c-1.4-1-3.4-1.3-5.4-1v8.7c2-.3 4 0 5.4 1 1.4-1 3.4-1.3 5.4-1V3c-2-.3-4 0-5.4 1zM8 4v8.7"/></svg>Three Hundred Aesop’s Fables</span>
-                    <span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>The Fox and the Grapes</span>
-                  </span>
-                </span>
-              </div>
-              <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Read me the whole fable</span></div>
-            </div>
-            <div class="ui-chat__input">
-              <span class="ui-chat__ph">Ask another question</span>
-              <span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -390,7 +326,7 @@
           <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
           <p class="footer__lede">Answers, books, films and music for places without internet.</p>
         </div>
-        <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#interface">Interface</a></li><li><a href="#features">Features</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#interface">Answers</a></li><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
       </div>
       <div class="footer__legal">
