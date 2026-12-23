@@ -5,6 +5,8 @@
 
 Offline AI, books, and communications for the people the cloud does not reach.
 
+Website: [villagewellproject.org](https://villagewellproject.org)
+
 One inexpensive hub per site — assembled from retired office hardware — runs a capable
 open-weights language model locally, carries an offline library of books, courses, and
 reference material, and serves both over a local mesh to devices people already own.
@@ -16,6 +18,7 @@ No connectivity. No accounts. No subscription. No data leaving the site.
 As of 7 December 2026 the project is five things: identify the reader's language, run a small
 or large model depending on the hardware, carry books, films and music, let people upload
 files, and do it through an interface simple enough for someone who has never used a phone.
+A shared chat room for people on the same box was added on 24 December 2026.
 The mesh, the terminal client, request admission modes, update bundles, reproducible-build
 proofs and HTTPS are **parked**: the code and the notes below remain, and nobody is working on
 them. The current list is at the top of [`TASKS.md`](TASKS.md).

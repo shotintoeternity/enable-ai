@@ -120,14 +120,15 @@
   main > section#hardware > .wrap { height: auto; }
   #hardware .rows > li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   #hardware .rows__value { white-space: normal; max-width: none; text-wrap: balance; }
-  main > section#pilot { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
-  main > section#pilot > .wrap { height: auto; }
+  main > section:is(#code, #pilot) { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
+  #code .btn-row { margin-top: var(--s-5); }
+  main > section:is(#code, #pilot) > .wrap { height: auto; }
   .pilot__text > p { margin: 0; font-size: 18px; line-height: 1.6; }
   .pilot__text > h2 { margin: 0 0 var(--s-5); }
   .pilot__text > p + p { margin-top: var(--s-4); }
   .pilot__photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-self: start; }
   .pilot__photos img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-md); }
-  @media (max-width: 767px) { main > section#pilot { padding-top: var(--s-8); } }
+  @media (max-width: 767px) { main > section:is(#code, #pilot) { padding-top: var(--s-8); } }
   /* the founder's card: as tall as its words */
   main > section#about { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
   main > section#about > .wrap { height: auto; }
@@ -330,6 +331,17 @@
       </div>
     </div>
   </section>
+  <section class="section" id="code" aria-labelledby="code-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="code-h" class="span-5">Open source, and free to build on</h2>
+        <div class="pilot__text span-6 start-7">
+          <p>All of our code is public on GitHub under the Apache 2.0 license. You can read it, use it to build your own box, or help us improve it.</p>
+          <div class="btn-row"><a class="btn btn--primary" href="https://github.com/shotintoeternity/enable-ai">View the code on GitHub</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="section" id="pilot" aria-labelledby="pilot-h">
     <div class="wrap">
       <div class="grid">
@@ -406,7 +418,7 @@
         </div>
         <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>The project</h3><ul><li><a href="#about">About</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>The project</h3><ul><li><a href="#about">About</a></li><li><a href="https://github.com/shotintoeternity/enable-ai">GitHub</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 The Village Well &nbsp; <a href="privacy.html">Privacy</a></span>

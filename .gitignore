@@ -55,3 +55,6 @@ examples/content-packs/uploads/
 # certificates and keys from scripts/issue_certificate.sh
 tls-out/
 certbot-state/
+
+# Cloudflare deploy tool: local account details
+.wrangler/
