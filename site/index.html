@@ -60,8 +60,8 @@
   /* the hero ends under the phone, so the next heading shows on the first screen */
   main > section.hero.hero--split { height: auto; min-height: 0; padding-bottom: var(--s-7); }
   main > section.hero.hero--split .hero__media { height: auto; min-height: 0; flex: none; padding-bottom: var(--s-6); }
-  main > section#interface { padding-top: var(--s-8); padding-bottom: var(--s-8); }
-  @media (max-width: 639px) { main > section#interface { padding-top: var(--s-5); } main > section.hero.hero--split { padding-bottom: var(--s-5); } }
+  main > section#features { padding-top: var(--s-8); }
+  @media (max-width: 639px) { main > section#features { padding-top: var(--s-5); } main > section.hero.hero--split { padding-bottom: var(--s-5); } }
   @media (max-width: 639px) { .hero h1 { font-size: 30px; } .hero .hero__lead { font-size: 16px; } .hero .btn-row { gap: var(--s-3); } }
   p, li { text-wrap: pretty; }
   .rows__value, .ui-win__age, .ui-term__t { font-variant-numeric: tabular-nums; }
@@ -129,7 +129,6 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#interface">Answers</a></div>
       <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
       <div class="nav__item"><a class="nav__link" href="#hardware">Hardware</a></div>
     </nav>
@@ -148,7 +147,7 @@
       <div class="hero__text span-5">
         <h1 id="hero-h">Help the developing world connect to the information they care about</h1>
         <p class="hero__lead">Offline and open source AI, books, music, and videos for remote villages.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="link" href="#interface">See how it answers</a></div>
+        <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
       </div>
       <div class="hero__media frame span-6 start-7">
         <div class="device ui" role="img" aria-label="The Village Well's front page on a phone: a microphone to tap and talk, a box to type a question, and tiles for books, film and music">
@@ -168,15 +167,6 @@
         </div>
       </div>
     </div></div>
-  </section>
-
-  <section class="section" id="interface" style="height: auto" aria-labelledby="interface-h">
-    <div class="wrap">
-      <div class="grid">
-        <h2 id="interface-h" class="span-5">Answers come from the AI and books</h2>
-        <p class="span-6 start-7">Ask out loud or type. The Village Well searches its own library, writes a short answer and shows the passage it used, so the reader can open the book and check. <a class="link" href="#hardware">See the hardware</a></p>
-      </div>
-    </div>
   </section>
 
   <section class="section g2" id="features" aria-labelledby="features-h">
@@ -326,7 +316,7 @@
           <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
           <p class="footer__lede">Answers, books, films and music for places without internet.</p>
         </div>
-        <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#interface">Answers</a></li><li><a href="#features">Features</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
       </div>
       <div class="footer__legal">
