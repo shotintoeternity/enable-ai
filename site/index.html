@@ -387,15 +387,18 @@
           <p class="t-lead">Our goal is to make AI and knowledge available to everyone, starting with the communities the Internet hasn’t reached. We’re looking for schools, clinics, and libraries to run the first boxes. You own the hardware and choose the books.</p>
         </div>
         <form class="form span-6 start-7" action="mailto:contactus@villagewellproject.org" method="post" enctype="text/plain" data-endpoint="" data-sent="Your partner request is in." novalidate>
-          <div class="field"><label for="f-org">Organisation</label>
-            <input id="f-org" name="organisation" type="text" autocomplete="organization" required aria-describedby="f-org-err">
+          <div class="field"><label for="f-org">Organization</label>
+            <input id="f-org" name="organization" type="text" autocomplete="organization" required aria-describedby="f-org-err">
             <p class="field__error" id="f-org-err" hidden>Write the name of your school, clinic, or group.</p></div>
           <div class="field"><label for="f-email">Email</label>
             <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
             <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like name@example.com.</p></div>
-          <div class="field"><label for="f-site">Where the box would go</label>
-            <input id="f-site" name="site" type="text" autocomplete="off" required aria-describedby="f-site-err">
-            <p class="field__error" id="f-site-err" hidden>Write the town or district, and whether it has mains power.</p></div>
+          <div class="field"><label for="f-site">Your location</label>
+            <input id="f-site" name="location" type="text" autocomplete="off" required aria-describedby="f-site-err">
+            <p class="field__error" id="f-site-err" hidden>Write your town or city, and your country.</p></div>
+          <div class="field"><label for="f-help">How would you like to help?</label>
+            <textarea id="f-help" name="help" rows="4" required placeholder="Host a box, fund the project, help with the code or translations, or something else" aria-describedby="f-help-err"></textarea>
+            <p class="field__error" id="f-help-err" hidden>Write a few words about how you’d like to help.</p></div>
           <div class="btn-row"><button class="btn btn--primary" type="submit">Join as a founding partner</button></div>
           <p class="form__status" role="status" data-form-status></p>
           <p class="t-small muted">The form opens your email app with these details filled in.</p>
