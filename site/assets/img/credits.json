@@ -1,0 +1,50 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f144264842.webp",
+   "files": [
+    "photo-f144264842-500.webp",
+    "photo-f144264842-960.webp",
+    "photo-f144264842.webp"
+   ],
+   "id": "f144264842",
+   "alt": "Raspberry Pi 5",
+   "by": "SimonWaldherr",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Raspberry_Pi_5.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f144264841.webp",
+   "files": [
+    "photo-f144264841-500.webp",
+    "photo-f144264841-960.webp",
+    "photo-f144264841.webp"
+   ],
+   "id": "f144264841",
+   "alt": "Raspberry Pi 5 SBC",
+   "by": "SimonWaldherr",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Raspberry_Pi_5_SBC.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f149565043.webp",
+   "files": [
+    "photo-f149565043-500.webp",
+    "photo-f149565043-960.webp",
+    "photo-f149565043.webp"
+   ],
+   "id": "f149565043",
+   "alt": "Raspberry Pi 5 Computer",
+   "by": "RetroEditor",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Raspberry_Pi_5_Computer.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

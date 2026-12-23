@@ -1,0 +1,9 @@
+{
+  "name": "villagewell-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "routes": [
+    { "pattern": "villagewellproject.org", "custom_domain": true },
+    { "pattern": "www.villagewellproject.org", "custom_domain": true }
+  ]
+}
