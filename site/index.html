@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Village Well: offline AI and books for remote villages</title>
+<title>The Village Well: offline, open source AI and books for remote villages</title>
 <meta name="description" content="A box on a shelf that answers questions from its own library of books, films and music, on the phones people already own, with no internet.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="The Village Well: offline AI and books for remote villages">
+<meta property="og:title" content="The Village Well: offline, open source AI and books for remote villages">
 <meta property="og:description" content="A box on a shelf that answers questions from its own library, with no internet.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -56,6 +56,8 @@
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   h1, h2, h3 { text-wrap: balance; }
+  .hero h1 { font-size: clamp(36px, 3.9vw, 56px); }
+  @media (max-width: 639px) { .hero h1 { font-size: 30px; } .hero .hero__lead { font-size: 16px; } .hero .btn-row { gap: var(--s-3); } }
   p, li { text-wrap: pretty; }
   .rows__value, .ui-win__age, .ui-term__t { font-variant-numeric: tabular-nums; }
   .hero__media, #features .panel { background: var(--p-surface); }
@@ -125,7 +127,6 @@
       <div class="nav__item"><a class="nav__link" href="#interface">Interface</a></div>
       <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
       <div class="nav__item"><a class="nav__link" href="#hardware">Hardware</a></div>
-      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
       <a class="btn btn--primary" href="#partner">Join as a founding partner</a>
@@ -141,8 +142,8 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Runs on 15 to 25&nbsp;W and never needs the internet</p>
-        <h1 id="hero-h">Offline AI and books for remote villages</h1>
-        <p class="hero__lead">A small computer on a shelf answers questions and holds books, films and music. People reach it from their own phones over its Wi-Fi, and ask in their own language.</p>
+        <h1 id="hero-h">Offline and open source AI, books, music, and videos for remote villages</h1>
+        <p class="hero__lead">People use it from phones and tablets without Internet access and can use it in their own language.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="link" href="#interface">See the interface</a></div>
       </div>
       <div class="hero__media frame span-6 start-7">
@@ -168,8 +169,8 @@
   <section class="section" id="interface" aria-labelledby="interface-h">
     <div class="wrap">
       <div class="grid">
-        <h2 id="interface-h" class="span-5">Answers come from the books it holds</h2>
-        <p class="span-6 start-7">Ask out loud or type. It searches its own library, writes a short answer and shows the passage it used, so the reader can open the book and check. <a class="link" href="#hardware">See the hardware</a></p>
+        <h2 id="interface-h" class="span-5">Answers come from the AI and books</h2>
+        <p class="span-6 start-7">Ask out loud or type. The Village Well searches its own library, writes a short answer and shows the passage it used, so the reader can open the book and check. <a class="link" href="#hardware">See the hardware</a></p>
       </div>
       <div class="ui app fill" role="img" aria-label="The library on the box, with Three Hundred Aesop's Fables open, beside an answer about the fox and the grapes that cites that book" data-ui-pause-host>
         <div class="app__pane app__pane--list">
@@ -252,7 +253,7 @@
         <div class="grid">
           <article class="card card--row card--open span-6">
             <h3>You can ask out loud</h3>
-            <p>Tap the microphone and speak. Whisper, running on the box, writes down what you said and the page answers.</p>
+            <p>Tap the microphone and speak.</p>
             <div class="panel">
               <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:264px;--ax:max(24px, 50% - 132px);--ay:32px;--ay-sm:16px">
                 <div class="ui ui-panel ui-voice" data-ui="voice">
@@ -278,7 +279,7 @@
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>It picks a model that fits</h3>
+          <h3>It picks an AI model that fits the hardware</h3>
           <p>On first start it looks for a graphics card, falls back to the processor, and loads a model sized to the memory it finds.</p>
           <div class="panel">
             <div class="stage"><div class="at-rise fit" style="--fit-max:440px;--ax:max(32px, 50% - 220px);--ay:32px;--ay-sm:16px" data-ui-loop>
@@ -335,8 +336,8 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
-          <h2 id="hardware-h">Built from second‑hand parts</h2>
-          <p class="t-lead">A Raspberry Pi 5 serves 5 to 15 people at once. A retired office tower with a used graphics card serves 30 to 60.</p>
+          <h2 id="hardware-h">Runs on both new and second‑hand parts</h2>
+          <p class="t-lead">It runs on a small board like a Raspberry Pi 5, or on an office tower with a graphics card.</p>
           <ul class="rows">
             <li><span class="rows__name">Parts</span><span class="rows__value">USD 180 to 600</span></li>
             <li><span class="rows__name">Power</span><span class="rows__value">15 to 25&nbsp;W, from a 100&nbsp;W solar panel</span></li>
@@ -345,22 +346,6 @@
         </div>
         <div class="frame frame--photo frame--split span-6 start-7">
           <img class="frame__img" src="assets/img/photo-f144264842.webp" srcset="assets/img/photo-f144264842-500.webp 500w, assets/img/photo-f144264842-960.webp 960w, assets/img/photo-f144264842.webp 1280w" sizes="(max-width: 1023px) 100vw, 50vw" width="1280" height="948" alt="A Raspberry Pi 5 circuit board seen from above" decoding="async" data-source="stand-in" data-subject="the entry-level box's board">
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="section" id="questions" aria-labelledby="questions-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="questions-h">Questions</h2>
-          <p class="muted">Common questions, limits included.</p>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is it running anywhere yet?</h3><p>Not in daily use. So far it has run on a cloud machine standing in for a box, and we’ve tried it from an iPhone.</p></div>
-          <div class="faq__item"><h3>Can it get answers wrong?</h3><p>Yes. The model is small, so every answer shows the passage it came from. When the library has nothing on a question, it says so.</p></div>
-          <div class="faq__item"><h3>What languages does it speak?</h3><p>The pages are translated into 58 languages, though native speakers haven’t checked them yet. Spoken answers are English only for now.</p></div>
-          <div class="faq__item"><h3>What happens if the project ends?</h3><p>Nothing changes for the box. The code is Apache 2.0 and the build is documented, so anyone can make the next one.</p></div>
         </div>
       </div>
     </div>
@@ -402,13 +387,12 @@
     </div>
     <div class="closing__links">
       <div class="grid">
-        <div class="span-6 stack-4">
+        <div class="span-8 stack-4">
           <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
           <p class="footer__lede">Answers, books, films and music for places without internet.</p>
         </div>
         <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#interface">Interface</a></li><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>The project</h3><ul><li><a href="#questions">Questions</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 The Village Well &nbsp; <a href="privacy.html">Privacy</a></span>
