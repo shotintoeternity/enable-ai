@@ -1835,3 +1835,216 @@ audio.hear[hidden] {
 .where[open] > summary {
   margin-bottom: var(--s2);
 }
+
+/* -- the shared room ------------------------------------------------------------------------
+
+   The box to say something in, then what people have said, newest first. */
+
+.tiles.five {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.tiles.five a {
+  grid-column: span 2;
+}
+
+.tiles.five a:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.say {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--raise);
+  border-radius: 1.25rem;
+}
+
+.say p {
+  margin: 0;
+}
+
+.say input[name="name"],
+.say textarea,
+.keep input[name="code"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--s2) var(--s3);
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--field-edge);
+  border-radius: 1.5rem;
+}
+
+.say textarea {
+  display: block;
+  resize: vertical;
+}
+
+.say input:focus,
+.say textarea:focus,
+.keep input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.say .mic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--s3);
+  padding: 0;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.say .mic svg {
+  box-sizing: content-box;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.say .mic input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.say .mic:focus-within svg,
+.say .mic:focus-visible svg {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.say .mic:disabled {
+  opacity: 0.4;
+}
+
+.say .mic[aria-pressed="true"] svg {
+  background: #b93a0a;
+  color: #ffffff;
+  animation: listening 1.2s ease-in-out infinite;
+}
+
+.say audio,
+.said audio {
+  display: block;
+  width: 100%;
+}
+
+.say .send,
+.keep button {
+  min-height: 3.5rem;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: 1.875rem;
+  cursor: pointer;
+}
+
+.say .send:disabled {
+  opacity: 0.5;
+}
+
+.say [hidden],
+.none[hidden] {
+  display: none;
+}
+
+.said {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.said li {
+  padding: var(--s3);
+  background: var(--raise);
+  border-radius: 1.25rem;
+}
+
+.said p {
+  margin: 0;
+}
+
+.said .who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.said .who b {
+  color: var(--ink);
+}
+
+.said .words {
+  font-size: 1.125rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.said audio {
+  margin-top: var(--s2);
+}
+
+.keep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.keep .said label {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.keep .said input {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.keep .said label > div {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .say .mic[aria-pressed="true"] svg {
+    animation: none;
+    box-shadow: 0 0 0 0.4rem rgba(185, 58, 10, 0.25);
+  }
+}

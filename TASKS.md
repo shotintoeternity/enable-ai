@@ -106,6 +106,13 @@ cannot ship without.
    longer than 47 days from March 2029. A box that is never online needs a new certificate
    carried to it that often.
    Not tried on Android.
+7. **Messages between people on the box.** Added by the owner on 24 December 2026. One shared
+   room (`/messages`): typed or spoken, no accounts, names unchecked, everyone sees everything.
+   Kept under `messages/` in the library: the newest 1,000. A recording waits for Send, and
+   ffmpeg keeps only its sound. The keeper removes messages at `/messages/keeper` with the code
+   in `messages/keeper-code.txt`. Run on the AWS build machine in headless Chromium with a fake
+   microphone, two phones' worth of pages at once. **Never on a phone or a box.** Words in all
+   58 languages, unreviewed. Not built: private messages, which would need accounts.
 
 Also required: the Wi-Fi access point, and a setup script that installs the services on
 plain Debian. Both are

@@ -33,7 +33,8 @@ from .library import (
     shelf_of,
 )
 from .ask import AnswerDesk, open_indexes
-from .uploads import Uploads, parse_multipart
+from .messages import MAX_VOICE_BYTES, Messages
+from .uploads import Uploads, parse_form, parse_multipart
 from .words import (
     DEFAULT_LANGUAGE,
     LANGUAGES,
@@ -48,8 +49,11 @@ from .pages import (
     ask_page,
     catalogue_page,
     files_page,
+    keeper_page,
     library_page,
     media_src,
+    message_items,
+    messages_page,
     not_found_page,
     search_page,
     shelf_page,
@@ -212,7 +216,10 @@ class HubInterface:
         model=DEFAULT_MODEL,
         uploads=None,
         voice=None,
+        messages=None,
     ):
+        # The shared room's folder, or `None` for a hub without one.
+        self.messages = Messages(messages) if messages is not None else None
         # `voice` is a `voice.Voice`, or `None` for a hub that neither listens nor speaks.
         # The pages learn what it can do from the hub record, so they need no other argument.
         self.voice = voice
@@ -249,13 +256,18 @@ class HubInterface:
         """The front page may load one picture from this hub's own HTTPS address.
 
         That picture is how the microphone button finds out whether the HTTPS page is
-        really there before sending anybody to it. No other page gets the allowance.
+        really there before sending anybody to it. Only the messages page, which has a
+        microphone of its own, gets the same allowance.
         """
         secure = self.hub.get("secure")
         if not (secure and self.hub.get("talks")):
             return CONTENT_SECURITY_POLICY
+        return self._allowing_secure_picture()
+
+    def _allowing_secure_picture(self):
+        secure = self.hub.get("secure")
         return CONTENT_SECURITY_POLICY.replace(
-            "img-src 'self' data:", "img-src 'self' data: {0}".format(secure)
+            "img-src 'self' data:", "img-src 'self' data:" + (" " + secure if secure else "")
         )
 
     def own_hostnames(self):
@@ -368,6 +380,7 @@ class HubInterface:
                     words=words,
                     here=here,
                     files=self.uploads is not None,
+                    messages=self.messages is not None,
                     unheard="no" in query.get("heard", []),
                 ),
                 headers={"Content-Security-Policy": self._front_page_policy()},
@@ -410,6 +423,9 @@ class HubInterface:
 
         if self.uploads is not None and path.startswith("/files/"):
             return self._upload_bytes(path, range_header, words, here)
+
+        if self.messages is not None and (path + "/").startswith(("/messages/", "/messages.json/")):
+            return self._messages(path, query, range_header, words, here)
 
         if path == "/search":
             return self._search(query, words, here)
@@ -740,16 +756,123 @@ class HubInterface:
             item["path"], item["size"], item["content_type"], range_header, headers
         )
 
+    # -- the shared room -------------------------------------------------------
+
+    def _messages(self, path, query, range_header, words, here):
+        """The room, the fragment its script polls for, a recording, or the keeper's page."""
+
+        def number(name):
+            value = (query.get(name) or [""])[0]
+            return int(value) if re.match(r"^[0-9]{1,15}$", value) else None
+
+        if path.startswith("/messages/voice/"):
+            kept = self.messages.voice(unquote(path[len("/messages/voice/"):]))
+            if kept is not None:
+                return self._ranged(
+                    kept[0],
+                    kept[0].stat().st_size,
+                    kept[1],
+                    range_header,
+                    {
+                        "Accept-Ranges": "bytes",
+                        # Not kept by the phone, so a message the keeper removes is gone.
+                        "Cache-Control": "no-store",
+                        "X-Content-Type-Options": "nosniff",
+                        "Content-Security-Policy": UPLOAD_SECURITY_POLICY,
+                    },
+                )
+
+        if path == "/messages.json":
+            messages, _more = self.messages.latest()
+            after = number("after") or 0
+            return Response(
+                200,
+                json.dumps(
+                    {
+                        "ids": [message["id"] for message in messages],
+                        "html": message_items([m for m in messages if m["id"] > after]),
+                    }
+                ),
+                content_type="application/json; charset=utf-8",
+                headers={"Cache-Control": "no-store"},
+            )
+
+        if path in ("/messages", "/messages/keeper"):
+            before = number("before")
+            messages, more = self.messages.latest(before)
+            older = messages[-1]["id"] if more else None
+            if path == "/messages":
+                page = messages_page(
+                    self.hub,
+                    messages,
+                    older=older,
+                    newest=before is None,
+                    refused="no" in query.get("sent", []),
+                    words=words,
+                    here=here,
+                )
+            else:
+                page = keeper_page(
+                    self.hub,
+                    messages,
+                    older=older,
+                    wrong="no" in query.get("code", []),
+                    words=words,
+                    here=here,
+                )
+            return Response(
+                200,
+                page,
+                headers={
+                    # `blob:` is a recording played back on the phone before it is sent.
+                    "Content-Security-Policy": self._allowing_secure_picture()
+                    + "; media-src 'self' blob:",
+                    "Cache-Control": "no-store",
+                },
+            )
+
+        return Response(
+            404,
+            not_found_page(self.hub, words=words, here=here),
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+        )
+
+    def _receive_message(self, path, content_type, body):
+        """Keep a message, or remove some for the keeper. What to add to the address after."""
+        fields, recording = (parse_form(content_type, body) if body else None) or ({}, None)
+
+        def field(name):
+            return (fields.get(name) or [""])[0]
+
+        if path == "/messages":
+            sent = self.messages.add(field("name"), field("text"), recording)
+            return "" if sent else "sent=no"
+        if not self.messages.is_keeper(field("code")):
+            return "code=no"
+        self.messages.remove(
+            [int(each) for each in fields.get("remove", []) if re.match(r"^[0-9]{1,15}$", each)]
+        )
+        return ""
+
+    def needs_slot(self, path, length):
+        """Whether a POST is big enough to wait its turn. A typed message never is, so two
+        people sending videos cannot stop everybody else from talking."""
+        return not (path.startswith("/messages") and length <= UPLOAD_FRAMING_BYTES)
+
     def post_limit(self, path):
         """The most bytes a POST to `path` may carry, or `None` if the hub takes none there."""
         if path == "/files" and self.uploads is not None:
             return self.uploads.max_file_bytes
         if path == "/listen" and self.voice is not None and self.voice.listens:
             return self.voice.max_audio_bytes
+        if path == "/messages" and self.messages is not None:
+            return MAX_VOICE_BYTES
+        if path == "/messages/keeper" and self.messages is not None:
+            return 0  # The form's own framing is all it needs.
         return None
 
     def receive(self, path, query, host=None, content_type=None, body=b"", accept_language=None):
-        """Answer a POST: a file added on `/files`, or a recording sent to `/listen`.
+        """Answer a POST: a file added on `/files`, a recording sent to `/listen`, or a message.
 
         Always a 303, so a reload never sends the thing again and the reader stays in their
         language. A recording becomes an ordinary question at `/ask`.
@@ -757,9 +880,16 @@ class HubInterface:
         if self.post_limit(path) is None or not self.is_own_host(host):
             return Response(404, b"")
         words = self.reading_language(query, accept_language, path)
-        parsed = parse_multipart(content_type, body) if body else None
         carried = "lang={0}".format(words.code) if words.carried else ""
 
+        if path.startswith("/messages"):
+            said = self._receive_message(path, content_type, body)
+            location = path + "?" + "&".join(part for part in (carried, said) if part)
+            return Response(
+                303, b"", headers={"Location": location.rstrip("?"), "Cache-Control": "no-store"}
+            )
+
+        parsed = parse_multipart(content_type, body) if body else None
         if path == "/listen":
             # Only a language the reader picked, and one the hub knows; never a guess.
             picked = (query.get("lang") or [""])[0].strip().lower()
@@ -845,6 +975,8 @@ class HubInterface:
         paths.extend("/{0}".format(kind) for kind in sorted(MEDIA_SHELVES))
         if self.uploads is not None:
             paths.append("/files")
+        if self.messages is not None:
+            paths.extend(("/messages", "/messages/keeper", "/messages.js"))
         # Every page a reader walks through, once per language. Each is a different set of
         # words and, for Arabic and Urdu, a different `dir`; a check that walked only the
         # English ones would be checking a twelfth of what the hub actually serves. `/ask` and
@@ -916,7 +1048,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(Response(404, b"", headers={"Connection": "close"}))
         length = int(length)
         too_big = length > limit + UPLOAD_FRAMING_BYTES
-        if too_big or not interface.upload_slots.acquire(blocking=False):
+        slot = interface.needs_slot(split.path, length)
+        if too_big or (slot and not interface.upload_slots.acquire(blocking=False)):
             # Read and thrown away rather than left unread: answering while the phone is
             # still sending resets the connection, and the reader sees the browser's error
             # page instead of the sentence saying the file was too big. Nothing is kept in
@@ -936,7 +1069,8 @@ class _Handler(BaseHTTPRequestHandler):
                 **about
             )
         finally:
-            interface.upload_slots.release()
+            if slot:
+                interface.upload_slots.release()
         self._send(response)
 
     def _discard(self, length):
@@ -972,9 +1106,16 @@ def serve(
     model=DEFAULT_MODEL,
     uploads=None,
     voice=None,
+    messages=None,
 ):
     interface = HubInterface(
-        hub, library_root, endpoint=endpoint, model=model, uploads=uploads, voice=voice
+        hub,
+        library_root,
+        endpoint=endpoint,
+        model=model,
+        uploads=uploads,
+        voice=voice,
+        messages=messages,
     )
     handler = type("Handler", (_Handler,), {"interface": interface})
     return ThreadingHTTPServer((bind, port or hub["port"]), handler)

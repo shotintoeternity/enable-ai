@@ -13,7 +13,7 @@
 #   COUNTRY     two-letter country code; the radio may not transmit without it
 #   WLAN        the Wi-Fi interface (default wlan0)
 #   SSID        the network name people see (default "The Village Well")
-#   LIBRARY     where the books, the uploads and tls/ live (default /library)
+#   LIBRARY     where the books, the uploads, the messages and tls/ live (default /library)
 #   CERT_URL    where a sealed certificate is published, looked at daily when online
 #   WIFI=no     skip the access point and name service (for a machine with no radio)
 #
@@ -39,9 +39,9 @@ apt-get install -y -qq python3 nftables ffmpeg curl openssl rsync >/dev/null
 
 # --- the programs, and a user with no rights to run them as
 id villagewell >/dev/null 2>&1 || useradd --system --home-dir "$LIBRARY" --shell /usr/sbin/nologin villagewell
-mkdir -p "$INSTALL" "$LIBRARY/tls" "$LIBRARY/uploads" /etc/village-well
+mkdir -p "$INSTALL" "$LIBRARY/tls" "$LIBRARY/uploads" "$LIBRARY/messages" /etc/village-well
 rsync -a --delete "$HERE/tools" "$HERE/scripts" "$INSTALL/"
-chown villagewell: "$LIBRARY/uploads"
+chown villagewell: "$LIBRARY/uploads" "$LIBRARY/messages"
 chown -R villagewell: "$LIBRARY/tls"
 chmod 700 "$LIBRARY/tls"
 # Anything extra for the web tool goes here, such as --model-endpoint, --listen-command and
@@ -146,3 +146,4 @@ systemctl daemon-reload
 systemctl enable --now nftables village-well-web.service village-well-certificate.timer
 systemctl restart nftables village-well-web.service
 echo "Done. The page: http://$ADDRESS/  and, with a certificate in $LIBRARY/tls, https://$NAME/"
+echo "To remove a message: /messages/keeper, with the code in $LIBRARY/messages/keeper-code.txt"

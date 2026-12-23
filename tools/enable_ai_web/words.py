@@ -42,6 +42,7 @@ import unicodedata
 from collections import Counter
 from urllib.parse import quote
 
+from .message_strings import KEYS as MESSAGE_KEYS, TEXT as MESSAGE_TEXT
 from .more_languages import CORE, MORE_LANGUAGES
 
 #: The language a hub speaks when nobody has said otherwise.
@@ -1625,6 +1626,10 @@ def _by_language(strings):
 WORDS = _by_language(STRINGS)
 for _code, _core in CORE.items():
     WORDS.setdefault(_code, {}).update(_core)
+for _code, _said in MESSAGE_TEXT.items():
+    if len(_said) != len(MESSAGE_KEYS):
+        raise ValueError("message_strings: {0} has {1} strings".format(_code, len(_said)))
+    WORDS[_code].update(zip(MESSAGE_KEYS, _said))
 
 
 def language(code):

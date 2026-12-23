@@ -51,16 +51,17 @@ MAX_FOLDER_BYTES = 5 * 1024 * MIB
 MIN_FREE_BYTES = 1024 * MIB
 
 
-def parse_multipart(content_type, body):
-    """The first uploaded file in a `multipart/form-data` body, as `(filename, bytes)`.
+def parse_form(content_type, body):
+    """A `multipart/form-data` body as `({field: [values]}, (filename, bytes) or None)`.
 
     Written here because the hub has no runtime dependencies and the standard library's own
-    parser is gone from Python 3.13. The bytes come back exactly as sent. `None` if the body
-    is not multipart or carries no file.
+    parser is gone from Python 3.13. The first file's bytes come back exactly as sent. `None`
+    if the body is not multipart.
     """
     match = re.search(r'boundary=(?:"([^"]+)"|([^;\s]+))', content_type or "")
     if not (content_type or "").lower().startswith("multipart/form-data") or not match:
         return None
+    fields, file = {}, None
     delimiter = b"\r\n--" + (match.group(1) or match.group(2)).encode("latin-1")
     # The first delimiter has no line break in front of it unless there is a preamble.
     for part in (b"\r\n" + body).split(delimiter)[1:]:
@@ -74,9 +75,19 @@ def parse_multipart(content_type, body):
             if line.lower().startswith("content-disposition:"):
                 disposition = line
         filename = re.search(r'filename="([^"]*)"', disposition)
-        if filename and filename.group(1):
-            return filename.group(1), content
-    return None
+        name = re.search(r'[;\s]name="([^"]*)"', disposition)
+        if filename:
+            if filename.group(1) and file is None:
+                file = filename.group(1), content
+        elif name:
+            fields.setdefault(name.group(1), []).append(content.decode("utf-8", "replace"))
+    return fields, file
+
+
+def parse_multipart(content_type, body):
+    """The first uploaded file in a form, as `(filename, bytes)`, or `None`."""
+    parsed = parse_form(content_type, body)
+    return parsed[1] if parsed else None
 
 
 class Uploads:

@@ -16,6 +16,7 @@ import re
 from html import escape
 from urllib.parse import quote
 
+from .messages import MAX_NAME, MAX_TEXT
 from .uploads import ACCEPT as UPLOAD_ACCEPT
 from .words import ANSWERS_WELL, DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
 
@@ -616,6 +617,14 @@ TILES = (
 FILES_TILE = ("/files", "files", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5'
               'a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>')
 
+MESSAGES_TILE = ("/messages", "messages", '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5'
+                 'a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 9.5h8M8 13h5"/>')
+
+MICROPHONE = (
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/>'
+    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>'
+)
+
 
 def _talk_form(words, unheard=False, secure=None):
     """The microphone. It opens the phone's own recorder and sends what comes back.
@@ -631,7 +640,7 @@ def _talk_form(words, unheard=False, secure=None):
     """
     return """      <form class="talk" method="post" action="{action}"{secure} enctype="multipart/form-data">
         <label>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          {microphone}
           <span>{talk}</span>
           <input type="file" name="audio" accept="audio/*" capture required>
         </label>
@@ -639,13 +648,8 @@ def _talk_form(words, unheard=False, secure=None):
       </form>
 """.format(
         action=words.link("/listen"),
-        secure=(
-            ' data-secure="{0}" data-secure-page="{1}"'.format(
-                _attr(secure), _attr(secure + words.link("/"))
-            )
-            if secure
-            else ""
-        ),
+        microphone=MICROPHONE,
+        secure=_secure_attributes(words, secure, "/"),
         talk=_text(words["talk"]),
         ask=_text(words["ask"]),
         unheard=(
@@ -656,8 +660,17 @@ def _talk_form(words, unheard=False, secure=None):
     )
 
 
-def _tiles(words, files=False):
-    tiles = TILES + (FILES_TILE,) if files else TILES
+def _secure_attributes(words, secure, page):
+    """Where a microphone on the plain page should go: the same page on the HTTPS address."""
+    if not secure:
+        return ""
+    return ' data-secure="{0}" data-secure-page="{1}"'.format(
+        _attr(secure), _attr(secure) + words.link(page)
+    )
+
+
+def _tiles(words, files=False, messages=False):
+    tiles = TILES + ((FILES_TILE,) if files else ()) + ((MESSAGES_TILE,) if messages else ())
     links = "\n".join(
         """        <a href="{href}">
           <svg aria-hidden="true" viewBox="0 0 24 24">{icon}</svg>
@@ -665,11 +678,11 @@ def _tiles(words, files=False):
         </a>""".format(href=words.link(path), icon=icon, label=_text(words[word]))
         for path, word, icon in tiles
     )
-    return """      <nav class="tiles{four}" aria-label="Sections">
+    return """      <nav class="tiles{many}" aria-label="Sections">
 {links}
       </nav>
 """.format(
-        links=links, four=" four" if files else ""
+        links=links, many={4: " four", 5: " five"}.get(len(tiles), "")
     )
 
 
@@ -724,7 +737,152 @@ def files_page(hub, files, words=None, here=None, refused=False):
     return document(hub, words["files"], body, words=words)
 
 
-def welcome_page(hub, from_portal=False, words=None, here=None, files=False, unheard=False):
+def _message_body(message):
+    """One message's insides. Everything in it is a stranger's, so all of it is escaped, and
+    `dir="auto"` lets each be in its own direction whatever language the page is in."""
+    age = message.get("age")
+    return "{name}{when}{text}{voice}".format(
+        name='<p class="who">{0}'.format(
+            '<b dir="auto">{0}</b> '.format(_text(message["name"])) if message["name"] else ""
+        ),
+        # Filled in by the script, which can say "2 minutes ago" in the reader's language.
+        when='<span class="when"{0}></span></p>'.format(
+            "" if age is None else ' data-age="{0}"'.format(int(age))
+        ),
+        text=(
+            '<p class="words" dir="auto">{0}</p>'.format(_text(message["text"]))
+            if message["text"]
+            else ""
+        ),
+        voice=(
+            '<audio controls preload="none" src="/messages/voice/{0}"></audio>'.format(
+                _attr(message["voice"])
+            )
+            if message["voice"]
+            else ""
+        ),
+    )
+
+
+def message_items(messages):
+    """The list's rows, for the page and for the script that adds new ones to it."""
+    return "\n".join(
+        '        <li id="m{0}">{1}</li>'.format(message["id"], _message_body(message))
+        for message in messages
+    )
+
+
+def _older_link(path, older, words):
+    if older is None:
+        return ""
+    return '      <p class="pager"><a href="{0}">{1}</a></p>\n'.format(
+        words.link("{0}?before={1}".format(path, older)), _text(words["earlier"])
+    )
+
+
+def messages_page(
+    hub, messages, older=None, newest=True, refused=False, words=None, here=None
+):
+    """The shared room: say something, then what people have said, newest first."""
+    words = words or Words(DEFAULT_LANGUAGE)
+    body = _sitehead(hub, "/messages", words, here=here) + """  <main id="main">
+    <div class="wrap">
+      <h1>{title}</h1>
+      <form class="say" method="post" action="{action}"{secure} enctype="multipart/form-data">
+        <p id="saynotice">{notice}</p>
+        <p class="caution"{unrefused}>{refused}</p>
+        <input type="text" name="name" maxlength="{max_name}" autocomplete="nickname"
+               aria-label="{name}" placeholder="{name}">
+        <textarea name="text" rows="3" maxlength="{max_text}" aria-label="{write}"
+                  aria-describedby="saynotice" placeholder="{write}"></textarea>
+        <label class="mic">
+          {microphone}
+          <span>{talk}</span>
+          <input type="file" name="voice" accept="audio/*" capture>
+        </label>
+        <button class="send" type="submit">{send}</button>
+      </form>
+      <p class="lede none"{some}>{none}</p>
+      <ul class="said"{newest}>
+{items}
+      </ul>
+{older}    </div>
+  </main>
+  <script src="/messages.js" defer></script>
+""".format(
+        title=_text(words["messages"]),
+        action=words.link("/messages"),
+        secure=_secure_attributes(words, hub.get("secure"), "/messages"),
+        notice=_text(words["messages_notice"]),
+        unrefused="" if refused else " hidden",
+        refused=_text(words["messages_refused"]),
+        max_name=MAX_NAME,
+        max_text=MAX_TEXT,
+        name=_attr(words["messages_name"]),
+        write=_attr(words["messages_write"]),
+        microphone=MICROPHONE,
+        talk=_text(words["talk"]),
+        send=_text(words["messages_send"]),
+        some=" hidden" if messages else "",
+        none=_text(words["messages_none"]),
+        newest=" data-newest" if newest else "",
+        items=message_items(messages),
+        older=_older_link("/messages", older, words),
+    )
+    return document(hub, words["messages"], body, words=words)
+
+
+def keeper_page(hub, messages, older=None, wrong=False, words=None, here=None):
+    """Where the person looking after the box takes messages out: tick them, type the code."""
+    words = words or Words(DEFAULT_LANGUAGE)
+    items = "\n".join(
+        '        <li><label><input type="checkbox" name="remove" value="{0}">'
+        "<div>{1}</div></label></li>".format(message["id"], _message_body(message))
+        for message in messages
+    )
+    body = _sitehead(hub, "/messages/keeper", words, here=here) + """  <main id="main">
+    <div class="wrap">
+      <h1>{title}</h1>
+      <form class="keep" method="post" action="{action}" enctype="multipart/form-data">
+{wrong}        <input type="text" name="code" inputmode="numeric" autocomplete="off" required
+               aria-label="{code}" placeholder="{code}">
+        <button type="submit">{remove}</button>
+{none}        <ul class="said">
+{items}
+        </ul>
+      </form>
+{older}    </div>
+  </main>
+""".format(
+        title=_text(words["messages"]),
+        action=words.link("/messages/keeper"),
+        wrong=(
+            '        <p class="caution">{0}</p>\n'.format(_text(words["messages_wrong"]))
+            if wrong
+            else ""
+        ),
+        code=_attr(words["messages_code"]),
+        remove=_text(words["messages_remove"]),
+        none=(
+            ""
+            if messages
+            else '        <p class="lede">{0}</p>\n'.format(_text(words["messages_none"]))
+        ),
+        items=items,
+        older=_older_link("/messages/keeper", older, words),
+    )
+    return document(hub, words["messages"], body, words=words)
+
+
+def welcome_page(
+    hub,
+    from_portal=False,
+    words=None,
+    here=None,
+    files=False,
+    unheard=False,
+    messages=False,
+):
     """The first page a reader sees, and for most of them the only one they arrive at.
 
     Rebuilt on 7 December 2026 from the owner's prototype: a language pill, the question box,
@@ -768,7 +926,7 @@ def welcome_page(hub, from_portal=False, words=None, here=None, files=False, unh
         # bottom two-thirds of the screen, which is exactly where the tiles and the tappable
         # questions are.
         ask=ask_form(hero=True, words=words),
-        tiles=_tiles(words, files),
+        tiles=_tiles(words, files, messages),
         examples=_example_questions(words),
         portal_note=portal_note,
     )

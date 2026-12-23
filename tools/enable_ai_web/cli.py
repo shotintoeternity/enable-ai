@@ -100,6 +100,9 @@ def main(argv=None):
     serve_cmd.add_argument(
         "--no-uploads", action="store_true", help="do not let people add files"
     )
+    serve_cmd.add_argument(
+        "--no-messages", action="store_true", help="do not offer the shared message room"
+    )
 
     render_cmd = subcommands.add_parser(
         "render", help="print one page to stdout without opening a socket"
@@ -148,6 +151,7 @@ def main(argv=None):
             if args.no_uploads
             else args.uploads_root or Path(args.library_root) / "uploads"
         ),
+        messages=None if args.no_messages else Path(args.library_root) / "messages",
         voice=(
             Voice(args.listen_command, args.speak_command, args.speak_languages.split(","))
             if args.listen_command or args.speak_command
@@ -160,6 +164,13 @@ def main(argv=None):
             args.hub_name, where, args.library_root
         )
     )
+
+    room = httpd.RequestHandlerClass.interface.messages
+    if room is not None:
+        room.make_code()
+        sys.stderr.write(
+            "Messages are removed at /messages/keeper with the code in {0}\n".format(room.code_path)
+        )
 
     # HTTP keeps the main thread, because it carries the captive-portal probes that decide
     # whether joining the network opens the library at all. HTTPS is additional, never
