@@ -118,9 +118,8 @@
   /* more rows than one screen holds: as tall as they need */
   main > section#hardware { height: auto; min-height: 0; padding-bottom: var(--s-9); }
   main > section#hardware > .wrap { height: auto; }
-  #hardware .rows li { gap: var(--s-4); }
-  #hardware .rows__name { flex: none; max-width: 40%; }
-  #hardware .rows__value { min-width: 0; }
+  #hardware .rows > li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  #hardware .rows__value { white-space: normal; max-width: none; text-wrap: balance; }
   main > section#pilot { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
   main > section#pilot > .wrap { height: auto; }
   .pilot__text > p { margin: 0; font-size: 18px; line-height: 1.6; }
