@@ -115,6 +115,15 @@
   #hardware .frame--split { aspect-ratio: 6 / 5; }
   @media (max-width: 1023px) { #hardware .frame--split { aspect-ratio: 16 / 9; } }
   @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
+  /* the founder's card: as tall as its words */
+  main > section#about { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
+  main > section#about > .wrap { height: auto; }
+  .about { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s-7); align-items: center; padding: var(--s-7); border-radius: var(--r-lg); background: var(--p-surface); }
+  .about__photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 48% 50%; border-radius: var(--r-md); background: #fff; }
+  .about__text > * { margin: 0; }
+  .about__text > p { margin-top: var(--s-4); max-width: 62ch; font-size: 17px; line-height: 1.6; }
+  .about__text > .about__name { font-size: 20px; font-weight: 560; }
+  @media (max-width: 767px) { main > section#about { padding-top: var(--s-8); } .about { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); padding: var(--s-5); } .about__photo { width: 180px; } }
   /* five cards: the section is as tall as they need, not exactly two screens */
   main > section#features { height: auto; min-height: 0; }
   main > section#features > .wrap { display: flex; flex-direction: column; row-gap: var(--s-8); height: auto; }
@@ -149,6 +158,7 @@
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
       <div class="nav__item"><a class="nav__link" href="#hardware">Hardware</a></div>
+      <div class="nav__item"><a class="nav__link" href="#about">About</a></div>
     </nav>
     <div class="nav__actions">
       <a class="btn btn--primary" href="#partner">Join as a founding partner</a>
@@ -303,6 +313,19 @@
       </div>
     </div>
   </section>
+  <section class="section" id="about" aria-labelledby="about-h">
+    <div class="wrap">
+      <div class="about">
+        <img class="about__photo" src="assets/img/kevin-carter.webp" width="880" height="659" alt="Kevin Carter" loading="lazy" decoding="async">
+        <div class="about__text">
+          <h2 id="about-h">Who’s behind this</h2>
+          <p class="about__name">Kevin Carter, founder</p>
+          <p>Kevin has spent 20 years building and securing computer systems. As a senior security consultant at Amazon Web Services, he helped Fortune 500 companies adopt cloud and AI safely. Before that, he worked on security architecture at Nike, covering its technology operations and global supply chain. He is a CISSP and holds nine AWS certifications.</p>
+          <p>He also founded and ran Mesh Networking, which worked mostly on projects like this one. He started The Village Well to bring the same technology to places the internet hasn’t reached.</p>
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="section" id="partner" aria-labelledby="partner-h">
     <div class="wrap">
       <div class="grid">
@@ -346,6 +369,7 @@
         </div>
         <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>The project</h3><ul><li><a href="#about">About</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 The Village Well &nbsp; <a href="privacy.html">Privacy</a></span>
