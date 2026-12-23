@@ -162,6 +162,26 @@ def test_the_interface_is_served_over_https_when_a_certificate_is_there(library,
         interface.desk.close()
 
 
+def test_one_silent_connection_does_not_stop_https_for_everyone(library, tls_dir):
+    """Safari opens connections before it needs them. Found on an iPhone, 23 December 2026:
+    with the handshake done in accept(), one connection that said nothing stopped every
+    HTTPS page on the box."""
+    import socket
+
+    httpd, https, interface = _serving(library, tls_dir)
+    port = https.socket.getsockname()[1]
+    silent = socket.create_connection(("127.0.0.1", port))
+    try:
+        context = ssl.create_default_context(cafile=str(tls_dir / "fullchain.pem"))
+        status, _ = _get("https://127.0.0.1:{0}/".format(port), context=context)
+        assert status == 200
+    finally:
+        silent.close()
+        https.shutdown()
+        httpd.shutdown()
+        interface.desk.close()
+
+
 def test_https_and_http_are_the_same_interface(library, tls_dir):
     """One `HubInterface`, so a question asked over one is the same question over the other."""
     httpd, https, interface = _serving(library, tls_dir)

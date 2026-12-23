@@ -20,9 +20,9 @@ def test_p40_capture_plan_uses_selector_defaults():
     assert plan["schema"] == "enable-ai/target-benchmark-capture-plan/1"
     assert plan["target"] == "Tesla P40"
     assert plan["probe"] == "tests/fixtures/hub_b_p40.json"
-    assert plan["benchmark"] == "measurements/p40/qwen3-8b-q4_k_m-cuda.jsonl"
+    assert plan["benchmark"] == "measurements/p40/gemma-4-26b-a4b-it-q4_0-cuda.jsonl"
     assert plan["backend"] == "cuda"
-    assert plan["model"] == "qwen3-8b-q4_k_m"
+    assert plan["model"] == "gemma-4-26b-a4b-it-q4_0"
     assert "-ngl 99" in plan["server_command"]
     assert any("validate_benchmark_capture.py" in command for command in plan["commands"])
     assert plan["commands"][-1] == (

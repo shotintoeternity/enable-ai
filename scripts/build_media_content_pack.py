@@ -272,7 +272,11 @@ def build_title(definition_title, pack_root, opener=None, fetch=True, public_dom
     relative = "content/{0}{1}".format(definition_title["id"], suffix)
     target = Path(pack_root) / relative
 
-    if fetch:
+    if fetch and target.is_file() and target.stat().st_size == size:
+        # Already here at the size chosen: re-describing a pack (new titles, new order) should
+        # not mean fetching 6.5 GB of film again. Hashed, not trusted.
+        sha256 = _sha256(target)
+    elif fetch:
         target.parent.mkdir(parents=True, exist_ok=True)
         url = DOWNLOAD_URL.format(
             archive_id=archive_id,
@@ -317,6 +321,14 @@ def build_title(definition_title, pack_root, opener=None, fetch=True, public_dom
     if caveat:
         entry["owner_accepted"] = True
     return entry
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _download(url, target, size, opener=None):

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import os
 import shlex
 import subprocess
 import tempfile
@@ -56,8 +57,13 @@ class Voice:
     def listens(self):
         return self.listen_command is not None
 
-    def listen(self, filename, data):
-        """What a recording says, as `(text, language code or "")`, or `None`."""
+    def listen(self, filename, data, language=None):
+        """What a recording says, as `(text, language code or "")`, or `None`.
+
+        `language` is the reader's own pick, when they made one, handed to the command as
+        VILLAGE_WELL_LANGUAGE. Measured 23 December 2026: told the language, Whisper heard
+        Vietnamese right where guessing it heard Thai, and took half the time.
+        """
         if not self.listens or not data or len(data) > self.max_audio_bytes:
             return None
         extension = (filename or "").rsplit(".", 1)[-1].lower()
@@ -72,6 +78,7 @@ class Voice:
                         self.listen_command + [recording.name],
                         capture_output=True,
                         timeout=self.timeout,
+                        env=dict(os.environ, VILLAGE_WELL_LANGUAGE=language or ""),
                     )
             heard = json.loads(done.stdout.decode("utf-8")) if done.returncode == 0 else None
             text = " ".join(str(heard["text"]).split())

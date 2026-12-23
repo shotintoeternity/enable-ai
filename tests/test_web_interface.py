@@ -477,3 +477,26 @@ def test_the_front_page_carries_no_counts_to_read(interface):
 
     assert "titles" not in body
     assert "collection" not in body
+
+
+def test_every_translation_keeps_the_numbers_and_names_the_english_carries():
+    # A dropped {0} turns "Written in 6 seconds" into "Written in seconds"; an extra one
+    # crashes the page. Checked for all 58 languages, 23 December 2026.
+    import re
+
+    from enable_ai_web.more_languages import CORE
+    from enable_ai_web.words import STRINGS
+
+    def slots(text):
+        # Some entries are not one sentence (plural forms, lists); only sentences have slots.
+        return sorted(re.findall(r"\{\d*\}", text)) if isinstance(text, str) else None
+
+    for key, by_language in STRINGS.items():
+        english = slots(by_language["en"])
+        if english is None:
+            continue
+        for code, text in by_language.items():
+            assert slots(text) == english, (key, code)
+        for code, core in CORE.items():
+            if key in core:
+                assert slots(core[key]) == english, (key, code)

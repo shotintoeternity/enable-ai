@@ -100,6 +100,24 @@ def test_the_language_spoken_is_used_when_the_reader_has_not_picked_one(interfac
     assert _say(interface, "sw|maji".encode(), {"lang": ["fr"]}) == "/ask?q=maji&lang=fr"
 
 
+def test_the_language_the_reader_picked_is_handed_to_whisper_and_a_guess_is_not(tmp_path):
+    # Told the language, Whisper heard Vietnamese right; guessing, it heard Thai
+    # (23 December 2026).
+    (tmp_path / "echo.py").write_text(
+        "import json, os\n"
+        "print(json.dumps({'text': 'told ' + (os.environ.get('VILLAGE_WELL_LANGUAGE') or 'nothing'),"
+        " 'language': ''}))\n"
+    )
+    hub = HubInterface(
+        hub_config(), LIBRARY,
+        voice=Voice('"{0}" "{1}"'.format(sys.executable, tmp_path / "echo.py"), timeout=20),
+    )
+    assert _say(hub, b"x", {"lang": ["vi"]}) == "/ask?q=told%20vi&lang=vi"
+    assert _say(hub, b"x") == "/ask?q=told%20nothing"
+    assert _say(hub, b"x", accept_language="vi").startswith("/ask?q=told%20nothing")
+    assert _say(hub, b"x", {"lang": ["zz"]}).startswith("/ask?q=told%20nothing")
+
+
 def test_a_language_the_hub_does_not_offer_keeps_the_one_the_reader_was_in(interface):
     assert _say(interface, b"xx|hello", {"lang": ["fr"]}) == "/ask?q=hello&lang=fr"
     assert _say(interface, b"|hello") == "/ask?q=hello"

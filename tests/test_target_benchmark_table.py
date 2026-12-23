@@ -27,7 +27,7 @@ def test_target_table_covers_the_wp2_hardware_rows():
     ]
     assert [row["backend"] for row in rows] == ["cuda", "vulkan", "cpu", "cpu", "cpu"]
     assert [row["model"] for row in rows] == [
-        "qwen3-8b-q4_k_m",
+        "gemma-4-26b-a4b-it-q4_0",
         "qwen3-8b-q4_k_m",
         "qwen3-4b-q4_k_m",
         "qwen3-4b-q4_k_m",

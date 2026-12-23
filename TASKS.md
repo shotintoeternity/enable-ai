@@ -14,8 +14,18 @@ cannot ship without.
    not picked one, once Whisper is running.
    Run in tests only, never on a phone.
 2. **A small or large model, chosen by the hardware.** Built as `enable-ai-detect`; never run
-   on target hardware.
-3. **Books, films and music.** Defined in [`content-packs/`](content-packs/).
+   on target hardware. Compared on 23 December 2026 (AWS r7g.xlarge, 4 Graviton3 cores, the
+   hub's own prompt, eight questions): **Gemma 4 26B-A4B** (14.6 GB) was right where Qwen3 4B
+   invented facts and collapsed into repetition in Swahili, and wrote faster (17-19 tokens/s
+   against 11-14); Qwen4 35B-A3B (33 GB) was thorough but read three times slower. Chosen by
+   the owner the same day and now in `enable_ai_detect`: Gemma 4 on boxes with about 32 GB
+   (and 24 GB cards), Qwen3 4B below; the CPU ceiling counts what a token reads, not total
+   size. Whisper medium from 8 GB, small below (`box_install_voice.sh`). Speeds there are not box speeds;
+   the machine's memory is several times faster than an RK3588's. No GPU test: the account's
+   G-instance quota is 0 and a raise has been requested.
+3. **Books, films and music.** Defined in [`content-packs/`](content-packs/). The films are on
+   three shelves since 23 December 2026 (full-length, short, cartoons), best-known first,
+   with clean titles and directors; rebuilt on the kept volume without fetching again.
 4. **File upload.** Built on 7 December 2026 as a Files shelf: photos, sound, video, PDF and
    text up to 25 MB each, kept under `uploads/` in the library. Everyone on the hub sees every
    file and the page says so. Nobody can delete one from the interface. Run in tests and over
@@ -25,16 +35,38 @@ cannot ship without.
    heading, one pill to type in with one blue button, and a white rounded card for anything
    that can be tapped. Book rows show the title and author only; line numbers are hidden in
    the reading view; the film player fits the screen. The Files tile, the Files page and the
-   microphone label are translated in all 58 languages (unreviewed, like the rest).
+   microphone label are translated in all 58 languages (unreviewed, like the rest). Since
+   23 December 2026 the 46 word-only languages have every interface string, not 26 of 99
+   (`more_strings.py`, unreviewed); Japanese is written tighter than literal to fit the page
+   budgets. Titles, authors and collection descriptions are still in their own language.
    Looked at as 390 px screenshots from headless Chromium on the build machine, against the
    real library, in English, Arabic, Zulu and dark mode. **Never on a phone.** Japanese could
    not be checked there (the machine has no CJK font). Still English everywhere: the
    browser's own "Choose File" button, and the word "hub" in several sentences.
 6. **Talking and hearing.** The hub's side is built (7 December 2026): a microphone on the
    front page that opens the phone's recorder, `/listen`, and a player on finished answers.
-   It is tested against stand-in programs only. **Whisper and Piper have never been run**:
-   `scripts/hub_listen.py` and `scripts/hub_speak.py` are written from their documentation
-   and are the first thing to run on a real box. Only one English voice is licence-cleared.
+   **Whisper and Piper first ran on 23 December 2026**, on the AWS build machine, installed by
+   `scripts/box_install_voice.sh` onto a machine set up by `setup_box.sh`. A recording posted
+   to the box's own service, over HTTP and over HTTPS with the real certificate, opened the
+   question page in its language: English, French (from a phone-style video) and Arabic were
+   heard word for word, in about 4 s each for a 3-second question (Whisper small, q8_0, 4
+   Graviton3 cores). Silence and noise went back to the front page as "didn't hear". The
+   model answered and Piper read the answer aloud (30 s of speech in 4.3 s). The questions were
+   spoken by Piper, not people, and not on a phone. Only one English voice is licence-cleared,
+   so answers are spoken in English only. Found on the way: whisper.cpp's SVE code made it
+   2.4x slower, and without voice-activity detection silence was heard as "you".
+   **First real iPhone try, the same day** (Safari, the owner's voice, the build machine as the
+   box at `box.villagewellproject.org`, reached over the internet rather than its own Wi-Fi):
+   the plain page worked, and HTTPS did once a fault was fixed (one silent connection, which
+   Safari opens ahead of need, stopped HTTPS for everyone). Found and fixed: the answer's
+   player reset every second while the books were searched; the player now a round button;
+   "Where this came from" folded; the follow-up box shown before the books are done; the
+   reader's chosen language handed to Whisper (Vietnamese "cảm ơn bạn" was heard as
+   "command-bun"); the 46 word-only languages now answered in their own language, not English.
+   Not fixed: the 4B model named Howard Zinn as the author of *Silent Spring* and defended it
+   (its instructions now say to admit a mistake; the model is still small), and a follow-up
+   waits 25 s or more on four cores because the conversation is read again each time. Whisper
+   small misheard short Vietnamese; medium heard it right in 6.5 s against 2.3 s.
    Tried by the owner on an iPhone on 7 December 2026 (from a test page, not a hub): the
    microphone button opened the **video camera**, not a sound recorder. The hub accepts the
    clip and keeps its sound as a fallback. The owner's direction: a real button. `talk.js` now
@@ -68,7 +100,7 @@ cannot ship without.
    only receive them and never hold the Cloudflare token. **Not done: nothing runs the
    issuing on a schedule or publishes the sealed file anywhere**, so the certificate still
    ends on 13 March 2027 unless someone runs it. Not tried: a phone, Safari, an iPhone's Wi-Fi
-   sign-in window (which may not allow the microphone at all), real Whisper.
+   sign-in window (which may not allow the microphone at all).
    The lifetimes: Let's Encrypt certificates last 90 days today, 64 days from
    10 February 2027 and 45 days from 16 February 2028, and no public authority may issue
    longer than 47 days from March 2029. A box that is never online needs a new certificate

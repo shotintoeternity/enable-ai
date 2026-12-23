@@ -93,6 +93,55 @@ LANGUAGE_NAMES = {
     "en": "English", "es": "Spanish", "fr": "French", "pt": "Portuguese", "ar": "Arabic",
     "hi": "Hindi", "bn": "Bengali", "zh": "Chinese", "ru": "Russian", "sw": "Swahili",
     "id": "Indonesian", "ur": "Urdu",
+    # The 46 languages the hub offers with its words only (more_languages.CORE). Their
+    # writing is unchecked and the page says so; answering in English helped nobody.
+    # Added 23 December 2026, after a Vietnamese question got an English answer.
+    "ja": "Japanese",
+    "de": "German",
+    "ko": "Korean",
+    "vi": "Vietnamese",
+    "tr": "Turkish",
+    "it": "Italian",
+    "fa": "Persian",
+    "pl": "Polish",
+    "uk": "Ukrainian",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "mr": "Marathi",
+    "pa": "Punjabi",
+    "gu": "Gujarati",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "ne": "Nepali",
+    "si": "Sinhala",
+    "my": "Burmese",
+    "th": "Thai",
+    "km": "Khmer",
+    "ms": "Malay",
+    "tl": "Tagalog",
+    "jv": "Javanese",
+    "ha": "Hausa",
+    "yo": "Yoruba",
+    "ig": "Igbo",
+    "am": "Amharic",
+    "so": "Somali",
+    "zu": "Zulu",
+    "xh": "Xhosa",
+    "sn": "Shona",
+    "ny": "Chichewa",
+    "rw": "Kinyarwanda",
+    "om": "Oromo",
+    "mg": "Malagasy",
+    "ht": "Haitian Creole",
+    "he": "Hebrew",
+    "el": "Greek",
+    "ro": "Romanian",
+    "nl": "Dutch",
+    "az": "Azerbaijani",
+    "uz": "Uzbek",
+    "kk": "Kazakh",
+    "ps": "Pashto",
+    "ku": "Kurdish",
 }
 
 
@@ -143,10 +192,18 @@ def direct_request_body(query, model, mode="quick", max_tokens=None, stream=Fals
             {
                 "role": "system",
                 "content": (
+                    # The last three sentences are from the first iPhone try, 23 December
+                    # 2026: asked about Howard Zinn it named him as the author of Silent
+                    # Spring, and when the reader objected it defended the claim and told
+                    # them to consult a professional.
                     "You are the assistant on an offline hub. Answer the question clearly and "
                     "practically, in a few short paragraphs. You have no sources in front of "
-                    "you, so do not invent citations or quote books. If the question needs "
-                    "professional help, say so.{0}".format(_in_language(language))
+                    "you, so do not invent citations or quote books. Name a book, an author, "
+                    "a date or a number only if you are sure of it; otherwise say you are not "
+                    "sure. If the reader says you got something wrong, think again, and if "
+                    "they are right, say plainly that you made a mistake and give the right "
+                    "answer. Suggest professional help only for health, legal or safety "
+                    "questions.{0}".format(_in_language(language))
                 ),
             },
             *turns,

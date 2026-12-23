@@ -161,7 +161,7 @@ CORE = {
         "from_model": "Không có sách nào ở đây nói điều này",
         "from_books": "Từ những cuốn sách trên thiết bị này", "where_from": "Điều này đến từ đâu",
         "look_in_books": "Tự tìm trong sách",
-        "cannot_write": "Thiết bị này chưa viết được câu trả lời bằng ngôn ngữ này. Nó vẫn tìm được sách.",
+        "cannot_write": "Khả năng viết bằng ngôn ngữ này của thiết bị chưa được kiểm tra. Nó vẫn tìm được sách cho bạn.",
         "questions": ("Làm sao cầm máu một vết thương sâu?", "Xà phòng làm từ tro và mỡ thế nào?",
                       "Bị rắn cắn thì phải làm gì?", "Vì sao bánh mì nở?"),
     },
@@ -893,3 +893,13 @@ for _code, _words in _FILES_AND_TALK.items():
     CORE[_code].update(
         zip(("files", "files_add", "files_notice", "files_none", "talk"), _words)
     )
+
+# The rest of the interface, 23 December 2026: see more_strings.py.
+from .more_strings import KEYS as _REST_KEYS, TEXT as _REST  # noqa: E402
+
+for _code, _words in _REST.items():
+    if len(_words) != len(_REST_KEYS):
+        raise ValueError(
+            "more_strings: {0} has {1} strings for {2} keys".format(_code, len(_words), len(_REST_KEYS))
+        )
+    CORE[_code].update(zip(_REST_KEYS, _words))

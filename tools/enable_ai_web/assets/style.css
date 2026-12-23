@@ -1769,3 +1769,69 @@ video.player {
   font-family: var(--sans);
   font-weight: 600;
 }
+
+/* -- hearing the answer, and where it came from ------------------------------------------------
+
+   23 December 2026, after the first try on an iPhone. The answer's player becomes one round
+   button, the microphone's smaller twin: blue at rest, the same warm red while it speaks.
+   The passages behind an answer sit in a fold, closed until tapped. */
+
+button.hear {
+  display: block;
+  margin: var(--s3) auto 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+button.hear svg {
+  box-sizing: content-box;
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+button.hear[aria-pressed="true"] svg {
+  background: #b93a0a;
+  color: #ffffff;
+}
+
+button.hear:focus-visible svg {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+audio.hear[hidden] {
+  display: none;
+}
+
+.where {
+  margin-top: var(--s4);
+}
+
+.where > summary {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  font-family: var(--sans);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.where[open] > summary {
+  margin-bottom: var(--s2);
+}

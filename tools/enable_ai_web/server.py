@@ -761,7 +761,10 @@ class HubInterface:
         carried = "lang={0}".format(words.code) if words.carried else ""
 
         if path == "/listen":
-            heard = self.voice.listen(*parsed) if parsed else None
+            # Only a language the reader picked, and one the hub knows; never a guess.
+            picked = (query.get("lang") or [""])[0].strip().lower()
+            chosen = words.code if picked == words.code else ""
+            heard = self.voice.listen(*parsed, language=chosen) if parsed else None
             if heard is None:
                 location = "/?" + "&".join(part for part in (carried, "heard=no") if part)
             else:

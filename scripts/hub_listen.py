@@ -3,20 +3,20 @@
 
     hub_listen.py --model /library/models/ggml-base.bin RECORDING
 
-**Not yet run anywhere.** Written on 7 December 2026 from the whisper.cpp README: the flags
-are the documented ones, and the keys read from its JSON file (`result.language`,
-`transcription[].text`) are from memory and are the first thing to check on a real box. A
-phone's recording is converted with ffmpeg first because whisper-cli wants 16 kHz WAV.
+Run on 23 December 2026 on the AWS build machine with whisper.cpp c331e9c, as installed by
+`scripts/box_install_voice.sh`: the JSON keys below are right, and AAC, WebM, a phone video and
+WAV all came through. Without `--vad-model`, 3 s of silence came back as "you" and noise as a
+line of Georgian letters; with it both come back empty, which the hub shows as "didn't hear".
+Whisper still names a language for nothing, so the language is dropped when the text is empty.
 
-To check on the first real run:
-- the JSON file's name (`<prefix>.json`) and the two keys read below;
-- what Whisper returns for silence or noise -- any text it prints becomes a question;
-- that its language codes are the ones in `enable_ai_web/words.py`;
-- that ffmpeg here is being handed files from strangers' phones, so keep it patched.
+Still to check: real voices rather than Piper's (the Swahili test voice was too poor to judge),
+and whether all of Whisper's language codes are ones `enable_ai_web/words.py` knows. ffmpeg
+here is handed files from strangers' phones, so keep it patched.
 """
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -29,6 +29,15 @@ def main():
     parser.add_argument("--whisper", default="whisper-cli")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--threads", default="4")
+    parser.add_argument(
+        "--vad-model",
+        help="Silero VAD model (ggml-silero-*.bin); without it, silence comes back as words",
+    )
+    parser.add_argument(
+        "--language",
+        default=os.environ.get("VILLAGE_WELL_LANGUAGE") or "auto",
+        help="the language spoken, when the reader chose one; the hub sets VILLAGE_WELL_LANGUAGE",
+    )
     parser.add_argument("recording")
     args = parser.parse_args()
 
@@ -40,14 +49,18 @@ def main():
              "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
             check=True,
         )
-        subprocess.run(
-            [args.whisper, "-m", args.model, "-f", str(wav), "-l", "auto", "-t", args.threads,
-             "-np", "-nt", "-oj", "-of", str(Path(work) / "out")],
-            check=True, stdout=subprocess.DEVNULL,
-        )
+        command = [args.whisper, "-m", args.model, "-f", str(wav), "-l", args.language,
+                   "-t", args.threads, "-np", "-nt", "-oj", "-of", str(Path(work) / "out")]
+        if args.vad_model:
+            command += ["--vad", "-vm", args.vad_model]
+        done = subprocess.run(command, capture_output=True, text=True, check=False)
+        if done.returncode != 0:
+            sys.stderr.write(done.stderr)
+            return 1
         heard = json.loads((Path(work) / "out.json").read_text(encoding="utf-8"))
     text = " ".join(part.get("text", "").strip() for part in heard.get("transcription", []))
-    language = (heard.get("result") or {}).get("language", "")
+    # Whisper still names a language when it heard nothing; it means nothing then.
+    language = (heard.get("result") or {}).get("language", "") if text.strip() else ""
     json.dump({"text": text.strip(), "language": language}, sys.stdout)
     return 0
 

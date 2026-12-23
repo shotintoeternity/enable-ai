@@ -192,7 +192,7 @@ def test_the_largest_card_wins_when_several_are_present():
 def test_p40_takes_the_largest_tier_fully_offloaded():
     plan = selection("hub_b_p40")["model_plan"]
 
-    assert plan["params"] == "8B"
+    assert plan["params"] == "26B-A4B"
     assert plan["fits"] == "fully"
     assert plan["budget_pool"] == "vram"
     assert plan["runtime_required_bytes"] == plan["admission"]["min_available_bytes"]
@@ -209,7 +209,7 @@ def test_cpu_inference_is_capped_below_what_memory_alone_would_allow():
 def test_the_cap_does_not_apply_to_gpu_backends():
     plan = selection("hub_b_p40")["model_plan"]
 
-    assert plan["params"] == "8B"
+    assert plan["params"] == "26B-A4B"
     assert "capped" not in plan
 
 
@@ -308,3 +308,13 @@ def test_selection_is_json_serialisable():
     """It gets written to the hub's first-boot log and read over a bad link."""
     for path in FIXTURES.glob("*.json"):
         json.dumps(select_backend(load(path)))
+
+
+def test_a_32_gb_cpu_box_gets_the_mixture_of_experts_and_a_16_gb_one_does_not():
+    # Chosen 23 December 2026: Gemma 4 26B-A4B reads 3.8B parameters a token, so the CPU
+    # ceiling (what a token reads) allows it; memory decides whether the box can hold it.
+    from enable_ai_detect.select import _plan_model
+
+    gib = 1024 ** 3
+    assert _plan_model({"backend": "cpu", "memory_bytes": 32 * gib})["model"] == "gemma-4-26b-a4b-it-q4_0"
+    assert _plan_model({"backend": "cpu", "memory_bytes": 16 * gib})["model"] == "qwen3-4b-q4_k_m"

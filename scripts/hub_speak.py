@@ -5,8 +5,8 @@
 
 The Piper call is the one `scripts/benchmark_piper_onnx.py` made for the measurement in
 `measurements/piper-en-us-ljspeech-medium/`: `piper -m MODEL -c CONFIG --output-raw`, text on
-stdin, signed 16-bit mono PCM out. This script only adds the WAV header. **The script itself
-has not been run on a hub.** Only voices whose licence has been checked belong in `--voice`;
+stdin, signed 16-bit mono PCM out. This script only adds the WAV header. Run on 23 December 2026 on the AWS
+build machine with piper-tts 1.9.2: 30 s of speech in 4.3 s, served by the hub at `/speak`. Only voices whose licence has been checked belong in `--voice`;
 see docs/TTS.md. A language with no voice exits 1 and the hub shows no player for it.
 """
 

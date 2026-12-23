@@ -850,15 +850,17 @@ def test_a_conversation_is_trimmed_oldest_first_and_keeps_the_newest_turn_whole(
     assert ask_module.trim_thread([{"question": "q", "answer": "c" * 9000}])
 
 
-def test_the_follow_up_box_only_appears_under_a_finished_answer():
-    # `ask.js` swaps this whole region once a second while anything is still being written,
-    # and the scriptless page replaces it every four. A box a reader had started typing into
-    # would be wiped mid-word.
+def test_the_follow_up_box_appears_once_the_answer_is_written():
+    # Not only once the books are searched too, which takes minutes (asked for on
+    # 23 December 2026). `ask.js` holds the page still while someone types in it.
     hub = hub_config()
+    record = _record_with_hits("Rest and water.", status="working")
+    record["answer"] = ""
+    assert WORDS["en"]["follow_up"] not in pages.ask_page(hub, record)
+
     record = _record_with_hits("Rest and water.", status="ready")
     record["library_status"] = "working"
-
-    assert WORDS["en"]["follow_up"] not in pages.ask_page(hub, record)
+    assert WORDS["en"]["follow_up"] in pages.ask_page(hub, record)
 
     record["library_status"] = "ready"
     record["library_answer"] = "Rest and water [C1]."

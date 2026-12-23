@@ -87,7 +87,12 @@ def serve_https(interface, port=DEFAULT_HTTPS_PORT, bind="0.0.0.0", tls_dir=None
 
     handler = type("TLSHandler", (_Handler,), {"interface": interface})
     httpd = ThreadingHTTPServer((bind, port), handler)
-    httpd.socket = ssl_context(*pair).wrap_socket(httpd.socket, server_side=True)
+    # The handshake waits for the first read, on the connection's own thread, under the
+    # handler's timeout. Done in accept() instead, one phone that opened a connection and said
+    # nothing (Safari does, ahead of need) stopped HTTPS for everyone: seen 23 December 2026.
+    httpd.socket = ssl_context(*pair).wrap_socket(
+        httpd.socket, server_side=True, do_handshake_on_connect=False
+    )
     return httpd
 
 

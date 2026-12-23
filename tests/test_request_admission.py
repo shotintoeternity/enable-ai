@@ -63,7 +63,7 @@ def test_deep_think_requires_idle_queue_headroom():
 
     assert decision["status"] == "admitted"
     assert decision["admitted_mode"] == "deep-think"
-    assert decision["model_alias"] == "qwen3-8b-deep-think"
+    assert decision["model_alias"] == "gemma-4-26b-a4b-it-q4_0-deep-think"
     assert decision["admission"]["extra_headroom_bytes"] == GIB
 
 
@@ -75,7 +75,7 @@ def test_deep_think_downgrades_to_think_under_queue_pressure():
     assert decision["status"] == "downgraded"
     assert decision["reason_code"] == "mode_downgrade"
     assert decision["admitted_mode"] == "think"
-    assert decision["model_alias"] == "qwen3-8b-think"
+    assert decision["model_alias"] == "gemma-4-26b-a4b-it-q4_0-think"
     assert "admitted as Think" in decision["feedback"]
 
 

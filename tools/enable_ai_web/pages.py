@@ -1088,7 +1088,8 @@ def answer_region(record, words=None, speaks=()):
       </div>
 """.format(
             # A player for the finished answer, where this hub has a voice for the language.
-            # No label: the play triangle is the same in every language.
+            # No label: the play triangle is the same in every language. `ask.js` turns it into
+            # one round button; without scripting it stays the browser's own player.
             hear=(
                 '\n        <audio class="hear" controls preload="none" '
                 'src="/speak?k={0}"></audio>'.format(_attr(record["key"]))
@@ -1119,12 +1120,11 @@ def answer_region(record, words=None, speaks=()):
     # the books, so the box labelled *ask more about what the books say* could not have done
     # that even in principle. A conversation has one thread and now one place to continue it.
     #
-    # It appears only when nothing is still moving. While either pass is writing, the region
-    # is replaced by the poller about once a second, and a box a reader had started typing
-    # into would be wiped mid-word.
-    settled = not unfinished(record)
+    # It appears as soon as the model's answer is written, even while the books are still
+    # being searched (asked for on 23 December 2026: that search runs for minutes). `ask.js`
+    # keeps the box a reader is typing in when it brings in the rest of the page.
     conversation = ""
-    if settled and status in ("ready", "interrupted"):
+    if status in ("ready", "interrupted"):
         conversation = followup_form(record, "model", words) + _keeping_note(words)
 
     return (
@@ -1173,8 +1173,10 @@ def _library_block(record, cited, sources, followup="", words=None):
         <p class="from">{from_books}</p>
 {paragraphs}
       </div>
-{followup}      <h2>{where}</h2>
-{sources}""".format(
+{followup}      <details class="where">
+        <summary>{where}</summary>
+{sources}      </details>
+""".format(
             from_books=_text(words["from_books"]),
             paragraphs=_paragraphs(record.get("library_answer"), cited),
             followup=followup,
@@ -1490,6 +1492,11 @@ def player(kind, src, media_type, words):
     )
 
 
+#: The shelves inside the film page, in the order they are shown. A title is on the first one
+#: its topics name; a title naming none goes after them, under no heading.
+SHELF_ORDER = ("feature", "short", "cartoon")
+
+
 def shelf_page(hub, kind, packs, words=None, here=None):
     """One shelf: what this hub holds of it, or a sentence saying it holds none.
 
@@ -1504,6 +1511,7 @@ def shelf_page(hub, kind, packs, words=None, here=None):
     heading = words[shelf["nav"]]
 
     rows = []
+    grouped = {}
     for pack, title in shelf_titles(packs, kind):
         artifact = playable_artifact(title)
         if artifact is None:
@@ -1513,23 +1521,37 @@ def shelf_page(hub, kind, packs, words=None, here=None):
         meta = " &middot; ".join(
             part
             for part in (
-                _text(title.get("author")),
+                # "Unknown" is what the builder writes when nobody is credited. Saying nothing
+                # says the same thing in every language.
+                _text(title.get("author")) if title.get("author") != "Unknown" else "",
                 _clock(artifact.get("duration_seconds")),
             )
             if part
         )
-        rows.append(
-            """        <li><a href="{href}">
+        row = """        <li><a href="{href}">
           <span class="title">{label}</span>
           <span class="meta">{meta}</span>
         </a></li>""".format(
-                href=words.link(media_href(pack, title)),
-                label=_text(title.get("title") or title.get("id")),
-                meta=meta,
-            )
+            href=words.link(media_href(pack, title)),
+            label=_text(title.get("title") or title.get("id")),
+            meta=meta,
         )
+        rows.append(row)
+        topics = title.get("topics") or []
+        shelf_name = next((name for name in SHELF_ORDER if name in topics), None)
+        grouped.setdefault(shelf_name, []).append(row)
 
-    if rows:
+    if rows and set(grouped) != {None}:
+        # Films are on shelves (asked for on 23 December 2026): full-length films, short films,
+        # cartoons, each in the order the pack lists them, best-known first.
+        listing = "\n".join(
+            '      <h2>{0}</h2>\n      <ul class="packs">\n{1}\n      </ul>'.format(
+                _text(words["shelf_" + name]) if name else "", "\n".join(grouped[name])
+            ).replace("      <h2></h2>\n", "")
+            for name in list(SHELF_ORDER) + [None]
+            if grouped.get(name)
+        )
+    elif rows:
         listing = '      <ul class="packs">\n{0}\n      </ul>'.format("\n".join(rows))
     else:
         listing = '      <p class="lede">{0}</p>'.format(_text(words[shelf["none"]]))

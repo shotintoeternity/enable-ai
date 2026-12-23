@@ -342,3 +342,23 @@ def test_a_range_survives_the_request_handler_and_not_only_the_router():
         httpd.shutdown()
         httpd.server_close()
         thread.join(timeout=5)
+
+
+def test_films_are_on_shelves_in_pack_order_and_unknown_makers_are_not_named():
+    # Asked for on 23 December 2026: full-length films, short films, cartoons.
+    from enable_ai_web import pages
+    from enable_ai_web.server import hub_config
+
+    def film(i, topics, author="Somebody"):
+        return {"id": i, "title": i.title(), "author": author, "kind": "video", "topics": topics,
+                "artifacts": [{"path": "content/x.mp4", "media_type": "video/mp4",
+                               "size_bytes": 1, "duration_seconds": 60}]}
+
+    pack = {"id": "films", "name": "Films", "titles": [
+        film("cartoon-one", ["cartoon"]), film("feature-one", ["feature", "silent"]),
+        film("short-one", ["short"], author="Unknown"), film("untagged", [])]}
+    page = pages.shelf_page(hub_config(), "film", [pack])
+    order = [page.index(w) for w in ("Full-length films", "Feature-One", "Short films", "Short-One",
+                                     "Cartoons", "Cartoon-One", "Untagged")]
+    assert order == sorted(order)
+    assert "Unknown" not in page

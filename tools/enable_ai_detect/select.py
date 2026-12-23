@@ -47,22 +47,37 @@ ROCM_SHIPPED_TARGETS = frozenset(
 #: which tier is *offered*, so an error here shows up as a hub that swaps to disk rather than
 #: one that misreports a benchmark. WP2 replaces them with measured peak memory from the
 #: benchmark harness — see docs/ROADMAP.md.
+#: `active_b` is what one token reads, in billions of parameters, and is what sets speed on a
+#: CPU: a mixture of experts reads only the experts it routes to. Gemma 4 26B-A4B was chosen
+#: on 23 December 2026 after a comparison on the build machine (TASKS.md, item 2): right where
+#: Qwen3 4B invented facts, and faster on the same four cores. Its size is the measured file
+#: (14.6 GB, Q4_0 from ggml-org), not an estimate.
 MODEL_TIERS = (
+    {
+        "id": "gemma-4-26b-a4b-it-q4_0",
+        "params": "26B-A4B",
+        "active_b": 3.8,
+        "weights_bytes": 14618145824,
+        "reserve_bytes": int(1.5 * GIB),
+    },
     {
         "id": "qwen3-8b-q4_k_m",
         "params": "8B",
+        "active_b": 8.0,
         "weights_bytes": int(5.0 * GIB),
         "reserve_bytes": int(1.5 * GIB),
     },
     {
         "id": "qwen3-4b-q4_k_m",
         "params": "4B",
+        "active_b": 4.0,
         "weights_bytes": int(2.6 * GIB),
         "reserve_bytes": int(1.0 * GIB),
     },
     {
         "id": "qwen3-1.7b-q4_k_m",
         "params": "1.7B",
+        "active_b": 1.7,
         "weights_bytes": int(1.2 * GIB),
         "reserve_bytes": int(0.6 * GIB),
     },
@@ -83,6 +98,10 @@ SYSTEM_RAM_USABLE_FRACTION = 0.60
 #: made from the memory-bandwidth arithmetic, not from a measurement, and the benchmark harness
 #: is what should either confirm it or move it.
 CPU_MAX_PARAMS = "4B"
+
+#: The same ceiling as a number, compared with what a token reads rather than with the model's
+#: total size, so that a mixture of experts no slower than a 4B is not refused for being big.
+CPU_MAX_ACTIVE_B = 4.0
 
 #: x86 CPU features that make CPU inference tolerable rather than painful.
 FAST_X86_FLAGS = ("avx512f", "avx2")
@@ -307,14 +326,17 @@ def _plan_model(chosen):
     tiers = MODEL_TIERS
     capped = None
     if chosen["backend"] == "cpu":
-        index = next(i for i, t in enumerate(MODEL_TIERS) if t["params"] == CPU_MAX_PARAMS)
-        if MODEL_TIERS[0]["weights_bytes"] + MODEL_TIERS[0]["reserve_bytes"] <= budget:
+        tiers = tuple(t for t in MODEL_TIERS if t["active_b"] <= CPU_MAX_ACTIVE_B)
+        too_slow = [t for t in MODEL_TIERS if t["active_b"] > CPU_MAX_ACTIVE_B]
+        fits = lambda t: t["weights_bytes"] + t["reserve_bytes"] <= budget  # noqa: E731
+        best_allowed = next((t for t in tiers if fits(t)), None)
+        slow_fit = next((t for t in too_slow if fits(t)), None)
+        if slow_fit and (best_allowed is None or MODEL_TIERS.index(slow_fit) < MODEL_TIERS.index(best_allowed)):
             capped = (
-                f"This machine has the memory for {MODEL_TIERS[0]['params']}, but CPU inference "
+                f"This machine has the memory for {slow_fit['params']}, but CPU inference "
                 f"is bandwidth-bound rather than memory-bound and it would generate too slowly "
-                f"to hold a conversation. Capped at {CPU_MAX_PARAMS}."
+                f"to hold a conversation. Capped at {CPU_MAX_PARAMS} read per token."
             )
-        tiers = MODEL_TIERS[index:]
 
     for tier in tiers:
         if tier["weights_bytes"] + tier["reserve_bytes"] <= budget:
