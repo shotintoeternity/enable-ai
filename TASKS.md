@@ -106,7 +106,7 @@ cannot ship without.
    longer than 47 days from March 2029. A box that is never online needs a new certificate
    carried to it that often.
    Not tried on Android.
-7. **Messages between people on the box.** Added by the owner on 24 December 2026. One shared
+7. **Chat between people on the box.** Added by the owner on 24 December 2026. One shared
    room (`/messages`): typed or spoken, no accounts, names unchecked, everyone sees everything.
    Kept under `messages/` in the library: the newest 1,000. A recording waits for Send, and
    ffmpeg keeps only its sound. The keeper removes messages at `/messages/keeper` with the code
