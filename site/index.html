@@ -114,6 +114,23 @@
   #hardware .frame--split { aspect-ratio: 6 / 5; }
   @media (max-width: 1023px) { #hardware .frame--split { aspect-ratio: 16 / 9; } }
   @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
+  /* five cards: the section is as tall as they need, not exactly two screens */
+  main > section#features { height: auto; min-height: 0; }
+  main > section#features > .wrap { display: flex; flex-direction: column; row-gap: var(--s-8); height: auto; }
+  main > section#features > .wrap > * { align-self: stretch; flex: none; margin-block: 0; }
+  @media (min-width: 640px) { #features .panel { --p-h: 320px; } }
+  @media (min-width: 1024px) { #features .panel { --p-h: 420px; } }
+  @media (max-width: 639px) { main > section#features > .wrap { row-gap: var(--s-6); } }
+  /* what the box's own message room looks like: a white card for each message */
+  main > section#features .card--open > .panel.chat { --p-h: 0px; min-height: 0; padding: var(--s-6); display: grid; gap: var(--s-4); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .chat__msg { position: relative; z-index: 1; padding: var(--s-4) var(--s-5); border-radius: 20px; background: #fff; color: #10212b; font-size: 16px; line-height: 24px; }
+  .chat__who { display: block; font-size: 14px; color: #4a5a66; }
+  .chat__who b { margin-right: 8px; font-weight: 600; color: #10212b; }
+  .chat__voice { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .chat__voice svg { flex: none; width: 36px; height: 36px; }
+  .chat__voice i { flex: 1; height: 4px; border-radius: 2px; background: #dce3e9; }
+  @media (max-width: 1023px) { main > section#features .card--open > .panel.chat { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 639px) { main > section#features .card--open > .panel.chat { padding: var(--s-4); gap: var(--s-3); } }
 </style>
 </head>
 <body>
@@ -251,6 +268,17 @@
                 </ul>
               </div>
             </div></div>
+          </div>
+        </article>
+      </div>
+      <div class="grid">
+        <article class="card card--open span-12">
+          <h3>People can chat with each other</h3>
+          <p>Type or talk, and everyone on the box can read or listen. It works without internet or phone signal.</p>
+          <div class="panel chat" role="img" aria-label="Three messages on the box: two typed and one spoken">
+            <div class="chat__msg"><span class="chat__who"><b>Amina</b>2 minutes ago</span>The clinic opens at 8 tomorrow. Bring your card.</div>
+            <div class="chat__msg"><span class="chat__who"><b>Joseph</b>10 minutes ago</span><span class="chat__voice"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#0b5fff"/><path d="M14.5 11.5v13l10-6.5z" fill="#fff"/></svg><i></i>0:12</span></div>
+            <div class="chat__msg"><span class="chat__who"><b>Grace</b>1 hour ago</span>The bridge is open again.</div>
           </div>
         </article>
       </div>
