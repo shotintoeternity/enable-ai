@@ -115,6 +115,12 @@
   #hardware .frame--split { aspect-ratio: 6 / 5; }
   @media (max-width: 1023px) { #hardware .frame--split { aspect-ratio: 16 / 9; } }
   @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
+  /* more rows than one screen holds: as tall as they need */
+  main > section#hardware { height: auto; min-height: 0; padding-bottom: var(--s-9); }
+  main > section#hardware > .wrap { height: auto; }
+  #hardware .rows li { gap: var(--s-4); }
+  #hardware .rows__name { flex: none; max-width: 40%; }
+  #hardware .rows__value { min-width: 0; }
   main > section#pilot { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
   main > section#pilot > .wrap { height: auto; }
   .pilot__text > p { margin: 0; font-size: 18px; line-height: 1.6; }
@@ -309,10 +315,13 @@
       <div class="grid">
         <div class="span-5 stack-6">
           <h2 id="hardware-h">Runs on both new and second‑hand parts</h2>
-          <p class="t-lead">It runs on a small board like a Raspberry Pi 5, or on an office tower with a graphics card.</p>
+          <p class="t-lead">Turn a Raspberry Pi 5, an old laptop, or an office PC into a box. It runs on Linux, which is free to install on most PCs that came with Windows. Windows, Mac, and Linux computers can all connect to it.</p>
           <ul class="rows">
+            <li><span class="rows__name">Recommended processor</span><span class="rows__value">64-bit ARM, or Intel or AMD with AVX2 (most PCs since about 2015)</span></li>
+            <li><span class="rows__name">Memory</span><span class="rows__value">4&nbsp;GB minimum, 8&nbsp;GB recommended, 32&nbsp;GB for the largest model</span></li>
+            <li><span class="rows__name">Graphics card</span><span class="rows__value">Optional: NVIDIA GTX 900 series or newer, with at least 4&nbsp;GB</span></li>
             <li><span class="rows__name">Parts</span><span class="rows__value">USD 180 to 600</span></li>
-            <li><span class="rows__name">Power</span><span class="rows__value">15 to 25&nbsp;W, from a 100&nbsp;W solar panel</span></li>
+            <li><span class="rows__name">Power</span><span class="rows__value">15 to 25&nbsp;W for the smallest box, from a 100&nbsp;W solar panel</span></li>
             <li><span class="rows__name">Software</span><span class="rows__value">Apache 2.0, free to copy</span></li>
           </ul>
         </div>
