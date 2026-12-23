@@ -55,7 +55,7 @@
   /* design pass: flat warm grounds, heavier headings, even wrapping, tabular figures */
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  h1, h2, h3 { text-wrap: balance; }
+  h1, h2, h3 { text-wrap: balance; -webkit-hyphens: none; hyphens: none; }
   .hero h1 { font-size: clamp(36px, 3.9vw, 56px); }
   /* the hero ends under the phone, so the next heading shows on the first screen */
   main > section.hero.hero--split { height: auto; min-height: 0; padding-bottom: var(--s-7); }
