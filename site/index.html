@@ -118,7 +118,10 @@
   main > section#pilot { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
   main > section#pilot > .wrap { height: auto; }
   .pilot__text > p { margin: 0; font-size: 18px; line-height: 1.6; }
+  .pilot__text > h2 { margin: 0 0 var(--s-5); }
   .pilot__text > p + p { margin-top: var(--s-4); }
+  .pilot__photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-self: start; }
+  .pilot__photos img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-md); }
   @media (max-width: 767px) { main > section#pilot { padding-top: var(--s-8); } }
   /* the founder's card: as tall as its words */
   main > section#about { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
@@ -322,10 +325,16 @@
   <section class="section" id="pilot" aria-labelledby="pilot-h">
     <div class="wrap">
       <div class="grid">
-        <h2 id="pilot-h" class="span-5">Our 2019 pilot in the Philippines</h2>
-        <div class="pilot__text span-6 start-7">
+        <div class="pilot__text span-5">
+          <h2 id="pilot-h">Our 2019 pilot in the Philippines</h2>
           <p>In 2019, Mesh Networking and our local partner, Social Light, deployed mesh routers at Nueva Ecija University of Science and Technology (NEUST), in the university’s library and computer science department. We ran a one-year pilot and donated the equipment, along with Kindles.</p>
           <p>The routers shipped with Information OS, software designed to do many of the same things, but without AI and many additional features we’ve added to the Village Well Project.</p>
+        </div>
+        <div class="pilot__photos span-6 start-7">
+          <img src="assets/img/neust-library.webp" width="900" height="900" alt="Kevin Carter with four people from the pilot in a room at the university. One holds a boxed Amazon Fire tablet, and another wears a NEUST jersey." loading="lazy" decoding="async">
+          <img src="assets/img/neust-office.webp" width="900" height="900" alt="Kevin Carter with five people from the pilot, beside the university’s flag and mission statement" loading="lazy" decoding="async">
+          <img src="assets/img/neust-router.webp" width="900" height="900" alt="A mesh router with a handwritten label reading “Information, No Internet, 5 GHz Mesh” and a Mesh Networking business card" loading="lazy" decoding="async">
+          <img src="assets/img/neust-information.webp" width="728" height="728" alt="The Information OS menu, mostly in Filipino: encyclopedia, books, dictionary, films, chat, and music" loading="lazy" decoding="async">
         </div>
       </div>
     </div>
