@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="soft" data-ground="painting" data-buttons="pill" data-motion>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,7 @@
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#eef0f3">
+<meta name="theme-color" content="#f4f1ea">
 <!-- <link rel="canonical" href="https://villagewellproject.org/"> once the site is served there -->
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
@@ -26,14 +26,14 @@
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
 :root {
-  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
-  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
-  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
-  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --p-bg: #f4f1ea; --p-surface: #e9e3d7; --p-ink: #1d1a15; --p-muted: #5e574c;
+  --p-accent: #8a5512; --p-accent-ink: #ffffff; --p-action: #8a5512; --p-action-ink: #ffffff;
+  --p-inv-bg: #1d1a15; --p-inv-surface: #2a2620; --p-inv-ink: #f4f1ea; --p-inv-muted: #a39b8e;
+  --p-inv-accent: #f4f1ea; --p-inv-accent-ink: #1d1a15; --p-inv-action: #f4f1ea; --p-inv-action-ink: #1d1a15;
   --font-display: "Outfit", system-ui, sans-serif;
   --font-text: "Outfit", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 400;
+  --display-weight: 500;
   --display-tracking: -0.03em;
   --display-tracking-xl: -0.04em;
 }
@@ -52,8 +52,19 @@
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
 <style>
+  /* design pass: flat warm grounds, heavier headings, even wrapping, tabular figures */
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  .rows__value, .ui-win__age, .ui-term__t { font-variant-numeric: tabular-nums; }
+  .hero__media, #features .panel { background: var(--p-surface); }
+  .hero .btn-row { align-items: center; gap: var(--s-6); }
+  #partner .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); align-content: start; }
+  #partner .form .field { grid-column: 1 / -1; }
   /* the hero's phone: the box's own front page as live HTML (tools/enable_ai_web, 13 December 2026) */
-  .device { position: absolute; left: 50%; top: var(--s-8); width: 300px; transform: translateX(-50%); padding: 10px; border-radius: 44px; background: #10212b; box-shadow: 0 30px 60px -20px rgb(11 12 14 / .35); }
+  .hero__media { display: flex; justify-content: center; align-items: flex-start; }
+  .hero__media > .device { position: relative; inset: auto; margin: var(--s-8) 0 0; flex: none; width: 300px; padding: 10px; border-radius: 44px; background: #10212b; box-shadow: 0 30px 60px -24px rgb(74 52 20 / .35); }
   .device__screen { height: 640px; overflow: hidden; border-radius: 34px; background: #f4f6f8; color: #10212b; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; font: 15px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
   .device__lang { align-self: flex-end; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid #dce3e9; font-size: 13px; }
   .device__talk { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 0 6px; font-size: 16px; }
@@ -67,9 +78,9 @@
   .device__tile svg { width: 28px; height: 28px; fill: none; stroke: #10212b; stroke-width: 1.6; stroke-linejoin: round; }
   .device__label { font-size: 13px; color: #4a5a66; }
   .device__q { padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid #dce3e9; font-size: 14px; }
-  @media (max-width: 1023px) { .device { top: var(--s-6); } .device__screen { height: auto; } .device__label, .device__q { display: none; } }
+  @media (max-width: 1023px) { .hero__media > .device { margin-top: var(--s-6); } .device__screen { height: auto; } .device__label, .device__q { display: none; } }
   @media (max-width: 639px) { .device__tiles { display: none; } .device__talk { padding: 4px 0 0; } .device__mic { width: 64px; height: 64px; } }
-  @media (max-width: 639px) { .device { width: 240px; top: var(--s-5); padding: 8px; border-radius: 36px; } .device__screen { border-radius: 28px; padding: 14px 12px; gap: 10px; } }
+  @media (max-width: 639px) { .hero__media > .device { width: 240px; margin-top: var(--s-5); padding: 8px; border-radius: 36px; } .device__ask { align-items: center; } .device__field { font-size: 12px; padding: 9px 12px; white-space: nowrap; overflow: hidden; } .device__go { padding: 9px 14px; } .device__screen { border-radius: 28px; padding: 14px 12px; gap: 10px; } }
 
   /* the app frame (sections-library.md, app-frame) */
   .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
@@ -129,12 +140,12 @@
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Runs on 15 to 25&nbsp;W, with no internet connection</p>
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Runs on 15 to 25&nbsp;W and never needs the internet</p>
         <h1 id="hero-h">Offline AI and books for remote villages</h1>
-        <p class="hero__lead">One box on a shelf answers questions and holds books, films and music. People use it on the phones they already own, in their own language, with no internet.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#interface">See the interface</a></div>
+        <p class="hero__lead">A small computer on a shelf answers questions and holds books, films and music. People reach it from their own phones over its Wi-Fi, and ask in their own language.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="link" href="#interface">See the interface</a></div>
       </div>
-      <div class="hero__media frame span-6 start-7" data-fx="gradient-mesh" data-fx-seed="7">
+      <div class="hero__media frame span-6 start-7">
         <div class="device ui" role="img" aria-label="The Village Well's front page on a phone: a microphone to tap and talk, a box to type a question, and tiles for books, film and music">
           <div class="device__screen">
             <span class="device__lang">English</span>
@@ -157,8 +168,8 @@
   <section class="section" id="interface" aria-labelledby="interface-h">
     <div class="wrap">
       <div class="grid">
-        <h2 id="interface-h" class="span-5">Answers from the books on the box</h2>
-        <p class="span-6 start-7">Ask out loud or type. The box searches its own library, writes a short answer and shows the passage it used, so the reader can open the book and check it. <a class="link" href="#hardware">See the hardware</a></p>
+        <h2 id="interface-h" class="span-5">Answers come from the books it holds</h2>
+        <p class="span-6 start-7">Ask out loud or type. It searches its own library, writes a short answer and shows the passage it used, so the reader can open the book and check. <a class="link" href="#hardware">See the hardware</a></p>
       </div>
       <div class="ui app fill" role="img" aria-label="The library on the box, with Three Hundred Aesop's Fables open, beside an answer about the fox and the grapes that cites that book" data-ui-pause-host>
         <div class="app__pane app__pane--list">
@@ -236,13 +247,13 @@
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="features-h">What the box does. <span class="muted">Every part runs with the internet unplugged.</span></h2>
+          <h2 id="features-h">Everything runs on the box itself</h2>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
-            <h3>Hears a spoken question</h3>
-            <p>Tap the microphone and ask. Whisper, running on the box, writes the words down and the page answers.</p>
-            <div class="panel" data-fx="painterly-landscape" data-fx-seed="21">
+            <h3>You can ask out loud</h3>
+            <p>Tap the microphone and speak. Whisper, running on the box, writes down what you said and the page answers.</p>
+            <div class="panel">
               <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:264px;--ax:max(24px, 50% - 132px);--ay:32px;--ay-sm:16px">
                 <div class="ui ui-panel ui-voice" data-ui="voice">
                   <div class="ui-voice__top"><span class="ui-chip ui-chip--ink">Listening</span><span class="ui-spacer"></span><span class="ui-voice__time" data-voice-time>00:03</span></div>
@@ -259,17 +270,17 @@
             </div>
           </article>
           <article class="card card--row card--open span-6">
-            <h3>Wi-Fi from the box for every phone</h3>
-            <p>The box makes its own Wi-Fi. Phones, laptops and e-readers open it in a browser, with no app or account.</p>
-            <div class="panel" data-fx="painterly-landscape" data-fx-seed="34"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "hub", "motion": {"pulse": "none"}, "alt": "The box in the middle serves phones, laptops and e-readers over its own Wi-Fi.", "center": {"label": "The box", "icon": "ui:server"}, "spokes": [{"label": "Android phone", "icon": "ui:smartphone"}, {"label": "iPhone", "icon": "ui:smartphone"}, {"label": "Old laptop", "icon": "ui:monitor"}, {"label": "E-reader", "icon": "ui:file-text"}, {"label": "School tablet", "icon": "ui:smartphone"}]}</script></div></div>
+            <h3>Any phone can join</h3>
+            <p>The box puts out its own Wi-Fi. Phones, laptops and e-readers open it in a browser. Nobody installs an app or makes an account.</p>
+            <div class="panel"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "hub", "motion": {"pulse": "none"}, "alt": "The box in the middle serves phones, laptops and e-readers over its own Wi-Fi.", "center": {"label": "The box", "icon": "ui:server"}, "spokes": [{"label": "Android phone", "icon": "ui:smartphone"}, {"label": "iPhone", "icon": "ui:smartphone"}, {"label": "Old laptop", "icon": "ui:monitor"}, {"label": "E-reader", "icon": "ui:file-text"}, {"label": "School tablet", "icon": "ui:smartphone"}]}</script></div></div>
           </article>
         </div>
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>A model sized to the box’s hardware</h3>
-          <p>On first start it checks for a graphics card or plain processor, then loads a model sized to the memory it finds.</p>
-          <div class="panel" data-fx="painterly-landscape" data-fx-seed="47">
+          <h3>It picks a model that fits</h3>
+          <p>On first start it looks for a graphics card, falls back to the processor, and loads a model sized to the memory it finds.</p>
+          <div class="panel">
             <div class="stage"><div class="at-rise fit" style="--fit-max:440px;--ax:max(32px, 50% - 220px);--ay:32px;--ay-sm:16px" data-ui-loop>
               <div class="ui ui-panel ui-term" data-ui="terminal-run">
                 <div class="ui-term__head">
@@ -298,9 +309,9 @@
           </div>
         </article>
         <article class="card card--row card--open span-6">
-          <h3>Shared files up to 25 MB</h3>
-          <p>People add photos, recordings, videos, PDFs and text. Everyone on the box can see every file.</p>
-          <div class="panel" data-fx="painterly-landscape" data-fx-seed="58">
+          <h3>People can share files</h3>
+          <p>Photos, recordings, videos, PDFs and text, up to 25 MB each. Everyone connected can see everything that’s shared.</p>
+          <div class="panel">
             <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:24px;--ay:32px">
               <div class="ui ui-files" data-ui="files" data-reading="Saving {n} of {total}">
                 <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>6 files on the box</span></div>
@@ -324,7 +335,7 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
-          <h2 id="hardware-h">The box, from second-hand parts</h2>
+          <h2 id="hardware-h">Built from second‑hand parts</h2>
           <p class="t-lead">A Raspberry Pi 5 serves 5 to 15 people at once. A retired office tower with a used graphics card serves 30 to 60.</p>
           <ul class="rows">
             <li><span class="rows__name">Parts</span><span class="rows__value">USD 180 to 600</span></li>
@@ -343,14 +354,13 @@
       <div class="grid">
         <div class="span-5 stack-4">
           <h2 id="questions-h">Questions</h2>
-          <p class="muted">What the box does not do, said before you ask.</p>
-          <p><a class="link" href="#contact">Contact the project</a></p>
+          <p class="muted">Common questions, limits included.</p>
         </div>
         <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is the box running anywhere yet?</h3><p>Not in daily use. It has run on a cloud machine standing in for a box and been tried from an iPhone.</p></div>
-          <div class="faq__item"><h3>Can the box’s answers be wrong?</h3><p>Yes. The model is small. Each answer shows the passage it came from, and the box says so when the library has nothing on the question.</p></div>
-          <div class="faq__item"><h3>Which languages does the box speak?</h3><p>The pages come in 58 languages, not yet checked by native speakers. Spoken answers are English only for now.</p></div>
-          <div class="faq__item"><h3>What happens to the box if the project ends?</h3><p>The box keeps working. The code is Apache 2.0 and the build is written down, so someone else can make the next one.</p></div>
+          <div class="faq__item"><h3>Is it running anywhere yet?</h3><p>Not in daily use. So far it has run on a cloud machine standing in for a box, and we’ve tried it from an iPhone.</p></div>
+          <div class="faq__item"><h3>Can it get answers wrong?</h3><p>Yes. The model is small, so every answer shows the passage it came from. When the library has nothing on a question, it says so.</p></div>
+          <div class="faq__item"><h3>What languages does it speak?</h3><p>The pages are translated into 58 languages, though native speakers haven’t checked them yet. Spoken answers are English only for now.</p></div>
+          <div class="faq__item"><h3>What happens if the project ends?</h3><p>Nothing changes for the box. The code is Apache 2.0 and the build is documented, so anyone can make the next one.</p></div>
         </div>
       </div>
     </div>
@@ -359,8 +369,8 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
-          <h2 id="partner-h">Founding partner sites</h2>
-          <p class="t-lead">We want schools, clinics and libraries to run the first boxes. You own the hardware, choose the books and keep every conversation on site.</p>
+          <h2 id="partner-h">Looking for founding partners</h2>
+          <p class="t-lead">We’re looking for schools, clinics and libraries to run the first boxes. You own the hardware and choose the books. Conversations never leave the site.</p>
         </div>
         <form class="form span-6 start-7" action="mailto:partners@villagewell.example" method="post" enctype="text/plain" data-endpoint="" data-sent="Your partner request is in." novalidate>
           <div class="field"><label for="f-org">Organisation</label>
@@ -386,7 +396,7 @@
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Run one of the first boxes</h2>
-        <p>Your site owns the box outright, with nothing to renew.</p>
+        <p>The hardware is yours to keep, and there’s no subscription.</p>
       </div>
       <a class="btn btn--primary btn--xl btn--wide" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
@@ -394,14 +404,14 @@
       <div class="grid">
         <div class="span-6 stack-4">
           <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
-          <p class="footer__lede">A library that answers, with no internet.</p>
+          <p class="footer__lede">Answers, books, films and music for places without internet.</p>
         </div>
         <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#interface">Interface</a></li><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
         <div class="span-2 footer__col"><h3>The project</h3><ul><li><a href="#questions">Questions</a></li></ul></div>
       </div>
       <div class="footer__legal">
-        <span>&copy; 2026 The Village Well</span>
+        <span>&copy; 2026 The Village Well &nbsp; <a href="privacy.html">Privacy</a></span>
         <div class="socials"></div>
         <a class="credits" href="credits.html">Photographs via Wikimedia Commons</a>
       </div>
