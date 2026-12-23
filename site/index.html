@@ -95,8 +95,6 @@
   #features .panel { --p-h: 260px; }
   #hardware .frame--split { aspect-ratio: 6 / 5; }
   @media (max-width: 1023px) { #hardware .frame--split { aspect-ratio: 16 / 9; } }
-  #partner .panel { --p-h: 260px; margin-top: var(--s-6); }
-  @media (max-width: 639px) { #partner .panel { --p-h: 220px; } }
   @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
 </style>
 </head>
@@ -261,15 +259,15 @@
             </div>
           </article>
           <article class="card card--row card--open span-6">
-            <h3>Its own Wi-Fi for every phone</h3>
+            <h3>Wi-Fi from the box for every phone</h3>
             <p>The box makes its own Wi-Fi. Phones, laptops and e-readers open it in a browser, with no app or account.</p>
-            <div class="panel" data-fx="painterly-landscape" data-fx-seed="34"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "hub", "alt": "The box in the middle serves phones, laptops and e-readers over its own Wi-Fi.", "center": {"label": "The box", "icon": "ui:server"}, "spokes": [{"label": "Android phone", "icon": "ui:smartphone"}, {"label": "iPhone", "icon": "ui:smartphone"}, {"label": "Old laptop", "icon": "ui:monitor"}, {"label": "E-reader", "icon": "ui:file-text"}, {"label": "School tablet", "icon": "ui:smartphone"}]}</script></div></div>
+            <div class="panel" data-fx="painterly-landscape" data-fx-seed="34"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "hub", "motion": {"pulse": "none"}, "alt": "The box in the middle serves phones, laptops and e-readers over its own Wi-Fi.", "center": {"label": "The box", "icon": "ui:server"}, "spokes": [{"label": "Android phone", "icon": "ui:smartphone"}, {"label": "iPhone", "icon": "ui:smartphone"}, {"label": "Old laptop", "icon": "ui:monitor"}, {"label": "E-reader", "icon": "ui:file-text"}, {"label": "School tablet", "icon": "ui:smartphone"}]}</script></div></div>
           </article>
         </div>
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>A model sized to the hardware</h3>
+          <h3>A model sized to the box’s hardware</h3>
           <p>On first start it checks for a graphics card or plain processor, then loads a model sized to the memory it finds.</p>
           <div class="panel" data-fx="painterly-landscape" data-fx-seed="47">
             <div class="stage"><div class="at-rise fit" style="--fit-max:440px;--ax:max(32px, 50% - 220px);--ay:32px;--ay-sm:16px" data-ui-loop>
@@ -349,30 +347,25 @@
           <p><a class="link" href="#contact">Contact the project</a></p>
         </div>
         <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is it running anywhere yet?</h3><p>Not in daily use. It has run on a cloud machine standing in for a box and been tried from an iPhone.</p></div>
-          <div class="faq__item"><h3>Can the answers be wrong?</h3><p>Yes. The model is small. Each answer shows the passage it came from, and the box says so when the library has nothing on the question.</p></div>
-          <div class="faq__item"><h3>Which languages does it speak?</h3><p>The pages come in 58 languages, not yet checked by native speakers. Spoken answers are English only for now.</p></div>
-          <div class="faq__item"><h3>What if the project ends?</h3><p>The box keeps working. The code is Apache 2.0 and the build is written down, so someone else can make the next one.</p></div>
+          <div class="faq__item"><h3>Is the box running anywhere yet?</h3><p>Not in daily use. It has run on a cloud machine standing in for a box and been tried from an iPhone.</p></div>
+          <div class="faq__item"><h3>Can the box’s answers be wrong?</h3><p>Yes. The model is small. Each answer shows the passage it came from, and the box says so when the library has nothing on the question.</p></div>
+          <div class="faq__item"><h3>Which languages does the box speak?</h3><p>The pages come in 58 languages, not yet checked by native speakers. Spoken answers are English only for now.</p></div>
+          <div class="faq__item"><h3>What happens to the box if the project ends?</h3><p>The box keeps working. The code is Apache 2.0 and the build is written down, so someone else can make the next one.</p></div>
         </div>
       </div>
     </div>
   </section>
-  <section class="section" id="partner" style="--hm: 2" aria-labelledby="partner-h">
+  <section class="section" id="partner" aria-labelledby="partner-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
           <h2 id="partner-h">First partner sites</h2>
-          <p class="t-lead">We want schools, clinics, libraries and community groups to run the first boxes.</p>
-          <p>Your organisation owns the hardware, chooses the books and keeps every conversation on site. We help you build it and fix what breaks. No site runs one yet.</p>
-          <div class="panel"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "timeline", "alt": "A first partner's steps: tell us about the site, buy the parts, build the box together, choose the library, then use it every day.", "ground": "none", "motion": {"pulse": "none"}, "steps": [{"label": "Site", "icon": "ui:map-pin"}, {"label": "Parts", "icon": "ui:package"}, {"label": "Build", "icon": "ui:server"}, {"label": "Library", "icon": "ui:file-text"}, {"label": "Daily use", "icon": "ui:users"}]}</script></div></div>
+          <p class="t-lead">We want schools, clinics and libraries to run the first boxes. You own the hardware, choose the books and keep every conversation on site.</p>
         </div>
         <form class="form span-6 start-7" action="mailto:partners@villagewell.example" method="post" enctype="text/plain" data-endpoint="" data-sent="Your partner request is in." novalidate>
           <div class="field"><label for="f-org">Organisation</label>
             <input id="f-org" name="organisation" type="text" autocomplete="organization" required aria-describedby="f-org-err">
             <p class="field__error" id="f-org-err" hidden>Write the name of your school, clinic or group.</p></div>
-          <div class="field"><label for="f-name">Your name</label>
-            <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="f-name-err">
-            <p class="field__error" id="f-name-err" hidden>Write the name we should reply to.</p></div>
           <div class="field"><label for="f-email">Email</label>
             <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
             <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like name@example.com.</p></div>
