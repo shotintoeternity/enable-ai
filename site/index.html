@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Village Well: offline, open source AI and books for remote villages</title>
-<meta name="description" content="A box on a shelf that answers questions from its own library of books, films and music, on the phones people already own, with no internet.">
+<meta name="description" content="A box on a shelf that answers questions from its own library of books, films, and music, on the phones people already own, with no internet.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Village Well: offline, open source AI and books for remote villages">
 <meta property="og:description" content="A box on a shelf that answers questions from its own library, with no internet.">
@@ -115,6 +115,11 @@
   #hardware .frame--split { aspect-ratio: 6 / 5; }
   @media (max-width: 1023px) { #hardware .frame--split { aspect-ratio: 16 / 9; } }
   @media (max-width: 639px) { #features .panel { --p-h: 180px; } }
+  main > section#pilot { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
+  main > section#pilot > .wrap { height: auto; }
+  .pilot__text > p { margin: 0; font-size: 18px; line-height: 1.6; }
+  .pilot__text > p + p { margin-top: var(--s-4); }
+  @media (max-width: 767px) { main > section#pilot { padding-top: var(--s-8); } }
   /* the founder's card: as tall as its words */
   main > section#about { height: auto; min-height: 0; padding-top: var(--s-9); padding-bottom: 0; }
   main > section#about > .wrap { height: auto; }
@@ -179,7 +184,7 @@
         <div class="btn-row"><a class="btn btn--primary" href="#partner">Join as a founding partner<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
       </div>
       <div class="hero__media frame span-6 start-7">
-        <div class="device ui" role="img" aria-label="The Village Well's front page on a phone: a microphone to tap and talk, a box to type a question, and tiles for books, film, music, files and chat">
+        <div class="device ui" role="img" aria-label="The Village Well's front page on a phone: a microphone to tap and talk, a box to type a question, and tiles for books, film, music, files, and chat">
           <div class="device__screen" lang="en" dir="ltr">
             <span class="device__lang" data-w="n">English</span>
             <div class="device__talk"><span class="device__mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span data-w="talk">Tap and talk</span></div>
@@ -225,8 +230,8 @@
           </article>
           <article class="card card--row card--open span-6">
             <h3>Any phone can join</h3>
-            <p>The box puts out its own Wi-Fi. Phones, laptops and e-readers open it in a browser. Nobody installs an app or makes an account.</p>
-            <div class="panel"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "hub", "motion": {"pulse": "none"}, "alt": "The box in the middle serves phones, laptops and e-readers over its own Wi-Fi.", "center": {"label": "The box", "icon": "ui:server"}, "spokes": [{"label": "Android phone", "icon": "ui:smartphone"}, {"label": "iPhone", "icon": "ui:smartphone"}, {"label": "Old laptop", "icon": "ui:monitor"}, {"label": "E-reader", "icon": "ui:file-text"}, {"label": "School tablet", "icon": "ui:smartphone"}]}</script></div></div>
+            <p>The box puts out its own Wi-Fi. Phones, laptops, and e-readers open it in a browser. Nobody installs an app or makes an account.</p>
+            <div class="panel"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "hub", "motion": {"pulse": "none"}, "alt": "The box in the middle serves phones, laptops, and e-readers over its own Wi-Fi.", "center": {"label": "The box", "icon": "ui:server"}, "spokes": [{"label": "Android phone", "icon": "ui:smartphone"}, {"label": "iPhone", "icon": "ui:smartphone"}, {"label": "Old laptop", "icon": "ui:monitor"}, {"label": "E-reader", "icon": "ui:file-text"}, {"label": "School tablet", "icon": "ui:smartphone"}]}</script></div></div>
           </article>
         </div>
       </div>
@@ -264,7 +269,7 @@
         </article>
         <article class="card card--row card--open span-6">
           <h3>People can share files</h3>
-          <p>Photos, recordings, videos, PDFs and text, up to 25 MB each. Everyone connected can see everything that’s shared.</p>
+          <p>Photos, recordings, videos, PDFs, and text, up to 25 MB each. Everyone connected can see everything that’s shared.</p>
           <div class="panel">
             <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:24px;--ay:32px">
               <div class="ui ui-files" data-ui="files" data-reading="Saving {n} of {total}">
@@ -314,6 +319,17 @@
       </div>
     </div>
   </section>
+  <section class="section" id="pilot" aria-labelledby="pilot-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="pilot-h" class="span-5">Our 2019 pilot in the Philippines</h2>
+        <div class="pilot__text span-6 start-7">
+          <p>In 2019, Mesh Networking and our local partner, Social Light, deployed mesh routers at Nueva Ecija University of Science and Technology (NEUST), in the university’s library and computer science department. We ran a one-year pilot and donated the equipment, along with Kindles.</p>
+          <p>The routers shipped with Information OS, software designed to do many of the same things, but without AI and many additional features we’ve added to the Village Well Project.</p>
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="section" id="about" aria-labelledby="about-h">
     <div class="wrap">
       <div class="about">
@@ -324,7 +340,7 @@
           <p class="about__creds">CISSP · 9× AWS Certified · 20 years’ experience</p>
           <p>Kevin Carter is an AI and cloud infrastructure leader with 20 years of experience building and securing systems for Fortune 500 enterprises, financial institutions, and high-growth teams. He has designed large-scale multi-cloud platforms across AWS, Azure, and GCP, and advises executives on cloud strategy, security architecture, and AI adoption.</p>
           <p>Kevin’s current focus is on the practical, secure deployment of generative AI, turning strategy into guardrails, architecture, and measurable business outcomes. As an instructor, he has trained hundreds of engineers on cloud and AI systems in intensive, production-focused programs.</p>
-          <p>He has worked at Amazon Web Services and Nike. He also founded Mesh Networking, which deployed mesh routers in Nueva Ecija in the Philippines. They shipped with Information OS, software designed to do many of the same things as The Village Well, but without AI.</p>
+          <p>He has worked at Amazon Web Services and Nike. He also founded Mesh Networking, which deployed mesh routers at a university in the Philippines in 2019.</p>
           <p>He started The Village Well to bring this technology, now with AI, to places the internet hasn’t reached.</p>
         </div>
       </div>
@@ -335,12 +351,12 @@
       <div class="grid">
         <div class="span-5 stack-6">
           <h2 id="partner-h">Looking for founding partners</h2>
-          <p class="t-lead">Our goal is to make AI and knowledge available to everyone, starting with the communities the internet hasn’t reached. We’re looking for schools, clinics and libraries to run the first boxes. You own the hardware and choose the books.</p>
+          <p class="t-lead">Our goal is to make AI and knowledge available to everyone, starting with the communities the internet hasn’t reached. We’re looking for schools, clinics, and libraries to run the first boxes. You own the hardware and choose the books.</p>
         </div>
         <form class="form span-6 start-7" action="mailto:contactus@villagewellproject.org" method="post" enctype="text/plain" data-endpoint="" data-sent="Your partner request is in." novalidate>
           <div class="field"><label for="f-org">Organisation</label>
             <input id="f-org" name="organisation" type="text" autocomplete="organization" required aria-describedby="f-org-err">
-            <p class="field__error" id="f-org-err" hidden>Write the name of your school, clinic or group.</p></div>
+            <p class="field__error" id="f-org-err" hidden>Write the name of your school, clinic, or group.</p></div>
           <div class="field"><label for="f-email">Email</label>
             <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
             <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like name@example.com.</p></div>
@@ -369,7 +385,7 @@
       <div class="grid">
         <div class="span-8 stack-4">
           <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>The Village Well</a>
-          <p class="footer__lede">AI, books, films, music and chat for places without internet.</p>
+          <p class="footer__lede">AI, books, films, music, and chat for places without internet.</p>
         </div>
         <div class="span-2 footer__col"><h3>The box</h3><ul><li><a href="#features">Features</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Building one</h3><ul><li><a href="#hardware">Hardware</a></li></ul></div>
