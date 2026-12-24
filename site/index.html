@@ -332,7 +332,7 @@
           <h2 id="partner-h">Looking for founding partners</h2>
           <p class="t-lead">Our goal is to make AI and knowledge available to everyone, starting with the communities the Internet hasn’t reached. We’re looking for schools, clinics, and libraries to run the first boxes. You own the hardware and choose the books.</p>
         </div>
-        <form class="form span-6 start-7" action="mailto:contactus@villagewellproject.org" method="post" enctype="text/plain" data-endpoint="" data-sent="Your partner request is in." novalidate>
+        <form class="form span-6 start-7" action="/api/partner" method="post" data-endpoint="/api/partner" data-sent="Thank you. We’ll reply by email." data-failed="That didn’t send. Your words are still here, so please try again, or email contactus@villagewellproject.org." novalidate>
           <div class="field"><label for="f-org">Organization</label>
             <input id="f-org" name="organization" type="text" autocomplete="organization" required aria-describedby="f-org-err">
             <p class="field__error" id="f-org-err" hidden>Write the name of your school, clinic, or group.</p></div>
@@ -345,9 +345,10 @@
           <div class="field"><label for="f-help">How would you like to help?</label>
             <textarea id="f-help" name="help" rows="4" required placeholder="Host a box, fund the project, help with the code or translations, or something else" aria-describedby="f-help-err"></textarea>
             <p class="field__error" id="f-help-err" hidden>Write a few words about how you’d like to help.</p></div>
+          <div hidden><label for="f-website">Leave this empty</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="btn-row"><button class="btn btn--primary" type="submit">Join as a founding partner</button></div>
           <p class="form__status" role="status" data-form-status></p>
-          <p class="t-small muted">The form opens your email app with these details filled in.</p>
+          <p class="t-small muted">We only use these details to reply to you.</p>
         </form>
       </div>
     </div>
