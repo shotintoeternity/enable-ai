@@ -9,7 +9,6 @@ from villagewell_mesh.sync import SyncError, create_bundle, pull_bundle, rebuild
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 ROADMAP = ROOT / "docs/ROADMAP.md"
-TASKS = ROOT / "TASKS.md"
 SYNC = ROOT / "docs/SYNC.md"
 
 
@@ -183,11 +182,8 @@ def test_catalog_records_complete_and_partial_forwardable_bundles(tmp_path):
 def test_wp4_data_sync_task_is_marked_done_with_artifacts():
     readme = README.read_text(encoding="utf-8")
     roadmap = ROADMAP.read_text(encoding="utf-8")
-    tasks = TASKS.read_text(encoding="utf-8")
     sync = SYNC.read_text(encoding="utf-8")
 
-    assert "- [x] WP4: Local data-tier store-and-forward sync proof" in tasks
-    assert "villagewell-mesh data-pull" in tasks
     assert "make data-sync-demo" in readme
     assert "villagewell-mesh data-pull" in roadmap
     assert "No data-tier mesh prototype has been built yet" not in readme

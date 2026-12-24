@@ -344,7 +344,7 @@ index, because [`RETRIEVAL.md`](RETRIEVAL.md)'s index stores a term-count map pe
 JSON. Twelve books is a rounding error against the roughly 75,000 books Gutenberg has and the
 tens of gigabytes a Wikipedia ZIM occupies, and at this ratio the index is the thing that
 fills a disk rather than the library. It is measured here so the `/library` sizing row in
-[`TASKS.md`](../TASKS.md) is argued against a number instead of an intuition. The rebuilt
+`TASKS.md` is argued against a number instead of an intuition. The rebuilt
 index brings the ratio to 0.70.
 
 **Search was 67 seconds per query, and became 0.015.** The first query against a real pack
@@ -520,7 +520,7 @@ across the catalogue's 77,883 text works, and the filelist's exact 30.4 GB price
 same 2.75×. Their agreement is the check that the 392 kB average is not doing anything silly.
 Either way a volume provisioned for the full fetch and the build after it needs about 96 GB
 rather than the 64 GB
-[`TASKS.md`](../TASKS.md) originally proposed
+`TASKS.md` originally proposed
 ([`fetch_gutenberg_mirror.py`](../scripts/fetch_gutenberg_mirror.py),
 [`CONTENT_PACKS.md`](CONTENT_PACKS.md#bulk-mirrors-not-the-website)).
 

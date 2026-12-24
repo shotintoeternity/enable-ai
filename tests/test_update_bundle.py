@@ -7,7 +7,6 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 SPEC = importlib.util.spec_from_file_location(
     "validate_update_bundle", ROOT / "scripts/validate_update_bundle.py"
 )
@@ -147,9 +146,3 @@ def test_update_bundle_tar_uses_same_validation_path(tmp_path):
     assert result["artifacts"] == 3
 
 
-def test_wp1_update_bundle_task_is_marked_done_with_artifacts():
-    tasks = TASKS.read_text(encoding="utf-8")
-
-    assert "- [x] WP1: USB update package format and signature verification path" in tasks
-    assert "docs/UPDATE_BUNDLES.md" in tasks
-    assert "scripts/validate_update_bundle.py" in tasks

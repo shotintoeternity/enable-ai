@@ -8,7 +8,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 PLAN = ROOT / "docs/OS_IMAGE.md"
 TRANSCRIPT = ROOT / "measurements/wp1-ab-rollback-simulation/rollback-simulation.json"
 TRANSCRIPT_MD = ROOT / "measurements/wp1-ab-rollback-simulation/rollback-simulation.md"
@@ -195,19 +194,14 @@ def test_recorded_transcript_matches_the_current_simulation():
 
 
 def test_wp1_rollback_simulation_task_is_marked_done():
-    tasks = TASKS.read_text(encoding="utf-8")
     plan = PLAN.read_text(encoding="utf-8")
 
-    assert "- [x] WP1: Local A/B slot state machine and rollback simulation" in tasks
-    assert "scripts/simulate_slot_rollback.py" in tasks
     assert "make slot-rollback-simulate" in plan
     # The rollback rows have since been booted, not only simulated: a candidate staged into slot
     # B is promoted, one that fails its health check is rolled back, and one that never reaches a
     # kernel exhausts its attempts. The simulator stays because it is what the hub's copy of the
     # state machine is pinned against, and because it covers the transitions without a boot.
-    assert "- [x] WP1: Boot-test the rows the fresh-flash boot did not reach" in tasks
     assert "make os-image-candidate-boot-test" in plan
     # Both halves of the A/B design now exist, so a promotion happens in the code the hub runs
     # as well as in the simulator. The simulator stays: it is what the hub's copy is pinned to.
-    assert "- [x] WP1: Userspace half of the A/B design" in tasks
     assert "make firstboot-health-proof" in plan

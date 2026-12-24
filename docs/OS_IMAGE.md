@@ -156,7 +156,7 @@ what it grew to, and the error if there was one.
 
 It settles the layout: root slots sized for updates, `/library` sized by the disk. It does not
 settle **what a hub should carry** — a curated few thousand titles chosen for a place, or the
-whole 38.85 GB archive — and that stays a product question in [`TASKS.md`](../TASKS.md), now
+whole 38.85 GB archive — and that stays a product question in `TASKS.md`, now
 without a storage answer standing in front of it. It also does not put a guard in the build yet.
 The obvious one — *refuse an image whose `/library` cannot hold the model it ships with* — would
 pass forever today, because the image ships no model: models arrive in packs, by the same design
@@ -931,7 +931,7 @@ Every claim in this document that needed a boot now has one, for the fresh-flash
   `boot_candidate=` and both counters to zero before it reads the block, and a freshly built
   block says exactly that, so the boot is identical whether GRUB read it or silently did not.
   Discriminating the two needs a staged candidate, which is what the deferred boot-test rows in
-  [`TASKS.md`](../TASKS.md) are for.
+  `TASKS.md` are for.
 - All four filesystems mounted, root read-only, `state` and `library` read-write. This is what
   defects 2 and 3 broke.
 - `systemctl is-system-running` says `running`, and `systemctl --failed` is empty. The `nofail`
@@ -1525,6 +1525,6 @@ Where each row stands locally:
 - Every row is now proved at the boot layer under emulation, except `Corrupt root image`, which
   is proved at the install layer where it belongs -- a bundle that fails verification never
   reaches a boot. What no row has is a run on hub hardware, which is what the plan actually
-  asks for and what [`TASKS.md`](../TASKS.md) still carries. The runs are recorded in
+  asks for and what `TASKS.md` still carries. The runs are recorded in
   [Boot test results](#boot-test-results) and
   [Staged candidate boot tests](#staged-candidate-boot-tests).

@@ -16,7 +16,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 PLAN = ROOT / "docs/OS_IMAGE.md"
 USB_APPLY = ROOT / "measurements/wp1-usb-update-local-image"
 
@@ -406,9 +405,7 @@ def test_the_recorded_run_covers_every_scenario_and_says_which_image_it_booted()
 @pytest.mark.skipif(not RECORD.is_file(), reason="no candidate boot test has been recorded yet")
 def test_the_recorded_run_is_cited_where_the_claims_are_made():
     plan = PLAN.read_text(encoding="utf-8")
-    tasks = TASKS.read_text(encoding="utf-8")
 
     assert "measurements/wp1-os-image-candidate-boot-test" in plan
     assert "candidate_boot_test.py" in plan
     # The row this run exists to close must not still be listed as open work.
-    assert "os-image-candidate-boot-test" in tasks

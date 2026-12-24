@@ -58,3 +58,10 @@ certbot-state/
 
 # Cloudflare deploy tool: local account details
 .wrangler/
+
+# Working notes: kept on the owner's machine, not published
+/CLAUDE.md
+/TASKS.md
+/TOBUY.md
+/FUNDING_BRIEF.md
+/PARTNER_BRIEF.md

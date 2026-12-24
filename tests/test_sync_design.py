@@ -4,7 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNC = ROOT / "docs/SYNC.md"
-TASKS = ROOT / "TASKS.md"
 
 
 def test_sync_design_records_store_and_forward_spool():
@@ -41,8 +40,3 @@ def test_sync_design_separates_lora_text_from_bulk_data():
     assert "802.11s/batman-adv" in sync
 
 
-def test_wp4_sync_design_task_is_marked_done_with_artifact_link():
-    tasks = TASKS.read_text(encoding="utf-8")
-
-    assert "- [x] WP4: Store-and-forward sync design for intermittent links" in tasks
-    assert "docs/SYNC.md" in tasks

@@ -7,7 +7,6 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 DOC = ROOT / "docs/REPRODUCIBLE_BUILDS.md"
 SPEC = importlib.util.spec_from_file_location(
     "validate_reproducibility_proof", ROOT / "scripts/validate_reproducibility_proof.py"
@@ -231,10 +230,3 @@ def test_reproducible_builds_doc_records_checklist_and_validator():
     assert "--require-merged-upstream" in doc
 
 
-def test_wp6_task_is_marked_done_with_artifacts():
-    tasks = TASKS.read_text(encoding="utf-8")
-
-    assert "- [x] WP6: Third-party build checklist and reproducibility proof" in tasks
-    assert "docs/REPRODUCIBLE_BUILDS.md" in tasks
-    assert "scripts/validate_reproducibility_proof.py" in tasks
-    assert "scripts/reproducibility_proof_capture_plan.py" in tasks

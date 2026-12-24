@@ -4,7 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/OS_IMAGE.md"
-TASKS = ROOT / "TASKS.md"
 
 
 def test_os_image_plan_records_ab_rollback_design():
@@ -31,8 +30,3 @@ def test_os_image_plan_keeps_usb_update_as_first_class_channel():
     assert "root.img" in plan
 
 
-def test_wp1_plan_task_is_marked_done_with_artifact_link():
-    tasks = TASKS.read_text(encoding="utf-8")
-
-    assert "- [x] WP1: Minimal Debian image plan with A/B rollback design" in tasks
-    assert "docs/OS_IMAGE.md" in tasks

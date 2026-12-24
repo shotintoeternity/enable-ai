@@ -167,12 +167,11 @@ Village Well Project, but without AI and other features we've recently added.
 
 **Run one of the first boxes.** We're looking for schools, clinics, and libraries. You own the
 hardware and choose the books, and there's no subscription.
-[Join as a founding partner](https://villagewellproject.org), or read the
-[partner brief](PARTNER_BRIEF.md) or [funding brief](FUNDING_BRIEF.md).
+[Join as a founding partner](https://villagewellproject.org).
 
 **Help with the code.** The most useful things right now are trying it on real hardware and
-checking a translation in a language you speak. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
-[task list](TASKS.md). Before sending a change:
+checking a translation in a language you speak. See [`CONTRIBUTING.md`](CONTRIBUTING.md). Before
+sending a change:
 
 ```sh
 make lint

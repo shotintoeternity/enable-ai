@@ -8,7 +8,6 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 DOC = ROOT / "docs/OS_IMAGE.md"
 SCRIPT = ROOT / "scripts/apply_update_bundle_to_image.py"
 
@@ -162,11 +161,7 @@ def test_update_apply_rejects_oversized_root_before_writing(tmp_path):
 
 
 def test_wp1_update_apply_task_is_recorded_with_command_log():
-    tasks = TASKS.read_text(encoding="utf-8")
     doc = DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP1: Apply a signed USB update bundle to a local image" in tasks
-    assert "scripts/apply_update_bundle_to_image.py" in tasks
-    assert "measurements/wp1-usb-update-local-image/apply-log.json" in tasks
     assert "scripts/apply_update_bundle_to_image.py" in doc
     assert "measurements/wp1-usb-update-local-image/apply-log.json" in doc

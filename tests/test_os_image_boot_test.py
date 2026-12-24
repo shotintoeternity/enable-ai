@@ -8,7 +8,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 PLAN = ROOT / "docs/OS_IMAGE.md"
 RECORD = ROOT / "measurements/wp1-os-image-boot-test/boot-test.json"
 BUILD_RECORD = ROOT / "measurements/wp1-os-image-arm64/build-record.json"
@@ -252,10 +251,7 @@ def test_the_recorded_boot_test_booted_the_recorded_build():
 
 
 def test_boot_test_findings_are_written_down():
-    tasks = TASKS.read_text(encoding="utf-8")
     plan = PLAN.read_text(encoding="utf-8")
 
-    assert "- [x] WP1: Boot-test the ARM64 image artifact under qemu" in tasks
-    assert "scripts/boot_test_os_image.py" in tasks
     assert "make os-image-boot-test" in plan
     assert "## Boot Test Results" in plan

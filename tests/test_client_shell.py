@@ -18,7 +18,6 @@ from villagewell_client.shell import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 DOC = ROOT / "docs/CLIENT.md"
 ANDROID_DOC = ROOT / "docs/CLIENT_ANDROID_TERMUX.md"
 LINUX_DOC = ROOT / "docs/CLIENT_LINUX_LAPTOP.md"
@@ -184,21 +183,16 @@ def test_real_stream_failure_keeps_partial_answer(monkeypatch):
 
 
 def test_wp5_client_shell_task_is_marked_done_with_artifacts():
-    tasks = TASKS.read_text(encoding="utf-8")
     doc = DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP5: Offline-first client shell" in tasks
     assert "villagewell-client ask" in doc
     assert "make client-shell-demo" in doc
 
 
 def test_android_termux_install_notes_are_recorded_as_first_device_class():
-    tasks = TASKS.read_text(encoding="utf-8")
     client_doc = DOC.read_text(encoding="utf-8")
     android_doc = ANDROID_DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP5: First concrete client device class install notes for Android/Termux" in tasks
-    assert "docs/CLIENT_ANDROID_TERMUX.md" in tasks
     assert "CLIENT_ANDROID_TERMUX.md" in client_doc
     assert "Status as of 9 August 2026: first concrete WP5 device class" in android_doc
     assert "pkg install python git" in android_doc
@@ -207,12 +201,9 @@ def test_android_termux_install_notes_are_recorded_as_first_device_class():
 
 
 def test_linux_laptop_install_notes_are_recorded_as_second_device_class():
-    tasks = TASKS.read_text(encoding="utf-8")
     client_doc = DOC.read_text(encoding="utf-8")
     linux_doc = LINUX_DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP5: Second concrete client device class install notes for Linux laptops" in tasks
-    assert "docs/CLIENT_LINUX_LAPTOP.md" in tasks
     assert "CLIENT_LINUX_LAPTOP.md" in client_doc
     assert "Status as of 9 August 2026: second concrete WP5 device class" in linux_doc
     assert "sudo apt-get install -y python3 git" in linux_doc

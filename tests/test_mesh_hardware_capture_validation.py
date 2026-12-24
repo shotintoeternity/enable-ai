@@ -185,8 +185,6 @@ def test_data_sync_capture_rejects_run_without_interruption(tmp_path):
 
 
 def test_mesh_hardware_capture_validation_task_is_marked_done():
-    tasks = (ROOT / "TASKS.md").read_text(encoding="utf-8")
     sync = (ROOT / "docs/SYNC.md").read_text(encoding="utf-8")
 
-    assert "- [x] WP4: Field capture evidence validator" in tasks
     assert "make mesh-hardware-capture-validate" in sync

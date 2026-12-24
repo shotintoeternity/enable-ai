@@ -14,7 +14,6 @@ from villagewell_mesh.lora import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 DOC = ROOT / "docs/LORA_TEXT.md"
 
 
@@ -113,10 +112,7 @@ def test_lora_text_tier_rejects_bulk_payloads(tmp_path):
 
 
 def test_wp4_lora_text_task_is_marked_done_with_artifacts():
-    tasks = TASKS.read_text(encoding="utf-8")
     doc = DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP4: LoRa text-tier proof of concept" in tasks
-    assert "docs/LORA_TEXT.md" in tasks
     assert "villagewell-mesh lora-enqueue" in doc
     assert "make lora-text-demo" in doc

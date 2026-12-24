@@ -238,7 +238,7 @@ is what has to say 80.
 
 The access point, the DHCP server that advertises option 114, and the wildcard DNS that makes
 every name resolve to the hub. None of them is in the image yet. This document decides what
-the hub answers; the row in [`TASKS.md`](../TASKS.md) that puts a radio and a name service
+the hub answers; the row in `TASKS.md` that puts a radio and a name service
 into the build is what makes anything ask.
 
 ## The front page asks a question
@@ -748,7 +748,7 @@ terms on a reader's behalf, never showing them, and charging a forty-second grou
 the result** — which on the archive came back *nothing on this hub covers this closely enough
 to quote*. That is a search feature hiding inside an answer, and a search feature should be a
 search feature: a reader typing words, seeing what they match, and correcting them. The hub does
-not have one yet ([`TASKS.md`](../TASKS.md) carries the row), and the honest thing in the
+not have one yet (`TASKS.md` carries the row), and the honest thing in the
 meantime is to stop guessing rather than to guess out of sight.
 
 A first question is unchanged: it retrieves, it gets both answers, and its citations are the
@@ -977,7 +977,7 @@ It does **not** change what language a model answers in. That is a change to two
 more to the point, a measurement of whether the model obeys them — the system prompts in
 [`answer.py`](../tools/villagewell_content/answer.py) say nothing about answer language today,
 and nobody has asked a hub a question in Kiswahili to find out what happens. It is its own row
-in [`TASKS.md`](../TASKS.md). A reader who picks Kiswahili gets a Kiswahili interface and
+in `TASKS.md`. A reader who picks Kiswahili gets a Kiswahili interface and
 whatever the model does, and no page claims otherwise.
 
 The seam between the two is the four tappable questions. They are translated with the rest of
@@ -1145,7 +1145,7 @@ should not have to find a sentence in a dozen places two hundred lines apart to 
 
 **None of these translations has been reviewed by a native speaker.** They are written to be
 plain rather than clever. Every one of them should be read by somebody who speaks it before
-this is called finished, and that is a row in [`TASKS.md`](../TASKS.md) rather than a note here
+this is called finished, and that is a row in `TASKS.md` rather than a note here
 hoping somebody remembers.
 
 ### Rendering it is a check nothing else replaces
@@ -1436,7 +1436,7 @@ nor qemu has.
 Two things therefore remain claims rather than measurements: that these pages are legible and
 usable on an actual phone browser several Android versions behind, and that the captive-portal
 behaviour decided above is the behaviour a real phone produces. Both are one row in
-[`TASKS.md`](../TASKS.md) under *Blocked on hardware*, and neither should be written down as
+`TASKS.md` under *Blocked on hardware*, and neither should be written down as
 working until someone has held the phone.
 
 **A whole-file media response is buffered in memory.** A request with no `Range` on it reads

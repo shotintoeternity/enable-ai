@@ -23,7 +23,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 DOC = ROOT / "docs/OS_IMAGE.md"
 TRANSCRIPT = ROOT / "measurements/wp1-firstboot-health/firstboot-health.json"
 RENDERED = ROOT / "measurements/wp1-firstboot-health/firstboot-health.md"
@@ -602,9 +601,7 @@ def test_the_recorded_usb_apply_log_stages_both_representations():
 
 def test_the_userspace_half_is_documented_and_tracked():
     doc = DOC.read_text(encoding="utf-8")
-    tasks = TASKS.read_text(encoding="utf-8")
 
     assert "scripts/hub_firstboot_health.py" in doc
     assert "make firstboot-health-proof" in doc
     assert "measurements/wp1-firstboot-health/firstboot-health.md" in doc
-    assert "- [x] WP1: Userspace half of the A/B design" in tasks

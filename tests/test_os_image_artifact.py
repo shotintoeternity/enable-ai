@@ -11,7 +11,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TASKS = ROOT / "TASKS.md"
 DOC = ROOT / "docs/OS_IMAGE.md"
 README = ROOT / "README.md"
 SCRIPT = ROOT / "scripts/build_os_image_artifact.py"
@@ -383,10 +382,8 @@ def test_build_writes_the_config_and_the_environment_block_together(tmp_path, mo
 
 
 def test_wp1_maintenance_console_is_recorded_with_the_decisions_behind_it():
-    tasks = TASKS.read_text(encoding="utf-8")
     doc = DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP1: Make the local maintenance console reachable" in tasks
     assert "## Local Maintenance Console" in doc
     # The two commands an operator has to run, and the two refusals that keep a build from
     # producing a console that looks configured and accepts nothing.
@@ -399,10 +396,8 @@ def test_wp1_maintenance_console_is_recorded_with_the_decisions_behind_it():
 
 
 def test_wp1_login_prompt_race_is_recorded_as_closed_with_both_halves():
-    tasks = TASKS.read_text(encoding="utf-8")
     doc = DOC.read_text(encoding="utf-8")
 
-    assert "- [x] WP1: Close the window between the login prompt and the health check" in tasks
     # The section that described the defect has to describe the fix, not still call it open.
     assert "### The login prompt can beat the health check" in doc
     assert "10-after-enable-ai-firstboot-health.conf" in doc
@@ -415,15 +410,10 @@ def test_wp1_login_prompt_race_is_recorded_as_closed_with_both_halves():
 
 
 def test_wp1_os_image_artifact_is_recorded_with_build_path():
-    tasks = TASKS.read_text(encoding="utf-8")
     doc = DOC.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8")
     build_record = json.loads(BUILD_RECORD.read_text(encoding="utf-8"))
 
-    assert "- [x] WP1: First ARM64 Debian image artifact" in tasks
-    assert "scripts/build_os_image_artifact.py" in tasks
-    assert "measurements/wp1-os-image-arm64/build-record.json" in tasks
-    assert "measurements/wp1-os-image-arm64/build.log" in tasks
     assert "scripts/build_os_image_artifact.py" in doc
     assert "make os-image-plan" in doc
     assert "measurements/wp1-os-image-arm64/build-record.json" in doc

@@ -1,6 +1,6 @@
 # The machine corpus builds run on
 
-Nothing heavy runs on the development Mac — [`CLAUDE.md`](../CLAUDE.md) opens with why, and the
+Nothing heavy runs on the development Mac — `CLAUDE.md` opens with why, and the
 reason is a disk that filled. This is the machine that work goes to instead: what it is, how it
 was sized, what it costs, and the one structural property that makes it worth having.
 
@@ -101,7 +101,7 @@ idle volume is USD 16 with the library still on it.
 ## What is deliberately not here
 
 - **A GPU.** Renting a datacentre accelerator says nothing about a second-hand P40, which is
-  what [`TOBUY.md`](../TOBUY.md) exists to buy and what the WP2 rows need.
+  what `TOBUY.md` exists to buy and what the WP2 rows need.
 - **Anything long-lived except the volume.** The key pair, security group and instance are
   disposable; the security group admits ssh from one address rather than from the internet.
 - **The hub's own services.** This machine builds a library; it does not pretend to be a hub.
@@ -133,7 +133,7 @@ big to store: `llama.cpp` compiled at the pinned commit the benchmarks were take
 Python, and this package. **178 MB.** The library and the weights are mounts, never layers —
 a 38.85 GB pack does not belong in an image, and on a development Mac a corpus written into a
 container's writable layer is a corpus written onto the Mac's disk, which is the failure
-[`CLAUDE.md`](../CLAUDE.md) exists because of.
+`CLAUDE.md` exists because of.
 
 ```sh
 docker build -f docker/Dockerfile -t enable-ai:local .          # on the build machine, arm64
