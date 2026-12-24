@@ -90,14 +90,26 @@ def test_the_front_page_leads_with_the_microphone(interface):
 
 def test_what_was_said_becomes_an_ordinary_question(interface):
     assert _say(interface, b"en|how do I make water safe") == (
-        "/ask?q=how%20do%20I%20make%20water%20safe&lang=en"
+        "/ask?q=how%20do%20I%20make%20water%20safe&lang=en&spoken=en"
     )
 
 
 def test_the_language_spoken_is_used_when_the_reader_has_not_picked_one(interface):
-    assert _say(interface, "sw|maji salama".encode()) == "/ask?q=maji%20salama&lang=sw"
+    assert _say(interface, "sw|maji salama".encode()) == "/ask?q=maji%20salama&lang=sw&spoken=sw"
     # Their own pick wins: a short clip misheard as a sister language must not flip the page.
-    assert _say(interface, "sw|maji".encode(), {"lang": ["fr"]}) == "/ask?q=maji&lang=fr"
+    assert _say(interface, "sw|maji".encode(), {"lang": ["fr"]}) == "/ask?q=maji&lang=fr&spoken=sw"
+
+
+def test_the_answer_page_shows_the_language_it_heard(interface):
+    page = interface.respond("/ask", {"q": ["maji"], "spoken": ["sw"]}).body.decode()
+
+    assert '<span lang="sw" dir="ltr">Kiswahili</span>' in page
+    assert page.index('class="spoken"') < page.index('class="question"')
+    # Nothing heard, or something that is not a language the hub knows: no line at all.
+    assert 'class="spoken"' not in interface.respond("/ask", {"q": ["maji"]}).body.decode()
+    assert 'class="spoken"' not in interface.respond(
+        "/ask", {"q": ["maji"], "spoken": ["zz"]}
+    ).body.decode()
 
 
 def test_the_language_the_reader_picked_is_handed_to_whisper_and_a_guess_is_not(tmp_path):

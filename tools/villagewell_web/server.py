@@ -497,6 +497,7 @@ class HubInterface:
                 searchable=self.desk.searchable,
                 words=words,
                 here=here,
+                spoken=(query.get("spoken") or [""])[0],
             ),
             headers={
                 "Content-Security-Policy": CONTENT_SECURITY_POLICY,
@@ -902,10 +903,19 @@ class HubInterface:
                 # The language spoken is used only when the reader has not chosen one. Their
                 # own pick wins, here as everywhere: a short recording misheard as a sister
                 # language would otherwise flip the page's script on someone who had chosen.
-                if not query.get("lang") and language(spoken)["code"] == spoken:
+                known = language(spoken)["code"] == spoken
+                if not query.get("lang") and known:
                     carried = "lang={0}".format(spoken)
+                # Which language Whisper heard rides along, so the answer page can show it
+                # and a reader can see when a short recording was taken for the wrong one.
                 location = "/ask?" + "&".join(
-                    part for part in ("q=" + quote(text, safe=""), carried) if part
+                    part
+                    for part in (
+                        "q=" + quote(text, safe=""),
+                        carried,
+                        "spoken={0}".format(spoken) if known else "",
+                    )
+                    if part
                 )
         else:
             kept = self.uploads.add(*parsed) if parsed else None
@@ -970,6 +980,7 @@ class HubInterface:
             "/ask.js",
             "/lang.js",
             "/talk.js",
+            "/files.js",
             "/nowhere",
         ]
         paths.extend("/{0}".format(kind) for kind in sorted(MEDIA_SHELVES))

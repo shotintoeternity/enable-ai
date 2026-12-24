@@ -115,6 +115,15 @@ def test_a_document_is_a_download_and_a_recording_can_be_seeked(interface):
     assert "<audio controls" in interface.respond("/files", {}).body.decode()
 
 
+def test_a_document_shows_its_type_and_the_page_sends_with_a_progress_bar(interface):
+    interface.receive("/files", {}, content_type=TYPE, body=_form("notes.pdf", b"%PDF-1.4"))
+    page = interface.respond("/files", {}).body.decode()
+
+    assert '<span class="kind">PDF</span>' in page
+    assert '<script src="/files.js" defer></script>' in page
+    assert interface.respond("/files.js", {}).status == 200
+
+
 def test_a_file_too_big_or_a_folder_too_full_is_refused(tmp_path):
     uploads = Uploads(tmp_path / "u", max_file_bytes=10, max_folder_bytes=15)
 

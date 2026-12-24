@@ -89,6 +89,20 @@
   var timer = null;
   var LONGEST_MS = 60000;
 
+  // A clock under the microphone while it listens: digits read the same in every language,
+  // and they show both that it is recording and how much of the minute is left.
+  var clock = document.createElement("span");
+  clock.className = "clock";
+  clock.setAttribute("aria-hidden", "true");
+  clock.hidden = true;
+  form.insertBefore(clock, label);
+  var ticking = null;
+
+  function tick(began) {
+    var seconds = Math.floor((Date.now() - began) / 1000);
+    clock.textContent = Math.floor(seconds / 60) + ":" + ("0" + (seconds % 60)).slice(-2);
+  }
+
   function giveUp() {
     // No microphone after all -- refused, or missing. Put the file field back.
     label.insertBefore(mic.querySelector("span"), label.firstChild);
@@ -100,6 +114,7 @@
 
   function stop() {
     window.clearTimeout(timer);
+    window.clearInterval(ticking);
     if (recorder && recorder.state !== "inactive") {
       recorder.stop();
     }
@@ -132,6 +147,12 @@
         recorder.start();
         mic.setAttribute("aria-pressed", "true");
         form.className = "talk recording";
+        var began = Date.now();
+        tick(began);
+        clock.hidden = false;
+        ticking = window.setInterval(function () {
+          tick(began);
+        }, 1000);
         timer = window.setTimeout(stop, LONGEST_MS);
       })
       .catch(giveUp);

@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 from .messages import MAX_NAME, MAX_TEXT
 from .uploads import ACCEPT as UPLOAD_ACCEPT
-from .words import ANSWERS_WELL, DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words
+from .words import ANSWERS_WELL, DEFAULT_LANGUAGE, LANGUAGES, WORDS, Words, language
 
 from .ask import MAX_REMEMBERED
 from .library import (
@@ -694,6 +694,19 @@ def _tiles(words, files=False, messages=False):
     )
 
 
+#: A note, for a recording on the Files page.
+NOTE = (
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/>'
+    '<circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'
+)
+
+#: A page with a folded corner, for a file the browser cannot show.
+DOCUMENT = (
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2.75h8.25L19 7.5V21.25H6z"/>'
+    '<path d="M14 2.75V7.5h5"/></svg>'
+)
+
+
 def files_page(hub, files, words=None, here=None, refused=False):
     """What people have added from their own phones, and the button to add more.
 
@@ -704,14 +717,25 @@ def files_page(hub, files, words=None, here=None, refused=False):
     items = []
     for item in files:
         src = "/files/{0}".format(quote(item["name"], safe=""))
+        kind = item["name"].rsplit(".", 1)[-1].upper()[:4] if "." in item["name"] else ""
         if item["shown"] == "image":
             shown = '<a href="{0}"><img src="{0}" alt="" loading="lazy"></a>'.format(src)
-        elif item["shown"] in ("audio", "video"):
-            shown = '<{0} controls preload="none" src="{1}"></{0}>'.format(item["shown"], src)
+        elif item["shown"] == "video":
+            shown = '<video controls preload="none" src="{0}"></video>'.format(src)
+        elif item["shown"] == "audio":
+            # A recording gets a note and its type over the player, so its card is not a
+            # player floating at the top of an empty square.
+            shown = (
+                '<div class="sound">{0}<span class="kind">{1}</span>'
+                '<audio controls preload="none" src="{2}"></audio></div>'
+            ).format(NOTE, _text(kind), src)
         else:
-            shown = '<a class="download" href="{0}" download>{1}</a>'.format(
-                src, _text(item["name"])
-            )
+            # A document shows a page with its type on it, `PDF` or `TXT`, which reads the
+            # same in every language, and its name under that.
+            shown = (
+                '<a class="download" href="{0}" download>{1}'
+                '<span class="kind">{2}</span><span class="name">{3}</span></a>'
+            ).format(src, DOCUMENT, _text(kind), _text(item["name"]))
         items.append("        <li>{0}</li>".format(shown))
     listing = (
         '      <ul class="files">\n{0}\n      </ul>\n'.format("\n".join(items))
@@ -729,6 +753,7 @@ def files_page(hub, files, words=None, here=None, refused=False):
       </form>
 {listing}    </div>
   </main>
+  <script src="/files.js" defer></script>
 """.format(
         title=_text(words["files"]),
         action=words.link("/files"),
@@ -1077,7 +1102,7 @@ def _citation_list(hits, marks=True, words=None):
     )
 
 
-def ask_page(hub, record, question="", searchable=True, words=None, here=None):
+def ask_page(hub, record, question="", searchable=True, words=None, here=None, spoken=""):
     """A question, its sources, and the answer if it has arrived.
 
     The order on the page is the order the hub can actually produce them, and it is also the
@@ -1120,7 +1145,7 @@ def ask_page(hub, record, question="", searchable=True, words=None, here=None):
 
     body = _sitehead(hub, "/", words, here=here) + """  <main id="main">
     <div class="wrap">
-{thread}      <h1 class="question">{question}</h1>
+{thread}{spoken}      <h1 class="question">{question}</h1>
 {forgotten}      <div id="answer">
 {region}      </div>
 {search}    </div>
@@ -1131,6 +1156,7 @@ def ask_page(hub, record, question="", searchable=True, words=None, here=None):
         # from the back button, from a reload -- has to be able to see what "what about for a
         # child?" is a follow-up to before they read the answer to it.
         thread=thread_block(record, words),
+        spoken=_spoken_note(spoken),
         question=_text(record["question"]),
         forgotten=forgotten_note(record, words),
         region=answer_region(record, words, speaks=hub.get("speaks", ())),
@@ -1161,6 +1187,20 @@ def ask_page(hub, record, question="", searchable=True, words=None, here=None):
     else:
         refresh = 20
     return document(hub, record["question"][:60] or "Ask", body, refresh=refresh, words=words)
+
+
+def _spoken_note(code):
+    """The language a spoken question was heard in, by its own name, over the question.
+
+    No sentence around it, so it needs no translating: a microphone and `Français`. A reader
+    whose Vietnamese was taken for Thai sees `ไทย` there and knows why the answer is wrong.
+    """
+    heard = language(code)
+    if not code or heard["code"] != code.strip().lower():
+        return ""
+    return '      <p class="spoken">{0}<span lang="{1}" dir="{2}">{3}</span></p>\n'.format(
+        MICROPHONE, _attr(heard["code"]), _attr(heard["dir"]), _text(heard["endonym"])
+    )
 
 
 def search_link(question, words=None):
