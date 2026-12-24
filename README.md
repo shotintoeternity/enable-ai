@@ -182,8 +182,8 @@ make test
 ## Our Team
 
 The Village Well was founded by Kevin Carter, an AI and cloud infrastructure leader with 20
-years of experience. He was a Senior Security Consultant at Amazon Web Services and an Expert
-Security Architecture Consultant at Nike. Before that, he was the founder and CEO of Mesh
+years of experience. Previously, Kevin was a Senior Security Consultant at Amazon Web Services and
+an Expert Security Architecture Consultant at Nike. Before that, he was the founder and CEO of Mesh
 Networking. [More about Kevin](https://villagewellproject.org/#about).
 
 ## License
