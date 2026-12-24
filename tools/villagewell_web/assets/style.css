@@ -1246,11 +1246,12 @@ p {
 
 .homehead .wrap {
   flex-wrap: wrap;
+  column-gap: var(--s2);
 }
 
 /* Once lang.js has taken the Change button away, the pill fits beside the name on a phone. */
 .homehead .pick.auto select {
-  max-width: 9.5rem;
+  max-width: 8.5rem;
 }
 
 .brand {
