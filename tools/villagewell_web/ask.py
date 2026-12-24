@@ -27,7 +27,7 @@ import threading
 import time
 from urllib.parse import quote
 
-from enable_ai_content.answer import (
+from villagewell_content.answer import (
     NO_SOURCE_FOUND_MESSAGE,
     call_endpoint,
     direct_request_body,
@@ -36,8 +36,8 @@ from enable_ai_content.answer import (
     says_insufficient,
     stream_endpoint,
 )
-from enable_ai_content.index import index_tokens, tokens
-from enable_ai_content.store import ContentIndex, ContentIndexError
+from villagewell_content.index import index_tokens, tokens
+from villagewell_content.store import ContentIndex, ContentIndexError
 
 from .words import DEFAULT_LANGUAGE
 

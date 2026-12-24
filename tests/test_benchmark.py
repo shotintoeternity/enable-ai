@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 
-from enable_ai_detect import benchmark
-from enable_ai_detect.probe import load
-from enable_ai_detect.select import select_backend
+from villagewell_detect import benchmark
+from villagewell_detect.probe import load
+from villagewell_detect.select import select_backend
 
 FIXTURES = "tests/fixtures"
 

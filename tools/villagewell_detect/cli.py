@@ -1,4 +1,4 @@
-"""Command line entry point: ``enable-ai-detect``."""
+"""Command line entry point: ``villagewell-detect``."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def _human(selection):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="enable-ai-detect",
+        prog="villagewell-detect",
         description="Detect hardware and choose a llama.cpp backend.",
     )
     parser.add_argument(
@@ -86,7 +86,7 @@ def main(argv=None):
     try:
         selection = select_backend(result, force=args.backend)
     except ValueError as exc:
-        print(f"enable-ai-detect: {exc}", file=sys.stderr)
+        print(f"villagewell-detect: {exc}", file=sys.stderr)
         return 2
 
     if args.json:

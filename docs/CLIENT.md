@@ -8,7 +8,7 @@ the pages a hub serves to a phone on its own network, and what the hub answers w
 phone asks whether it can reach the internet. This document covers the shell that installable
 device clients wrap; the two share the hub's API and nothing else.
 
-The first WP5 client slice is `enable-ai-client`. It proves the client-side contract around
+The first WP5 client slice is `villagewell-client`. It proves the client-side contract around
 the hub's OpenAI-compatible endpoint:
 
 - prompts are written to a local filesystem spool before the client contacts the hub,
@@ -76,21 +76,21 @@ the waiting text. It does not require a hub.
 The individual commands are:
 
 ```sh
-enable-ai-client ask \
+villagewell-client ask \
   --spool .demo/client-shell \
   --request-id req-001 \
   --created-at 2026-08-09T00:00:00Z \
   --prompt "Translate 'good morning' into Spanish"
 
-enable-ai-client status --spool .demo/client-shell
+villagewell-client status --spool .demo/client-shell
 
-enable-ai-client show --spool .demo/client-shell req-001
+villagewell-client show --spool .demo/client-shell req-001
 ```
 
 To send queued work to a hub:
 
 ```sh
-enable-ai-client sync \
+villagewell-client sync \
   --spool .demo/client-shell \
   --endpoint http://enable-ai-hub.local:8080
 ```
@@ -117,6 +117,6 @@ Wrap the same spool in the remaining installable client:
 
 - a jailbroken Kobo or Kindle launcher,
 
-The wrapper should use `enable-ai-client status` for low-refresh queue state, call
-`enable-ai-client sync` opportunistically when Wi-Fi is present, and show `partial_answer`
+The wrapper should use `villagewell-client status` for low-refresh queue state, call
+`villagewell-client sync` opportunistically when Wi-Fi is present, and show `partial_answer`
 when a stream fails after producing useful text.

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from enable_ai_content import GROUNDED_ANSWER_SCHEMA
-from enable_ai_content.answer import NO_SOURCE_FOUND_MESSAGE, grounded_answer, request_body
-from enable_ai_content.index import build_index, retrieval_response
-from enable_ai_content.store import ContentIndex
+from villagewell_content import GROUNDED_ANSWER_SCHEMA
+from villagewell_content.answer import NO_SOURCE_FOUND_MESSAGE, grounded_answer, request_body
+from villagewell_content.index import build_index, retrieval_response
+from villagewell_content.store import ContentIndex
 
 import pytest
 
@@ -82,7 +82,7 @@ def test_grounded_answer_can_call_openai_compatible_endpoint(index, monkeypatch)
             ]
         }, 1.25
 
-    monkeypatch.setattr("enable_ai_content.answer.call_endpoint", fake_call)
+    monkeypatch.setattr("villagewell_content.answer.call_endpoint", fake_call)
 
     answer = grounded_answer(
         index,
@@ -101,7 +101,7 @@ def test_grounded_answer_refuses_generation_without_sources(index, monkeypatch):
     def fail_call(endpoint, body):
         raise AssertionError("endpoint should not be called without retrieved sources")
 
-    monkeypatch.setattr("enable_ai_content.answer.call_endpoint", fail_call)
+    monkeypatch.setattr("villagewell_content.answer.call_endpoint", fail_call)
 
     answer = grounded_answer(
         index,

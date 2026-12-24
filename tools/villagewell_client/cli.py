@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 
-from enable_ai_runtime.admission import MODE_ORDER
+from villagewell_runtime.admission import MODE_ORDER
 
 from .shell import (
     ClientShellError,
@@ -25,7 +25,7 @@ def _dump(document):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="enable-ai-client",
+        prog="villagewell-client",
         description="Queue prompts locally and sync them to an OpenAI-compatible hub.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -82,7 +82,7 @@ def main(argv=None):
             parser.error(f"unknown command: {args.command}")
         return 0
     except ClientShellError as exc:
-        print(f"enable-ai-client: {exc}", file=sys.stderr)
+        print(f"villagewell-client: {exc}", file=sys.stderr)
         return 2
 
 

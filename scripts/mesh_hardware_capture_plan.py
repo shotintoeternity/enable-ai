@@ -52,7 +52,7 @@ def _lora_plan(
     commands = [
         _command("mkdir", "-p", sender_spool, receiver_spool, logs, radio),
         _command(
-            "enable-ai-mesh",
+            "villagewell-mesh",
             "lora-enqueue",
             "--spool",
             sender_spool,
@@ -69,7 +69,7 @@ def _lora_plan(
         ),
         _redirect(
             _command(
-                "enable-ai-mesh",
+                "villagewell-mesh",
                 "lora-status",
                 "--spool",
                 sender_spool,
@@ -80,7 +80,7 @@ def _lora_plan(
         ),
         _redirect(
             _command(
-                "enable-ai-mesh",
+                "villagewell-mesh",
                 "lora-handoff",
                 "--spool",
                 sender_spool,
@@ -99,7 +99,7 @@ def _lora_plan(
         ),
         _redirect(
             _command(
-                "enable-ai-mesh",
+                "villagewell-mesh",
                 "lora-receive",
                 "--spool",
                 receiver_spool,
@@ -111,7 +111,7 @@ def _lora_plan(
             logs / "receiver-receive.json",
         ),
         _redirect(
-            _command("enable-ai-mesh", "lora-status", "--spool", receiver_spool),
+            _command("villagewell-mesh", "lora-status", "--spool", receiver_spool),
             logs / "receiver-after-receive.json",
         ),
     ]
@@ -167,7 +167,7 @@ def _data_plan(
     commands = [
         _command("mkdir", "-p", sender_spool, receiver_spool, logs),
         _command(
-            "enable-ai-mesh",
+            "villagewell-mesh",
             "data-bundle-create",
             "--spool",
             sender_spool,
@@ -187,7 +187,7 @@ def _data_plan(
         "# Put the peer spool path below on the real data-tier link, for example a mounted hub spool over bat0.",
         _redirect(
             _command(
-                "enable-ai-mesh",
+                "villagewell-mesh",
                 "data-pull",
                 "--spool",
                 receiver_spool,
@@ -205,7 +205,7 @@ def _data_plan(
         "# Break the data-tier link now, then restore it before the next command.",
         _redirect(
             _command(
-                "enable-ai-mesh",
+                "villagewell-mesh",
                 "data-pull",
                 "--spool",
                 receiver_spool,
@@ -219,7 +219,7 @@ def _data_plan(
             logs / "resumed-pull.json",
         ),
         _redirect(
-            _command("enable-ai-mesh", "data-catalog", "--spool", receiver_spool),
+            _command("villagewell-mesh", "data-catalog", "--spool", receiver_spool),
             logs / "receiver-catalog.json",
         ),
     ]

@@ -147,7 +147,7 @@ def _proof_template(proof_id, repository, architecture, builder_name, evidence_r
             {
                 "name": "retrieval citation",
                 "command": (
-                    "PYTHONPATH=tools python3 -m enable_ai_content.cli answer "
+                    "PYTHONPATH=tools python3 -m villagewell_content.cli answer "
                     "examples/content-packs/demo-public-domain/index.sqlite3 "
                     "'what should I ask a fever patient?' --model qwen3-4b-quick --limit 1"
                 ),
@@ -191,8 +191,8 @@ def capture_plan(
         _redirect(_command("git", "status", "--short"), logs / "git-status.txt"),
         _command("git", "archive", "--format=tar", "--output", artifacts / "source.tar", "HEAD"),
         _redirect(_command("shasum", "-a", "256", artifacts / "source.tar"), logs / "source-archive-sha256.txt"),
-        _redirect(_command("enable-ai-detect", "--probe-only"), evidence / "hardware-probe.json"),
-        _redirect(_command("enable-ai-detect", "--json"), evidence / "backend-selection.json"),
+        _redirect(_command("villagewell-detect", "--probe-only"), evidence / "hardware-probe.json"),
+        _redirect(_command("villagewell-detect", "--json"), evidence / "backend-selection.json"),
         "# Review docs/LICENSING.md and record model, voice, content and runtime licence notes.",
         _redirect(
             _command(
@@ -219,7 +219,7 @@ def capture_plan(
         _redirect(CHAT_SMOKE_COMMAND, logs / "chat-completions.json"),
         _redirect(
             (
-                "PYTHONPATH=tools python3 -m enable_ai_content.cli answer "
+                "PYTHONPATH=tools python3 -m villagewell_content.cli answer "
                 "examples/content-packs/demo-public-domain/index.sqlite3 "
                 "'what should I ask a fever patient?' --model qwen3-4b-quick --limit 1"
             ),

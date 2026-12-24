@@ -25,8 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_web.server import CAPTIVE_PORTAL_API_PATH, HubInterface, hub_config, serve
-from enable_ai_web.tls import certificate_pair, start_https
+from villagewell_web.server import CAPTIVE_PORTAL_API_PATH, HubInterface, hub_config, serve
+from villagewell_web.tls import certificate_pair, start_https
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
@@ -251,7 +251,7 @@ def test_a_hub_with_no_certificate_serves_http_and_does_not_start_https(library,
 
 def test_nothing_below_tls_1_2_is_offered(library, tls_dir):
     """Old phones reach TLS 1.2. The versions below it are broken rather than merely old."""
-    from enable_ai_web.tls import ssl_context
+    from villagewell_web.tls import ssl_context
 
     context = ssl_context(tls_dir / "fullchain.pem", tls_dir / "privkey.pem")
 

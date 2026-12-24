@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from enable_ai_mesh import MESH_MESSAGE_SCHEMA
-from enable_ai_mesh.lora import (
+from villagewell_mesh import MESH_MESSAGE_SCHEMA
+from villagewell_mesh.lora import (
     MAX_BODY_BYTES,
     LoRaQueueError,
     enqueue_message,
@@ -118,5 +118,5 @@ def test_wp4_lora_text_task_is_marked_done_with_artifacts():
 
     assert "- [x] WP4: LoRa text-tier proof of concept" in tasks
     assert "docs/LORA_TEXT.md" in tasks
-    assert "enable-ai-mesh lora-enqueue" in doc
+    assert "villagewell-mesh lora-enqueue" in doc
     assert "make lora-text-demo" in doc

@@ -5,7 +5,7 @@ install path for Android phones and Android e-ink readers. It is not a signed AP
 does not yet provide a touch-native reading interface.
 
 The target device class is a standard Android phone or Android e-ink reader running Termux,
-with no root access. This path is deliberately plain: it uses the same `enable-ai-client`
+with no root access. This path is deliberately plain: it uses the same `villagewell-client`
 spool described in [`CLIENT.md`](CLIENT.md), keeps prompts on local storage first, and syncs
 to a hub only when Wi-Fi is available.
 
@@ -35,15 +35,15 @@ pkg install python git
 Fetch or unpack the repository:
 
 ```sh
-git clone https://github.com/shotintoeternity/enable-ai.git ~/enable-ai
-cd ~/enable-ai
+git clone https://github.com/shotintoeternity/villagewell.git ~/villagewell
+cd ~/villagewell
 ```
 
 For offline deployments, replace the `git clone` step with an unpacked source archive:
 
 ```sh
-mkdir -p ~/enable-ai
-cd ~/enable-ai
+mkdir -p ~/villagewell
+cd ~/villagewell
 tar -xf /sdcard/Download/enable-ai-source.tar --strip-components=1
 ```
 
@@ -51,9 +51,9 @@ Enable source-checkout mode by adding a small wrapper to the Termux shell profil
 
 ```sh
 cat >> ~/.profile <<'EOF'
-export ENABLE_AI_HOME="$HOME/enable-ai"
-export PYTHONPATH="$ENABLE_AI_HOME/tools"
-alias enable-ai-client='python -m enable_ai_client.cli'
+export VILLAGEWELL_HOME="$HOME/villagewell"
+export PYTHONPATH="$VILLAGEWELL_HOME/tools"
+alias villagewell-client='python -m villagewell_client.cli'
 EOF
 . ~/.profile
 ```
@@ -66,8 +66,8 @@ outside the standard library.
 Queue one prompt before connecting to a hub:
 
 ```sh
-enable-ai-client ask \
-  --spool ~/enable-ai-spool \
+villagewell-client ask \
+  --spool ~/villagewell-spool \
   --request-id android-termux-001 \
   --created-at 2026-08-09T00:00:00Z \
   --prompt "Write a one sentence greeting for a new class"
@@ -76,8 +76,8 @@ enable-ai-client ask \
 Confirm that it is waiting locally:
 
 ```sh
-enable-ai-client status --spool ~/enable-ai-spool
-enable-ai-client show --spool ~/enable-ai-spool android-termux-001
+villagewell-client status --spool ~/villagewell-spool
+villagewell-client show --spool ~/villagewell-spool android-termux-001
 ```
 
 Expected result: `status` reports one queued request, and `show` prints the waiting text. This
@@ -88,8 +88,8 @@ part works with the phone offline.
 Join the hub Wi-Fi network and sync to the hub's OpenAI-compatible endpoint:
 
 ```sh
-enable-ai-client sync \
-  --spool ~/enable-ai-spool \
+villagewell-client sync \
+  --spool ~/villagewell-spool \
   --endpoint http://192.168.4.1:8080
 ```
 
@@ -100,8 +100,8 @@ multicast behaviour.
 Run `status` again after sync:
 
 ```sh
-enable-ai-client status --spool ~/enable-ai-spool
-enable-ai-client show --spool ~/enable-ai-spool android-termux-001
+villagewell-client status --spool ~/villagewell-spool
+villagewell-client show --spool ~/villagewell-spool android-termux-001
 ```
 
 Expected result: an answered request moves from `outbox/` to `answered/`. If the link drops,
@@ -110,7 +110,7 @@ that partial text.
 
 ## Field Notes
 
-- Keep the spool under `~/enable-ai-spool`, not shared Android storage, unless a deployment
+- Keep the spool under `~/villagewell-spool`, not shared Android storage, unless a deployment
   has a separate backup policy. The prompt text is private user data.
 - Disable Android battery optimization for Termux only if the site runs a scheduled sync loop.
   Manual queueing and manual sync do not need background execution.

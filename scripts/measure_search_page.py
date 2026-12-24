@@ -36,9 +36,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_web.ask import SEARCH_RESULTS, AnswerDesk, open_indexes  # noqa: E402
-from enable_ai_web.library import load_packs  # noqa: E402
-from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
+from villagewell_web.ask import SEARCH_RESULTS, AnswerDesk, open_indexes  # noqa: E402
+from villagewell_web.library import load_packs  # noqa: E402
+from villagewell_web.server import HubInterface, hub_config  # noqa: E402
 
 #: The reader questions `measurements/wp3-search-at-scale/` was timed against, so the two
 #: measurements can be read side by side, plus two typed as a reader searching would type them

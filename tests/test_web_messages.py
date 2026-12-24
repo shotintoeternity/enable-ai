@@ -15,11 +15,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from enable_ai_web.message_strings import KEYS, TEXT  # noqa: E402
-from enable_ai_web.messages import MAX_TEXT, Messages  # noqa: E402
-from enable_ai_web.server import HubInterface, hub_config, serve  # noqa: E402
-from enable_ai_web.uploads import parse_form  # noqa: E402
-from enable_ai_web.words import LANGUAGES, WORDS  # noqa: E402
+from villagewell_web.message_strings import KEYS, TEXT  # noqa: E402
+from villagewell_web.messages import MAX_TEXT, Messages  # noqa: E402
+from villagewell_web.server import HubInterface, hub_config, serve  # noqa: E402
+from villagewell_web.uploads import parse_form  # noqa: E402
+from villagewell_web.words import LANGUAGES, WORDS  # noqa: E402
 
 LIBRARY = ROOT / "examples/content-packs"
 TYPE = "multipart/form-data; boundary=edge"

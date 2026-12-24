@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_content.catalogue import (
+from villagewell_content.catalogue import (
     CATALOGUE_SCHEMA,
     Catalogue,
     CatalogueError,

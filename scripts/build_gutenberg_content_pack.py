@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_content.index import build_index, write_json  # noqa: E402
+from villagewell_content.index import build_index, write_json  # noqa: E402
 
 DEFINITION_SCHEMA = "enable-ai/content-pack-definition/1"
 MANIFEST_SCHEMA = "enable-ai/content-pack-manifest/1"
@@ -203,7 +203,7 @@ def titles_from_catalogue(catalogue_path, language, limit, offset=0):
     can read or review.
     """
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-    from enable_ai_content.catalogue import Catalogue
+    from villagewell_content.catalogue import Catalogue
 
     with Catalogue(catalogue_path) as catalogue:
         rows = catalogue.connection.execute(

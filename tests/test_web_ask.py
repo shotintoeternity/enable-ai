@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_content.index import build_index
-from enable_ai_web import ask as ask_module
-from enable_ai_web.ask import MAX_REMEMBERED, AnswerDesk, open_indexes
-from enable_ai_web import pages
-from enable_ai_web.pages import ask_page
-from enable_ai_web.server import HubInterface, hub_config
-from enable_ai_web.words import WORDS
+from villagewell_content.index import build_index
+from villagewell_web import ask as ask_module
+from villagewell_web.ask import MAX_REMEMBERED, AnswerDesk, open_indexes
+from villagewell_web import pages
+from villagewell_web.pages import ask_page
+from villagewell_web.server import HubInterface, hub_config
+from villagewell_web.words import WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
@@ -47,7 +47,7 @@ def library(tmp_path):
 
 @pytest.fixture
 def packs(library):
-    from enable_ai_web.library import load_packs
+    from villagewell_web.library import load_packs
 
     return load_packs(library)
 

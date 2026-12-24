@@ -63,7 +63,7 @@ deliberately corrupted update rolls back cleanly.
 First-boot hardware detection and automatic backend selection across Vulkan, ROCm, CUDA and
 pure CPU. Throughput validation across the supported accelerators.
 
-**Partly done.** `tools/enable_ai_detect` implements the detection and selection half, with a
+**Partly done.** `tools/villagewell_detect` implements the detection and selection half, with a
 test suite covering every machine in [`HARDWARE.md`](HARDWARE.md). It found two errors in this
 specification on its first pass — the RK3588 NPU is not reachable from a GGUF, and the MI50
 does not run on a stock ROCm — which is roughly the return one hopes for from writing the code
@@ -106,9 +106,9 @@ routing, and opportunistic hub-to-hub sync of content and model updates.
 **Partly done.** [`SYNC.md`](SYNC.md) records the store-and-forward design: bundle manifests,
 content-addressed blocks, a filesystem spool, resumable peer exchange, LoRa text queues, and
 the verification cases the first prototype must pass. [`LORA_TEXT.md`](LORA_TEXT.md) and
-`enable-ai-mesh` implement the first local LoRa text-tier proof: queue short text while
+`villagewell-mesh` implement the first local LoRa text-tier proof: queue short text while
 offline, mark it sent only after radio handoff, receive into an inbox, deduplicate by
-`message_id`, and reject bulk payloads. `enable-ai-mesh data-pull` adds the first local
+`message_id`, and reject bulk payloads. `villagewell-mesh data-pull` adds the first local
 data-tier proof: create bundle metadata, split payloads into hashed blocks, resume interrupted
 pulls, carry partial bundles through a third hub, reject corrupt blocks, restart changed
 manifests, and enforce kind policy before transfer. `scripts/mesh_hardware_capture_plan.py`
@@ -125,11 +125,11 @@ behaviour and links that drop mid-response. Documented install procedures per de
 
 **Partly done.** [`REQUEST_MODES.md`](REQUEST_MODES.md) records the first client/runtime
 contract: Quick, Think and Deep Think modes, stable model aliases, request settings, and
-admission feedback. `enable-ai-runtime admit` can be run against a saved hardware selection
+admission feedback. `villagewell-runtime admit` can be run against a saved hardware selection
 and live memory/queue state to return an admitted, downgraded or rejected decision before a
 generation starts.
 
-[`CLIENT.md`](CLIENT.md) and `enable-ai-client` add the first offline-first shell: prompts are
+[`CLIENT.md`](CLIENT.md) and `villagewell-client` add the first offline-first shell: prompts are
 queued to local disk before hub contact, synced to an OpenAI-compatible chat-completions
 endpoint, retried after failed sends, and partial streamed answers are kept when a link drops
 mid-response.
@@ -138,7 +138,7 @@ mid-response.
 install path: a standard Android phone or Android e-ink reader running Termux from a source
 checkout, with local queue verification and hub sync commands.
 
-[`WEB_INTERFACE.md`](WEB_INTERFACE.md) and `tools/enable_ai_web` add the half a reader
+[`WEB_INTERFACE.md`](WEB_INTERFACE.md) and `tools/villagewell_web` add the half a reader
 actually touches without installing anything: whole pages rendered on the hub, no framework
 and nothing that needs JavaScript, serving a front page, the library and a reading view that
 keeps the line numbers citations are written against. It also decides what the hub answers a

@@ -34,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_content.catalogue import Catalogue  # noqa: E402
+from villagewell_content.catalogue import Catalogue  # noqa: E402
 
 # ibiblio rather than aleph, measured on 12 August 2026: the same 39 files in 1.1 s against
 # 45.6 s, and a whole-archive fetch in 208 s against a projected three hours. Both serve

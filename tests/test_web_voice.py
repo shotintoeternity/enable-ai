@@ -1,7 +1,7 @@
 """Talking to the hub and hearing it answer, with stand-ins for whisper.cpp and Piper.
 
 Nothing here recognises or makes speech. The stand-ins are small programs that keep the two
-contracts in `enable_ai_web/voice.py`, so what is tested is the hub's side of them.
+contracts in `villagewell_web/voice.py`, so what is tested is the hub's side of them.
 """
 
 import sys
@@ -13,8 +13,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
-from enable_ai_web.voice import Voice, speakable  # noqa: E402
+from villagewell_web.server import HubInterface, hub_config  # noqa: E402
+from villagewell_web.voice import Voice, speakable  # noqa: E402
 
 LIBRARY = ROOT / "examples/content-packs"
 BOUNDARY = "----hubtestboundary"

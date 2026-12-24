@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_detect.probe import load
-from enable_ai_detect.select import (
+from villagewell_detect.probe import load
+from villagewell_detect.select import (
     CANDIDATES,
     MODEL_TIERS,
     ROCM_SHIPPED_TARGETS,
@@ -313,7 +313,7 @@ def test_selection_is_json_serialisable():
 def test_a_32_gb_cpu_box_gets_the_mixture_of_experts_and_a_16_gb_one_does_not():
     # Chosen 23 December 2026: Gemma 4 26B-A4B reads 3.8B parameters a token, so the CPU
     # ceiling (what a token reads) allows it; memory decides whether the box can hold it.
-    from enable_ai_detect.select import _plan_model
+    from villagewell_detect.select import _plan_model
 
     gib = 1024 ** 3
     assert _plan_model({"backend": "cpu", "memory_bytes": 32 * gib})["model"] == "gemma-4-26b-a4b-it-q4_0"

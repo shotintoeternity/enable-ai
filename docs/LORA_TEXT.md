@@ -3,7 +3,7 @@
 Status as of 8 August 2026: implemented local proof of concept. This has not crossed real
 LoRa hardware yet.
 
-The first WP4 implementation slice is `enable-ai-mesh`. It proves the text-tier queue
+The first WP4 implementation slice is `villagewell-mesh`. It proves the text-tier queue
 contract from [`SYNC.md`](SYNC.md) with local files:
 
 - outbound messages are written to `outbox/messages.jsonl` as `queued`,
@@ -54,7 +54,7 @@ both sides.
 The individual commands are:
 
 ```sh
-enable-ai-mesh lora-enqueue \
+villagewell-mesh lora-enqueue \
   --spool .demo/lora-text/hub-a \
   --from hub-a \
   --to client-1 \
@@ -62,13 +62,13 @@ enable-ai-mesh lora-enqueue \
   --created-at 2026-08-08T00:00:00Z \
   --body "Bring workbook 2 tomorrow"
 
-enable-ai-mesh lora-handoff \
+villagewell-mesh lora-handoff \
   --spool .demo/lora-text/hub-a \
   --radio-out .demo/lora-text/radio.jsonl \
   --radio-id jsonl-radio \
   --now 2026-08-08T00:01:00Z
 
-enable-ai-mesh lora-receive \
+villagewell-mesh lora-receive \
   --spool .demo/lora-text/client-1 \
   --radio-in .demo/lora-text/radio.jsonl \
   --received-at 2026-08-08T00:02:00Z
@@ -79,7 +79,7 @@ enable-ai-mesh lora-receive \
 Replace the JSONL radio adapter with a Meshtastic transport that reads the same validated
 envelopes and reports whether the device accepted the send. A message should count as
 `sent-to-mesh` only after that adapter returns success. Delivery receipts can then call
-`enable-ai-mesh lora-ack` to mark the original outbound record as acknowledged.
+`villagewell-mesh lora-ack` to mark the original outbound record as acknowledged.
 
 Print the field runbook and evidence paths with:
 

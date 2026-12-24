@@ -25,7 +25,7 @@ def _dump(document):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="enable-ai-mesh",
+        prog="villagewell-mesh",
         description="Prototype Village Well mesh queue operations.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -146,7 +146,7 @@ def main(argv=None):
         _dump(result)
         return 0
     except (LoRaQueueError, SyncError) as exc:
-        print(f"enable-ai-mesh: {exc}", file=sys.stderr)
+        print(f"villagewell-mesh: {exc}", file=sys.stderr)
         return 2
 
 

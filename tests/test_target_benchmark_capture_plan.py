@@ -44,5 +44,5 @@ def test_capture_plan_markdown_names_fixture_edit():
     markdown = target_benchmark_capture_plan.markdown(plan)
 
     assert "# RK3588 Benchmark Capture Plan" in markdown
-    assert "enable-ai-detect --probe-only" in markdown
+    assert "villagewell-detect --probe-only" in markdown
     assert "`constructed: false`" in markdown

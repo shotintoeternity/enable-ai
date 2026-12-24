@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from enable_ai_mesh import SYNC_BUNDLE_SCHEMA, SYNC_CATALOG_SCHEMA, SYNC_EXCHANGE_SCHEMA
-from enable_ai_mesh.sync import SyncError, create_bundle, pull_bundle, rebuild_catalog
+from villagewell_mesh import SYNC_BUNDLE_SCHEMA, SYNC_CATALOG_SCHEMA, SYNC_EXCHANGE_SCHEMA
+from villagewell_mesh.sync import SyncError, create_bundle, pull_bundle, rebuild_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
@@ -187,9 +187,9 @@ def test_wp4_data_sync_task_is_marked_done_with_artifacts():
     sync = SYNC.read_text(encoding="utf-8")
 
     assert "- [x] WP4: Local data-tier store-and-forward sync proof" in tasks
-    assert "enable-ai-mesh data-pull" in tasks
+    assert "villagewell-mesh data-pull" in tasks
     assert "make data-sync-demo" in readme
-    assert "enable-ai-mesh data-pull" in roadmap
+    assert "villagewell-mesh data-pull" in roadmap
     assert "No data-tier mesh prototype has been built yet" not in readme
     assert "No data-tier mesh prototype has been built yet" not in roadmap
     assert "Local Data-Tier Prototype" in sync

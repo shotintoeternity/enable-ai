@@ -65,14 +65,14 @@ lint: venv
 	$(BIN)/python -m compileall -q tools tests scripts
 
 detect: venv
-	$(BIN)/enable-ai-detect
+	$(BIN)/villagewell-detect
 
 # Prints what every machine in the supported matrix would select. This is the artifact to
 # paste into a report or an issue — it is the whole decision table on one screen.
 matrix: venv
 	@for f in tests/fixtures/*.json; do \
 		echo "=== $$f ==="; \
-		$(BIN)/enable-ai-detect --from "$$f"; \
+		$(BIN)/villagewell-detect --from "$$f"; \
 		echo; \
 	done
 
@@ -100,45 +100,45 @@ target-benchmark-doc: venv
 	$(BIN)/python scripts/target_benchmark_table.py --write docs/TARGET_BENCHMARKS.md
 
 content-demo: venv
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli index examples/content-packs/demo-public-domain \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_content.cli index examples/content-packs/demo-public-domain \
 		--output examples/content-packs/demo-public-domain/index.sqlite3 \
 		--built-at 2026-08-07T00:00:00+00:00
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli search examples/content-packs/demo-public-domain/index.sqlite3 \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_content.cli search examples/content-packs/demo-public-domain/index.sqlite3 \
 		"fever headache rash"
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_content.cli answer examples/content-packs/demo-public-domain/index.sqlite3 \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_content.cli answer examples/content-packs/demo-public-domain/index.sqlite3 \
 		"what should I ask a fever patient?" --model qwen3-4b-quick --limit 1
 
 request-admission-demo: venv
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_runtime.cli admit --from tests/fixtures/hub_b_p40.json \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_runtime.cli admit --from tests/fixtures/hub_b_p40.json \
 		--mode quick --available-gib 24
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_runtime.cli admit --from tests/fixtures/hub_b_p40.json \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_runtime.cli admit --from tests/fixtures/hub_b_p40.json \
 		--mode deep-think --available-gib 24 --queued-cost 3
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_runtime.cli admit --from tests/fixtures/hub_a_pi5.json \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_runtime.cli admit --from tests/fixtures/hub_a_pi5.json \
 		--mode quick --available-gib 1
 
 lora-text-demo: venv
 	rm -rf .demo/lora-text
 	mkdir -p .demo/lora-text
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-enqueue \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli lora-enqueue \
 		--spool .demo/lora-text/hub-a --from hub-a --to client-1 \
 		--message-id hub-a-000001 --created-at 2026-08-08T00:00:00Z \
 		--body "Bring workbook 2 tomorrow"
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-status \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli lora-status \
 		--spool .demo/lora-text/hub-a --now 2026-08-08T00:00:30Z
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-handoff \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli lora-handoff \
 		--spool .demo/lora-text/hub-a --radio-out .demo/lora-text/radio.jsonl \
 		--radio-id jsonl-radio --now 2026-08-08T00:01:00Z
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-receive \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli lora-receive \
 		--spool .demo/lora-text/client-1 --radio-in .demo/lora-text/radio.jsonl \
 		--received-at 2026-08-08T00:02:00Z
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli lora-status \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli lora-status \
 		--spool .demo/lora-text/client-1 --now 2026-08-08T00:02:30Z
 
 data-sync-demo: venv
 	rm -rf .demo/data-sync
 	mkdir -p .demo/data-sync/source
 	printf "Village Well local sync demo payload split into several small blocks.\n" > .demo/data-sync/source/demo.txt
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-bundle-create \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli data-bundle-create \
 		--spool .demo/data-sync/hub-a \
 		--source .demo/data-sync/source/demo.txt \
 		--bundle-id content-pack-demo-2026.08.09 \
@@ -146,18 +146,18 @@ data-sync-demo: venv
 		--version 2026.08.09 \
 		--block-size 16 \
 		--created-at 2026-08-09T00:00:00Z
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-pull \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli data-pull \
 		--spool .demo/data-sync/hub-b \
 		--peer-spool .demo/data-sync/hub-a \
 		--bundle-id content-pack-demo-2026.08.09 \
 		--max-blocks 1 \
 		--now 2026-08-09T00:01:00Z
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-pull \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli data-pull \
 		--spool .demo/data-sync/hub-b \
 		--peer-spool .demo/data-sync/hub-a \
 		--bundle-id content-pack-demo-2026.08.09 \
 		--now 2026-08-09T00:02:00Z
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_mesh.cli data-catalog \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_mesh.cli data-catalog \
 		--spool .demo/data-sync/hub-b
 
 mesh-hardware-capture-plan:
@@ -171,14 +171,14 @@ mesh-hardware-capture-validate:
 client-shell-demo: venv
 	rm -rf .demo/client-shell
 	mkdir -p .demo/client-shell
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_client.cli ask \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_client.cli ask \
 		--spool .demo/client-shell \
 		--request-id req-001 \
 		--created-at 2026-08-09T00:00:00Z \
 		--prompt "Translate 'good morning' into Spanish"
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_client.cli status \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_client.cli status \
 		--spool .demo/client-shell
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_client.cli show \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_client.cli show \
 		--spool .demo/client-shell req-001
 
 # The first real content pack. CACHE keeps the fetched text so a rebuild asks Gutenberg for
@@ -311,11 +311,11 @@ HUB_NAME ?= The Village Well
 PAGE     ?= /
 
 web-ui-serve: venv
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_web.cli serve \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_web.cli serve \
 		--library-root $(LIBRARY) --hub-name '$(HUB_NAME)' --port $(PORT) --bind $(LISTEN)
 
 web-ui-render: venv
-	PYTHONPATH=tools $(BIN)/python -m enable_ai_web.cli render \
+	PYTHONPATH=tools $(BIN)/python -m villagewell_web.cli render \
 		--library-root $(LIBRARY) --hub-name '$(HUB_NAME)' $(PAGE)
 
 web-external-origin-check: venv

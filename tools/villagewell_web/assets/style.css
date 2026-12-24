@@ -1245,7 +1245,27 @@ p {
 }
 
 .homehead .wrap {
-  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Once lang.js has taken the Change button away, the pill fits beside the name on a phone. */
+.homehead .pick.auto select {
+  max-width: 9.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.brand svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: var(--sourced);
 }
 
 .site {

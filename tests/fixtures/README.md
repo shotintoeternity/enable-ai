@@ -21,7 +21,7 @@ That second half is WP2's benchmark work and it needs hardware on a desk.
 When a machine arrives:
 
 ```
-enable-ai-detect --probe-only > tests/fixtures/hub_b_p40.json
+villagewell-detect --probe-only > tests/fixtures/hub_b_p40.json
 ```
 
 Then edit the `_fixture` block to `"constructed": false`, record the date and the machine, and

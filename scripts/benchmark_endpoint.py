@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from enable_ai_detect import benchmark
+from villagewell_detect import benchmark
 
 
 def _base_url(port_or_url):

@@ -230,7 +230,7 @@ readers to type.
 
 `:8080` stays the OpenAI-compatible API's, which is what [`CLIENT.md`](CLIENT.md) already
 tells device clients to sync against. The two are different services and must not be given
-the same port when the row below installs them. `enable-ai-web` defaults to 8080 because on a
+the same port when the row below installs them. `villagewell-web` defaults to 8080 because on a
 workstation binding 80 needs root and the default is for development; the unit in the image
 is what has to say 80.
 
@@ -382,7 +382,7 @@ make web-ui-render PAGE=/library       # one page to stdout, no socket
 With a certificate, HTTPS comes up beside HTTP rather than instead of it:
 
 ```sh
-enable-ai-web serve --library-root /library \
+villagewell-web serve --library-root /library \
   --domain hub.example.org --tls-dir /library/tls --https-port 8443
 ```
 
@@ -975,7 +975,7 @@ layout which way round to be.
 
 It does **not** change what language a model answers in. That is a change to two prompts and,
 more to the point, a measurement of whether the model obeys them — the system prompts in
-[`answer.py`](../tools/enable_ai_content/answer.py) say nothing about answer language today,
+[`answer.py`](../tools/villagewell_content/answer.py) say nothing about answer language today,
 and nobody has asked a hub a question in Kiswahili to find out what happens. It is its own row
 in [`TASKS.md`](../TASKS.md). A reader who picks Kiswahili gets a Kiswahili interface and
 whatever the model does, and no page claims otherwise.

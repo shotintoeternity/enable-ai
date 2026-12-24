@@ -18,7 +18,7 @@ Everything runs on the box itself.
 
 - **Talk or type in your local language.** Ask a question and the AI answers, with links to the
   books it used so the answer can be checked. The interface comes in 58 languages.
-- **Any device can join.** The box is designed to put out its own Wi-Fi. Phones, laptops, and
+- **Any device can join.** The box is designed to broadcast its own Wi-Fi. Phones, laptops, and
   e-readers open it in a browser. Nobody installs an app or makes an account.
 - **A library of books, films, and music.** The full build holds 59,585 books from Project
   Gutenberg, all searchable.
@@ -47,7 +47,7 @@ AMD and Intel cards, which are untested.
 
 ### Which model runs on what
 
-`enable-ai-detect` makes this choice, and prints why it rejected each alternative.
+`villagewell-detect` makes this choice, and prints why it rejected each alternative.
 
 | Model | Without a graphics card | With one |
 |---|---|---|
@@ -63,8 +63,8 @@ All are 4-bit GGUF files run by [llama.cpp](https://github.com/ggml-org/llama.cp
 You need Python 3.9 or newer and `make`. The Python code has no runtime dependencies.
 
 ```sh
-git clone https://github.com/shotintoeternity/enable-ai.git
-cd enable-ai
+git clone https://github.com/shotintoeternity/villagewell.git
+cd villagewell
 make detect          # which model this computer would run
 make content-demo    # index the small sample library
 make web-ui-serve    # open http://localhost:8080
@@ -75,7 +75,7 @@ matching passages instead of a written answer. To add one, start `llama-server` 
 address:
 
 ```sh
-PYTHONPATH=tools python3 -m enable_ai_web.cli serve \
+PYTHONPATH=tools python3 -m villagewell_web.cli serve \
   --library-root examples/content-packs --port 8080 \
   --model-endpoint http://127.0.0.1:8081
 ```
@@ -93,7 +93,7 @@ The books and the model are added separately: see
 [`docs/CONTENT_PACKS.md`](docs/CONTENT_PACKS.md) for the library, then set `--model-endpoint` in
 `/etc/village-well/web.env`. **The Wi-Fi part of the setup script has never been run**, because
 we haven't yet had a machine with a radio to try it on. If you try it, please
-[tell us what happened](https://github.com/shotintoeternity/enable-ai/issues).
+[tell us what happened](https://github.com/shotintoeternity/villagewell/issues).
 
 ## How it works
 
@@ -118,16 +118,16 @@ phone, laptop, e-reader ──Wi-Fi──▶ web interface (Python, no dependenc
 
 | Path | Contents |
 |---|---|
-| [`tools/enable_ai_web`](tools/enable_ai_web) | The interface: questions, library, files, and chat |
-| [`tools/enable_ai_detect`](tools/enable_ai_detect) | Hardware detection and model choice |
-| [`tools/enable_ai_content`](tools/enable_ai_content) | Indexing, search, and citations |
+| [`tools/villagewell_web`](tools/villagewell_web) | The interface: questions, library, files, and chat |
+| [`tools/villagewell_detect`](tools/villagewell_detect) | Hardware detection and model choice |
+| [`tools/villagewell_content`](tools/villagewell_content) | Indexing, search, and citations |
 | [`content-packs/`](content-packs) | Which books, films, and music go on a box |
 | [`scripts/`](scripts) | Setup, library builds, and checks |
 | [`site/`](site) | The public website |
 | [`docs/`](docs) | Design documents, starting with [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 
-The project was called Enable AI until December 2026, so commands and packages still say
-`enable-ai`.
+The project was called Enable AI until December 2026. Some file formats, older documents, and the
+parked disk image still use that name.
 
 ## What has been tested
 

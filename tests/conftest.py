@@ -38,7 +38,7 @@ def build_missing_indexes(root=EXAMPLE_PACKS):
     Returns the paths it built, which is what lets a test assert this happened rather than
     trust that it did.
     """
-    from enable_ai_content.index import build_index
+    from villagewell_content.index import build_index
 
     built = []
     if not root.is_dir():

@@ -56,8 +56,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install --quiet .
-      - run: enable-ai-detect --probe-only > /dev/null
-      - run: enable-ai-detect --from tests/fixtures/hub_b_p40.json
+      - run: villagewell-detect --probe-only > /dev/null
+      - run: villagewell-detect --from tests/fixtures/hub_b_p40.json
 
   # The content index is a SQLite FTS5 database. sqlite3 is in the standard library, but FTS5
   # is a compile-time option, so the thing worth checking is the interpreter a hub is built
@@ -94,5 +94,5 @@ jobs:
         run: |
           for f in tests/fixtures/*.json; do
             echo "=== $f ==="
-            enable-ai-detect --from "$f"
+            villagewell-detect --from "$f"
           done

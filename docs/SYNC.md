@@ -2,7 +2,7 @@
 
 Status as of 9 August 2026: sync design for WP4 plus local filesystem proofs for the LoRa
 text tier in [`LORA_TEXT.md`](LORA_TEXT.md) and the data-tier bundle exchange in
-`enable-ai-mesh data-pull`. No sync has crossed real mesh hardware yet.
+`villagewell-mesh data-pull`. No sync has crossed real mesh hardware yet.
 
 WP4 has two network tiers with very different jobs. The data tier moves content packs, OS
 update bundles, model files, indexes, and measurements when two hubs can see each other over
@@ -197,7 +197,7 @@ The local admin page and CLI should report the same small set of states:
 
 ## Local Data-Tier Prototype
 
-The first data-tier implementation slice is local and transport-free. `enable-ai-mesh` can
+The first data-tier implementation slice is local and transport-free. `villagewell-mesh` can
 create a complete bundle from one file, split it into content-addressed SHA-256 blocks, pull
 missing blocks from a peer spool, reject corrupt peer blocks, and rebuild `catalog.json` by
 scanning the filesystem.
@@ -213,7 +213,7 @@ one block into `hub-b` to simulate a dropped link, then reconnects and pulls onl
 blocks:
 
 ```sh
-enable-ai-mesh data-bundle-create \
+villagewell-mesh data-bundle-create \
   --spool .demo/data-sync/hub-a \
   --source .demo/data-sync/source/demo.txt \
   --bundle-id content-pack-demo-2026.08.09 \
@@ -221,13 +221,13 @@ enable-ai-mesh data-bundle-create \
   --version 2026.08.09 \
   --block-size 16
 
-enable-ai-mesh data-pull \
+villagewell-mesh data-pull \
   --spool .demo/data-sync/hub-b \
   --peer-spool .demo/data-sync/hub-a \
   --bundle-id content-pack-demo-2026.08.09 \
   --max-blocks 1
 
-enable-ai-mesh data-pull \
+villagewell-mesh data-pull \
   --spool .demo/data-sync/hub-b \
   --peer-spool .demo/data-sync/hub-a \
   --bundle-id content-pack-demo-2026.08.09
@@ -285,12 +285,12 @@ the captured receiver radio file, and lands in the receiver inbox. For data sync
 that the first pull stops before completion, the resumed pull does not re-request blocks that
 were already copied, and the receiver catalog marks the bundle complete.
 
-The local LoRa queue proof is implemented as `enable-ai-mesh`: it queues short text
+The local LoRa queue proof is implemented as `villagewell-mesh`: it queues short text
 envelopes, writes them to a radio-adapter JSONL file only during explicit handoff, receives
 the same envelopes into an inbox spool, and rejects oversized payloads before they can be
 mistaken for bulk sync.
 
-The local data-tier proof is also implemented as `enable-ai-mesh`: it writes
+The local data-tier proof is also implemented as `villagewell-mesh`: it writes
 `enable-ai/sync-bundle/1` metadata, stores blocks by SHA-256 path, keeps partial bundles
 forwardable, and marks a bundle complete only after every block and the manifest hash pass.
 

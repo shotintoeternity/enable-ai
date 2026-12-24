@@ -290,6 +290,14 @@ MEDIA_SHELVES = {
 EMPTY_SHELVES = MEDIA_SHELVES
 
 
+#: The Village Well's mark, the same one as on villagewellproject.org.
+MARK = (
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="4.5"/>'
+    '<circle cx="17.5" cy="6.5" r="4.5"/><circle cx="6.5" cy="17.5" r="4.5"/>'
+    '<rect x="13" y="13" width="9" height="9" rx="1.5"/></svg>'
+)
+
+
 def _sitehead(hub, current=None, words=None, picker=True, here=None):
     """The hub's name, its shelves and the language picker, on every page.
 
@@ -912,6 +920,7 @@ def welcome_page(
     # uploading get their buttons when the hub can do them.
     body = """  <div class="sitehead homehead">
     <div class="wrap">
+      <span class="brand">{mark}<span>{name}</span></span>
 {picker}    </div>
   </div>
   <main id="main" class="home">
@@ -921,6 +930,8 @@ def welcome_page(
 {talk_script}""".format(
         talk=_talk_form(words, unheard, hub.get("secure")) if hub.get("talks") else "",
         talk_script='  <script src="/talk.js" defer></script>\n' if hub.get("talks") else "",
+        mark=MARK,
+        name=_text(hub["name"]),
         picker=language_form(words, here),
         # No autofocus, deliberately. Focusing the box opens the phone's keyboard over the
         # bottom two-thirds of the screen, which is exactly where the tiles and the tappable
@@ -1200,7 +1211,7 @@ def answer_region(record, words=None, speaks=()):
         # record is cached per question and handed to every reader who asks it -- in whatever
         # language each of them picked. Any sentence of the hub's stored in a record is
         # therefore a sentence that can never be translated at render time, which is what this
-        # one was until 19 August 2026. The constant stays in `enable_ai_content.answer` for
+        # one was until 19 August 2026. The constant stays in `villagewell_content.answer` for
         # the API path, which has no reader and no language.
         answer = """      <div class="answer refusal">
         <p class="refused">{message}</p>

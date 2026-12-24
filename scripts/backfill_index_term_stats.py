@@ -27,8 +27,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from enable_ai_content import CONTENT_INDEX_SCHEMA  # noqa: E402
-from enable_ai_content.store import write_term_stats  # noqa: E402
+from villagewell_content import CONTENT_INDEX_SCHEMA  # noqa: E402
+from villagewell_content.store import write_term_stats  # noqa: E402
 
 PREVIOUS_SCHEMA = "enable-ai/content-index/2"
 

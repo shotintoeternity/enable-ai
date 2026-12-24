@@ -16,14 +16,14 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_web.library import load_packs, playable_artifact, shelf_of, shelf_titles
-from enable_ai_web.server import (
+from villagewell_web.library import load_packs, playable_artifact, shelf_of, shelf_titles
+from villagewell_web.server import (
     RANGE_UNSATISFIABLE,
     HubInterface,
     hub_config,
     parse_byte_range,
 )
-from enable_ai_web.words import WORDS, Words
+from villagewell_web.words import WORDS, Words
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / "examples/content-packs"
@@ -305,7 +305,7 @@ def test_a_range_survives_the_request_handler_and_not_only_the_router():
     import http.client
     import threading
 
-    from enable_ai_web.server import serve
+    from villagewell_web.server import serve
 
     whole = (MEDIA / "content/splint-demonstration.mp4").read_bytes()
     httpd = serve(hub_config(), LIBRARY, bind="127.0.0.1", port=0)
@@ -346,8 +346,8 @@ def test_a_range_survives_the_request_handler_and_not_only_the_router():
 
 def test_films_are_on_shelves_in_pack_order_and_unknown_makers_are_not_named():
     # Asked for on 23 December 2026: full-length films, short films, cartoons.
-    from enable_ai_web import pages
-    from enable_ai_web.server import hub_config
+    from villagewell_web import pages
+    from villagewell_web.server import hub_config
 
     def film(i, topics, author="Somebody"):
         return {"id": i, "title": i.title(), "author": author, "kind": "video", "topics": topics,

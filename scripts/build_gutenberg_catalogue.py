@@ -22,8 +22,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_content.catalogue import build_catalogue  # noqa: E402
-from enable_ai_content.index import write_json  # noqa: E402
+from villagewell_content.catalogue import build_catalogue  # noqa: E402
+from villagewell_content.index import write_json  # noqa: E402
 
 CATALOGUE_URL = "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz"
 POLICY_URL = "https://www.gutenberg.org/policy/robot_access.html"

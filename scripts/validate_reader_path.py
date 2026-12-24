@@ -53,7 +53,7 @@ from measure_reader_path import (  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
+from villagewell_web.server import HubInterface, hub_config  # noqa: E402
 
 #: What each page may cost, as `(English words, worst-language words, choices)`.
 #:

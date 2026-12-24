@@ -48,7 +48,7 @@ def test_reproducibility_capture_plan_commands_collect_and_validate_evidence():
         update_bundle="/staged/update.tar",
     )
 
-    assert any("enable-ai-detect --probe-only" in command for command in plan["commands"])
+    assert any("villagewell-detect --probe-only" in command for command in plan["commands"])
     assert any("make test" in command for command in plan["commands"])
     assert any("make lint" in command for command in plan["commands"])
     assert any("/staged/update.tar" in command for command in plan["commands"])

@@ -382,7 +382,7 @@ packs, model files, measurements, or local configuration from `library` and `sta
 
 The minimal image starts with:
 
-- `enable-ai-detect` hardware probing and backend selection.
+- `villagewell-detect` hardware probing and backend selection.
 - Model service supervisor for llama.cpp and related speech services.
 - Content-pack index and retrieval service.
 - OpenAI-compatible local API service.

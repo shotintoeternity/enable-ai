@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from enable_ai_detect.probe import load  # noqa: E402
-from enable_ai_detect.select import select_backend  # noqa: E402
+from villagewell_detect.probe import load  # noqa: E402
+from villagewell_detect.select import select_backend  # noqa: E402
 from scripts import target_benchmark_table  # noqa: E402
 
 
@@ -60,8 +60,8 @@ def capture_plan(target_id, model_file, port=8081, output_root="measurements", c
 
     commands = [
         f"mkdir -p {shlex.quote(str(Path(benchmark_path).parent))}",
-        f"enable-ai-detect --probe-only > {shlex.quote(probe_path)}",
-        f"enable-ai-detect --from {shlex.quote(probe_path)}",
+        f"villagewell-detect --probe-only > {shlex.quote(probe_path)}",
+        f"villagewell-detect --from {shlex.quote(probe_path)}",
         server_command,
         " ".join(
             [

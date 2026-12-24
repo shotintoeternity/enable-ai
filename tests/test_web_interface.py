@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_web.library import document_blocks, load_packs, pack_summary, parse_line_span
-from enable_ai_web.pages import EXAMPLE_QUESTIONS
-from enable_ai_web.server import PROBE_RESPONSES, HubInterface, hub_config
-from enable_ai_web.words import WORDS
+from villagewell_web.library import document_blocks, load_packs, pack_summary, parse_line_span
+from villagewell_web.pages import EXAMPLE_QUESTIONS
+from villagewell_web.server import PROBE_RESPONSES, HubInterface, hub_config
+from villagewell_web.words import WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = ROOT / "examples/content-packs"
@@ -30,13 +30,13 @@ def _body(response):
     return response.body.decode("utf-8")
 
 
-def test_the_welcome_page_says_nothing_about_itself(interface):
+def test_the_welcome_page_says_only_its_name_about_itself(interface):
     response = interface.respond("/", {}, host="enable-ai-hub.local", client="10.0.0.2")
     body = _body(response)
 
     assert response.status == 200
-    # The hub's name is in the <title> and nowhere on the page: the front page has no name bar.
-    assert body.count("The Village Well") == 1
+    # The hub's name is in the <title> and beside the mark at the top, and nowhere else.
+    assert body.count("The Village Well") == 2
 
     # Everything the page used to say about itself is gone, at the owner's direction: the
     # network warning, how to come back, the interface version, and the footer that carried
@@ -283,7 +283,7 @@ def test_a_page_carrying_a_conversation_reaches_for_nothing_either():
     it never sees a finished answer and never sees the follow-up boxes under one. That is the
     page a reader spends the longest on, so it is checked here from a rendered record instead.
     """
-    from enable_ai_web import pages
+    from villagewell_web import pages
 
     record = {
         "key": "abc123",
@@ -340,7 +340,7 @@ def test_the_external_origin_check_reads_addresses_in_attributes_not_in_text():
 
 def _catalogue_library(tmp_path):
     """A library root with a small catalogue in it, shaped the way a hub's would be."""
-    from enable_ai_content.catalogue import build_catalogue
+    from villagewell_content.catalogue import build_catalogue
 
     csv_path = tmp_path / "pg_catalog.csv"
     csv_path.write_text(
@@ -446,7 +446,7 @@ def test_a_hub_with_no_catalogue_does_not_offer_one(tmp_path):
 
 
 def test_languages_are_named_and_ordered_by_the_name_a_reader_sees():
-    from enable_ai_web.library import language_names
+    from villagewell_web.library import language_names
 
     assert language_names(["de", "en", "es"]) == ["German", "English", "Spanish"]
     # An unknown code is still more useful than dropping the language entirely.
@@ -484,8 +484,8 @@ def test_every_translation_keeps_the_numbers_and_names_the_english_carries():
     # crashes the page. Checked for all 58 languages, 23 December 2026.
     import re
 
-    from enable_ai_web.more_languages import CORE
-    from enable_ai_web.words import STRINGS
+    from villagewell_web.more_languages import CORE
+    from villagewell_web.words import STRINGS
 
     def slots(text):
         # Some entries are not one sentence (plural forms, lists); only sentences have slots.

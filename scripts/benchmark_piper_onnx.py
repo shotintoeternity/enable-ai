@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from enable_ai_detect import benchmark as detect_benchmark
-from enable_ai_detect import probe as probe_module
+from villagewell_detect import benchmark as detect_benchmark
+from villagewell_detect import probe as probe_module
 
 SCHEMA = "enable-ai/tts-benchmark/1"
 DEFAULT_TEXT = (

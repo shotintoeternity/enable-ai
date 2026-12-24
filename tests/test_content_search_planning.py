@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_content import CONTENT_INDEX_SCHEMA
-from enable_ai_content.index import build_index
-from enable_ai_content.store import (
+from villagewell_content import CONTENT_INDEX_SCHEMA
+from villagewell_content.index import build_index
+from villagewell_content.store import (
     COMMON_TERM_FLOOR_CHUNKS,
     ContentIndex,
     ContentIndexError,

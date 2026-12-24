@@ -49,7 +49,7 @@ that proves it. The validator rejects packets that omit any of these IDs.
 |---|---|
 | `source-archive-hash` | Source archive SHA-256 and the git commit it came from. |
 | `dependency-licences-reviewed` | Licence table reviewed against [`LICENSING.md`](LICENSING.md), including models, voices, content and runtimes. |
-| `hardware-probe-captured` | `enable-ai-detect --json` output from the hub hardware, not a constructed fixture. |
+| `hardware-probe-captured` | `villagewell-detect --json` output from the hub hardware, not a constructed fixture. |
 | `backend-selection-recorded` | Selected backend, selected model, and rejected backend reasons kept with the proof. |
 | `test-suite-passed` | `make test` log from the build machine. |
 | `syntax-check-passed` | `make lint` log from the build machine. |

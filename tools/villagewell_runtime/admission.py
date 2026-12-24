@@ -6,7 +6,7 @@ current memory, queue pressure, and the user's Quick / Think / Deep Think choice
 
 from __future__ import annotations
 
-from enable_ai_detect.select import GIB, MODEL_TIERS
+from villagewell_detect.select import GIB, MODEL_TIERS
 
 from . import REQUEST_ADMISSION_SCHEMA
 

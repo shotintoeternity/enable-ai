@@ -23,7 +23,7 @@ phone browser -- Wi-Fi --> the box
 - **Language.** The interface follows the phone's setting. Whisper identifies a spoken
   language while transcribing. For a typed question the model is told to answer in the
   language of the question. The reader's own pick always wins.
-- **Two model tiers**, chosen by memory at boot by `enable-ai-detect`: small (Qwen3 1.7B) and
+- **Two model tiers**, chosen by memory at boot by `villagewell-detect`: small (Qwen3 1.7B) and
   large (Qwen3 4B or 8B).
 - **Two reference boxes.** Small: Raspberry Pi 5, 8 or 16 GB. Large: a used x86 mini PC with
   16-32 GB of RAM, on CPU or its built-in graphics. Other hardware in the detect matrix is
@@ -36,11 +36,11 @@ phone browser -- Wi-Fi --> the box
   is weakest exactly where a reader most needs something to check against.
 - **Uploads** are a folder on the same disk, shown as a fourth shelf. There are no accounts,
   so everyone sees every file; files are renamed, limited to an allowlist of kinds, and served
-  so that nothing in them can run. See `tools/enable_ai_web/uploads.py`.
+  so that nothing in them can run. See `tools/villagewell_web/uploads.py`.
 
 The web server does not link either speech program. It runs two configured commands --
 listen: an audio file in, `{"text", "language"}` out; speak: text in, WAV out -- described in
-`tools/enable_ai_web/voice.py`, with whisper.cpp and Piper wrappers in `scripts/`. Listening also needs ffmpeg on the box,
+`tools/villagewell_web/voice.py`, with whisper.cpp and Piper wrappers in `scripts/`. Listening also needs ffmpeg on the box,
 to turn a phone's recording into what Whisper reads. As of 7 December 2026 those wrappers
 have not been run anywhere.
 
@@ -100,11 +100,11 @@ it was.** llama.cpp has no upstream RKNPU backend. Rockchip's own RKLLM stack do
 NPU, but it requires weights converted to `.rknn` and a separate runtime — which costs exactly
 the single-file property this section is about. On an RK3588 the model runs on the Cortex-A76
 cores, and the board is worth buying for its RAM, its price and its power draw rather than for
-its advertised 6 TOPS. `enable-ai-detect` reports the NPU as present and unused rather than
+its advertised 6 TOPS. `villagewell-detect` reports the NPU as present and unused rather than
 staying quiet about it, because a hub that ignores the accelerator on the box looks broken
 until someone explains why.
 
-Which backend a given machine gets is decided by [`tools/enable_ai_detect`](../tools/enable_ai_detect),
+Which backend a given machine gets is decided by [`tools/villagewell_detect`](../tools/villagewell_detect),
 and the decision table for the whole supported matrix is `make matrix`.
 
 Default models. Every one has to be redistributable to a partner without terms attached and
@@ -147,7 +147,7 @@ may also accept Qwen's `/think` and `/no_think` prompt controls, but aliases are
 API because they let the runtime apply admission and queueing policy before generation starts.
 
 The first implementation slice is [`REQUEST_MODES.md`](REQUEST_MODES.md) and
-`enable-ai-runtime admit`: a deterministic admission decision over the boot-time selection,
+`villagewell-runtime admit`: a deterministic admission decision over the boot-time selection,
 current available memory, queue pressure and the requested mode.
 
 Thinking requests are more expensive work, not a different model. The serving layer should
@@ -159,7 +159,7 @@ downgrade them before they starve ordinary quick answers.
 Backend selection is a boot-time hardware decision; it must stay stable enough to explain and
 debug. It is not allowed to pretend the machine is empty every time a request arrives.
 
-The runtime therefore gates work at admission time. `enable-ai-detect` records the selected
+The runtime therefore gates work at admission time. `villagewell-detect` records the selected
 model's estimated runtime floor as `model_plan.runtime_required_bytes`, and the serving layer
 must check current available memory before loading a model or admitting new generation work.
 That means system RAM for CPU and Metal, and current VRAM for discrete GPU backends. If the

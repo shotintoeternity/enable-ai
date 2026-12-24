@@ -4,8 +4,8 @@ import io
 import json
 from pathlib import Path
 
-from enable_ai_client import CLIENT_REQUEST_SCHEMA
-from enable_ai_client.shell import (
+from villagewell_client import CLIENT_REQUEST_SCHEMA
+from villagewell_client.shell import (
     ClientEndpointError,
     ClientShellError,
     _streaming_chat_response,
@@ -68,7 +68,7 @@ def test_failed_sync_keeps_request_for_retry(monkeypatch, tmp_path):
     def offline(endpoint, body, timeout=120):
         raise ClientEndpointError("connection refused")
 
-    monkeypatch.setattr("enable_ai_client.shell.call_chat_completion", offline)
+    monkeypatch.setattr("villagewell_client.shell.call_chat_completion", offline)
 
     result = sync_once(
         tmp_path,
@@ -100,7 +100,7 @@ def test_sync_moves_answered_request_out_of_outbox(monkeypatch, tmp_path):
             "choices": [{"message": {"content": "Ask how long the fever has lasted."}}],
         }, 0.5
 
-    monkeypatch.setattr("enable_ai_client.shell.call_chat_completion", fake_completion)
+    monkeypatch.setattr("villagewell_client.shell.call_chat_completion", fake_completion)
 
     result = sync_once(
         tmp_path,
@@ -143,7 +143,7 @@ def test_dropped_stream_preserves_partial_answer(monkeypatch, tmp_path):
     def broken_stream(endpoint, body, timeout=120):
         raise ClientEndpointError("timed out", partial_answer="The clinic opens")
 
-    monkeypatch.setattr("enable_ai_client.shell.call_chat_completion", broken_stream)
+    monkeypatch.setattr("villagewell_client.shell.call_chat_completion", broken_stream)
 
     sync_once(
         tmp_path,
@@ -188,7 +188,7 @@ def test_wp5_client_shell_task_is_marked_done_with_artifacts():
     doc = DOC.read_text(encoding="utf-8")
 
     assert "- [x] WP5: Offline-first client shell" in tasks
-    assert "enable-ai-client ask" in doc
+    assert "villagewell-client ask" in doc
     assert "make client-shell-demo" in doc
 
 
@@ -202,8 +202,8 @@ def test_android_termux_install_notes_are_recorded_as_first_device_class():
     assert "CLIENT_ANDROID_TERMUX.md" in client_doc
     assert "Status as of 9 August 2026: first concrete WP5 device class" in android_doc
     assert "pkg install python git" in android_doc
-    assert "alias enable-ai-client='python -m enable_ai_client.cli'" in android_doc
-    assert "enable-ai-client sync" in android_doc
+    assert "alias villagewell-client='python -m villagewell_client.cli'" in android_doc
+    assert "villagewell-client sync" in android_doc
 
 
 def test_linux_laptop_install_notes_are_recorded_as_second_device_class():
@@ -216,5 +216,5 @@ def test_linux_laptop_install_notes_are_recorded_as_second_device_class():
     assert "CLIENT_LINUX_LAPTOP.md" in client_doc
     assert "Status as of 9 August 2026: second concrete WP5 device class" in linux_doc
     assert "sudo apt-get install -y python3 git" in linux_doc
-    assert "alias enable-ai-client='python3 -m enable_ai_client.cli'" in linux_doc
-    assert "enable-ai-client sync" in linux_doc
+    assert "alias villagewell-client='python3 -m villagewell_client.cli'" in linux_doc
+    assert "villagewell-client sync" in linux_doc

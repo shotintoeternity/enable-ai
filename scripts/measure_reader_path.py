@@ -48,9 +48,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_web.library import load_packs, shelf_titles  # noqa: E402
-from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
-from enable_ai_web.words import LANGUAGES  # noqa: E402
+from villagewell_web.library import load_packs, shelf_titles  # noqa: E402
+from villagewell_web.server import HubInterface, hub_config  # noqa: E402
+from villagewell_web.words import LANGUAGES  # noqa: E402
 
 #: The question the path is walked with. It is the front page's own placeholder, and it is one
 #: the fixture pack actually answers -- three passages rather than a refusal, so the answer
@@ -402,7 +402,7 @@ def pages(interface, question):
     reader goes who wants to hold the words themselves, and they are counted anyway, because a
     page nobody counted is how the interface grows.
     """
-    from enable_ai_web.pages import ask_page  # noqa: PLC0415
+    from villagewell_web.pages import ask_page  # noqa: PLC0415
 
     # A library with no index is not a small version of a library with one -- every page that
     # would answer a question renders its "nothing here can be searched yet" branch instead.
@@ -445,7 +445,7 @@ def pages(interface, question):
 
     def answer_state(record):
         def render(code):
-            from enable_ai_web.words import Words  # noqa: PLC0415
+            from villagewell_web.words import Words  # noqa: PLC0415
 
             return ask_page(hub, record, searchable=True, words=Words(code))
 
@@ -470,8 +470,8 @@ def pages(interface, question):
     # the fixture library has both shelves filled and no request reaches that branch.
     def empty_shelf(kind):
         def render(code):
-            from enable_ai_web.pages import shelf_page  # noqa: PLC0415
-            from enable_ai_web.words import Words  # noqa: PLC0415
+            from villagewell_web.pages import shelf_page  # noqa: PLC0415
+            from villagewell_web.words import Words  # noqa: PLC0415
 
             return shelf_page(hub, kind, [], words=Words(code))
 
@@ -519,8 +519,8 @@ def pages(interface, question):
         English, which is exactly how the sentence in the phone's sign-in window stayed English
         in every language for as long as it did.
         """
-        from enable_ai_web.pages import search_page  # noqa: PLC0415
-        from enable_ai_web.words import Words  # noqa: PLC0415
+        from villagewell_web.pages import search_page  # noqa: PLC0415
+        from villagewell_web.words import Words  # noqa: PLC0415
 
         def render(code):
             return search_page(hub, "", [], {}, searchable=False, words=Words(code))

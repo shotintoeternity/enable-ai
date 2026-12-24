@@ -32,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from enable_ai_content.store import ContentIndex  # noqa: E402
+from villagewell_content.store import ContentIndex  # noqa: E402
 
 #: What an ordinary reader asks, plus the single terms the archive-scale measurement in
 #: `measurements/wp3-gutenberg-full-archive/full-archive.md` reported, so a new run can be put

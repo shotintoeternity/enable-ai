@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_mesh.lora import enqueue_message, handoff_queued, queue_status, receive_radio_file
-from enable_ai_mesh.sync import create_bundle, pull_bundle, rebuild_catalog
+from villagewell_mesh.lora import enqueue_message, handoff_queued, queue_status, receive_radio_file
+from villagewell_mesh.sync import create_bundle, pull_bundle, rebuild_catalog
 
 
 ROOT = Path(__file__).resolve().parents[1]

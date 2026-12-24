@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from enable_ai_detect.probe import load
-from enable_ai_detect.select import GIB, select_backend
-from enable_ai_runtime import REQUEST_ADMISSION_SCHEMA
-from enable_ai_runtime.admission import (
+from villagewell_detect.probe import load
+from villagewell_detect.select import GIB, select_backend
+from villagewell_runtime import REQUEST_ADMISSION_SCHEMA
+from villagewell_runtime.admission import (
     MODE_PROFILES,
     admit_request,
     model_alias,

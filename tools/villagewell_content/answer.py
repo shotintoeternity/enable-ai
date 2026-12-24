@@ -6,7 +6,7 @@ import json
 import time
 import urllib.request
 
-from enable_ai_runtime.admission import MODE_PROFILES, request_settings_for_mode
+from villagewell_runtime.admission import MODE_PROFILES, request_settings_for_mode
 
 from . import GROUNDED_ANSWER_SCHEMA
 from .index import retrieval_response
@@ -63,7 +63,7 @@ def request_body(query, retrieval, model, mode="quick", max_tokens=None, stream=
 
 
 #: The label over an answer no book on this hub backs up **used to live here**, as
-#: `UNSOURCED_NOTICE = "From the model"`. It moved to `enable_ai_web.words` on 19 August 2026,
+#: `UNSOURCED_NOTICE = "From the model"`. It moved to `villagewell_web.words` on 19 August 2026,
 #: with the rest of the interface's own sentences, for two reasons that are the same reason:
 #: a reader sees it, and this module is not where the words a reader sees are kept -- so it
 #: could not be translated while it was here, and it said *model* to somebody who has no
@@ -176,7 +176,7 @@ def direct_request_body(query, model, mode="quick", max_tokens=None, stream=Fals
     `history` is a conversation's earlier turns, oldest first, as `{"question", "answer"}`
     pairs. This is the one prompt on the hub that carries them, and every one of those
     characters is paid for again at 26.7 tokens a second before the next word appears --
-    which is why `enable_ai_web.ask` trims a thread rather than resending all of it.
+    which is why `villagewell_web.ask` trims a thread rather than resending all of it.
     """
     if mode not in MODE_PROFILES:
         raise ValueError(f"unknown mode: {mode}")

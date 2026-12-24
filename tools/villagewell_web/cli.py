@@ -72,7 +72,7 @@ def _hub_arguments(parser):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="enable-ai-web",
+        prog="villagewell-web",
         description="Serve the Village Well interface to readers on the hub's own network.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)

@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_web.server import HubInterface, hub_config  # noqa: E402
+from villagewell_web.server import HubInterface, hub_config  # noqa: E402
 
 # Attributes whose value a browser resolves and fetches, or navigates to.
 FETCHED_ATTRIBUTES = {

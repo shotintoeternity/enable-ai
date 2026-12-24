@@ -5,7 +5,7 @@ source-checkout install path for Linux laptops and desktops. It is not a package
 Flatpak or browser app yet.
 
 The target device class is an ordinary Linux laptop that a learner, teacher or technician
-already owns. This path uses the same `enable-ai-client` spool described in
+already owns. This path uses the same `villagewell-client` spool described in
 [`CLIENT.md`](CLIENT.md): prompts are saved locally first, then synced to the hub's
 OpenAI-compatible endpoint when the hub Wi-Fi or LAN is reachable.
 
@@ -43,25 +43,25 @@ sudo pacman -S --needed python git
 Fetch or unpack the repository:
 
 ```sh
-git clone https://github.com/shotintoeternity/enable-ai.git ~/enable-ai
-cd ~/enable-ai
+git clone https://github.com/shotintoeternity/villagewell.git ~/villagewell
+cd ~/villagewell
 ```
 
 For offline deployments, replace the `git clone` step with an unpacked source archive from
 removable media:
 
 ```sh
-mkdir -p ~/enable-ai
-cd ~/enable-ai
+mkdir -p ~/villagewell
+cd ~/villagewell
 tar -xf /media/$USER/ENABLE_AI/enable-ai-source.tar --strip-components=1
 ```
 
 Enable source-checkout mode in the current shell:
 
 ```sh
-export ENABLE_AI_HOME="$HOME/enable-ai"
-export PYTHONPATH="$ENABLE_AI_HOME/tools"
-alias enable-ai-client='python3 -m enable_ai_client.cli'
+export VILLAGEWELL_HOME="$HOME/villagewell"
+export PYTHONPATH="$VILLAGEWELL_HOME/tools"
+alias villagewell-client='python3 -m villagewell_client.cli'
 ```
 
 To keep the command available in new terminals, add those three lines to `~/.profile` or
@@ -72,8 +72,8 @@ To keep the command available in new terminals, add those three lines to `~/.pro
 Queue one prompt before connecting to a hub:
 
 ```sh
-enable-ai-client ask \
-  --spool ~/enable-ai-spool \
+villagewell-client ask \
+  --spool ~/villagewell-spool \
   --request-id linux-laptop-001 \
   --created-at 2026-08-09T00:00:00Z \
   --prompt "Write a short welcome note for tomorrow's lesson"
@@ -82,8 +82,8 @@ enable-ai-client ask \
 Confirm that it is waiting locally:
 
 ```sh
-enable-ai-client status --spool ~/enable-ai-spool
-enable-ai-client show --spool ~/enable-ai-spool linux-laptop-001
+villagewell-client status --spool ~/villagewell-spool
+villagewell-client show --spool ~/villagewell-spool linux-laptop-001
 ```
 
 Expected result: `status` reports one queued request, and `show` prints the waiting text.
@@ -94,24 +94,24 @@ This check does not require network access.
 Join the hub Wi-Fi network or connect to the same wired LAN, then sync to the hub:
 
 ```sh
-enable-ai-client sync \
-  --spool ~/enable-ai-spool \
+villagewell-client sync \
+  --spool ~/villagewell-spool \
   --endpoint http://enable-ai-hub.local:8080
 ```
 
 If local names are not available on the network, use the hub's numeric address:
 
 ```sh
-enable-ai-client sync \
-  --spool ~/enable-ai-spool \
+villagewell-client sync \
+  --spool ~/villagewell-spool \
   --endpoint http://192.168.4.1:8080
 ```
 
 Run `status` and `show` again after sync:
 
 ```sh
-enable-ai-client status --spool ~/enable-ai-spool
-enable-ai-client show --spool ~/enable-ai-spool linux-laptop-001
+villagewell-client status --spool ~/villagewell-spool
+villagewell-client show --spool ~/villagewell-spool linux-laptop-001
 ```
 
 Expected result: an answered request moves from `outbox/` to `answered/`. If the link drops,

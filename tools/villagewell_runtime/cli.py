@@ -6,8 +6,8 @@ import argparse
 import json
 import sys
 
-from enable_ai_detect.probe import load
-from enable_ai_detect.select import GIB, select_backend
+from villagewell_detect.probe import load
+from villagewell_detect.select import GIB, select_backend
 
 from .admission import MODE_ORDER, admit_request
 
@@ -40,7 +40,7 @@ def _human(decision):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="enable-ai-runtime",
+        prog="villagewell-runtime",
         description="Apply runtime admission policy to a user request mode.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -55,7 +55,7 @@ def main(argv=None):
     )
     source.add_argument(
         "--selection",
-        help="selection JSON produced by enable-ai-detect --json",
+        help="selection JSON produced by villagewell-detect --json",
     )
     admit.add_argument("--mode", choices=MODE_ORDER, default="quick")
     admit.add_argument("--available-bytes", type=int, help="current available memory bytes")

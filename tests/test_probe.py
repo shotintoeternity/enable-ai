@@ -12,9 +12,9 @@ import platform
 
 import pytest
 
-from enable_ai_detect import PROBE_SCHEMA
-from enable_ai_detect.cli import main
-from enable_ai_detect.probe import (
+from villagewell_detect import PROBE_SCHEMA
+from villagewell_detect.cli import main
+from villagewell_detect.probe import (
     load,
     probe,
     probe_cpu,
@@ -22,7 +22,7 @@ from enable_ai_detect.probe import (
     probe_libraries,
     probe_memory,
 )
-from enable_ai_detect.select import select_backend
+from villagewell_detect.select import select_backend
 
 
 def test_probe_runs_on_this_machine_whatever_it_is():

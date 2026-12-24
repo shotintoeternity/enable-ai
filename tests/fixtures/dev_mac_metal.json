@@ -1,6 +1,6 @@
 {
   "_fixture": {
-    "built_from": "Apple M4 MacBook Pro, 24 GB unified memory. Captured from the machine itself with `enable-ai-detect --probe-only` — this is the one machine the project owns, and it is a development control rather than a deployment target.",
+    "built_from": "Apple M4 MacBook Pro, 24 GB unified memory. Captured from the machine itself with `villagewell-detect --probe-only` — this is the one machine the project owns, and it is a development control rather than a deployment target.",
     "captured": "2026-08-06",
     "captured_on_real_hardware": true,
     "constructed": false,

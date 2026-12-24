@@ -39,7 +39,7 @@ fi
 sha256sum "$MODEL_FILE"
 
 cd "$HOME/enable-ai"
-PYTHONPATH=tools .venv/bin/python -m enable_ai_content.cli index \
+PYTHONPATH=tools .venv/bin/python -m villagewell_content.cli index \
   examples/content-packs/demo-public-domain \
   --output examples/content-packs/demo-public-domain/index.sqlite3 \
   --built-at 2026-08-07T00:00:00+00:00
@@ -56,7 +56,7 @@ for _ in $(seq 1 180); do
   sleep 1
 done
 
-PYTHONPATH=tools .venv/bin/python -m enable_ai_content.cli answer \
+PYTHONPATH=tools .venv/bin/python -m villagewell_content.cli answer \
   examples/content-packs/demo-public-domain/index.sqlite3 \
   "$QUERY" \
   --model "$MODEL_LABEL" \

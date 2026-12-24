@@ -77,7 +77,7 @@ the obvious assumption would be, and both were wrong in earlier versions of this
 
 The Instinct MI50 is Vega 20, `gfx906`. ROCm 5.7 was its last fully supported release; 6.x
 moved it to maintenance and 6.4 dropped it, so a current AMD-packaged ROCm will not run it
-even when ROCm is installed and the card is enumerated. `enable-ai-detect` checks the
+even when ROCm is installed and the card is enumerated. `villagewell-detect` checks the
 installed runtime's target list rather than the vendor, and falls back to Vulkan for this card.
 
 If a ROCm built for gfx906 is present — self-built or from a distro or community build — the

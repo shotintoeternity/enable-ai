@@ -33,9 +33,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from enable_ai_content.answer import direct_request_body, request_body  # noqa: E402
-from enable_ai_web.ask import AnswerDesk, MAX_HISTORY_CHARS, open_indexes  # noqa: E402
-from enable_ai_web.library import load_packs  # noqa: E402
+from villagewell_content.answer import direct_request_body, request_body  # noqa: E402
+from villagewell_web.ask import AnswerDesk, MAX_HISTORY_CHARS, open_indexes  # noqa: E402
+from villagewell_web.library import load_packs  # noqa: E402
 
 
 def settle(desk, key, timeout=900):

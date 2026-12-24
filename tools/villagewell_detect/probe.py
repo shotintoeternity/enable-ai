@@ -237,7 +237,7 @@ def probe_libraries():
 
 
 def probe():
-    """Full probe result, ready to hand to :func:`enable_ai_detect.select.select_backend`."""
+    """Full probe result, ready to hand to :func:`villagewell_detect.select.select_backend`."""
     accelerators = probe_nvidia() + probe_amd()
 
     return {

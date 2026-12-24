@@ -59,7 +59,7 @@ Both hashes match the LFS object hashes Hugging Face publishes for the files. Q8
 [LICENSING.md](LICENSING.md#condition-4-actually-tested--and-what-the-test-found), which is a
 real problem for the smallest tier that this document does not solve.
 
-**The detector chose the backend and the model before either ran.** `enable-ai-detect` on this
+**The detector chose the backend and the model before either ran.** `villagewell-detect` on this
 machine reports `backend: metal`, `device: Apple M4`, `model: qwen3-8b-q4_k_m`,
 `offload: all layers`. The 8B loaded and served, and llama.cpp assigned every layer to
 `MTL0 (Apple M4)` on its own. That loop — selection logic agreeing with the runtime on a real
@@ -261,7 +261,7 @@ the model from total RAM assumes the model is the only tenant.
 
 The fix chosen after this measurement is runtime admission, not boot-time re-tiering:
 
-`enable-ai-detect` still selects from total RAM or VRAM, because that is the stable hardware
+`villagewell-detect` still selects from total RAM or VRAM, because that is the stable hardware
 capacity. It now records `model_plan.runtime_required_bytes`, the estimated floor the runtime
 must have available to serve the selected tier. The serving layer must check current
 availability before loading a model or admitting new generation work. If the floor is not

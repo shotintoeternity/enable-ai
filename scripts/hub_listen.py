@@ -10,7 +10,7 @@ line of Georgian letters; with it both come back empty, which the hub shows as "
 Whisper still names a language for nothing, so the language is dropped when the text is empty.
 
 Still to check: real voices rather than Piper's (the Swahili test voice was too poor to judge),
-and whether all of Whisper's language codes are ones `enable_ai_web/words.py` knows. ffmpeg
+and whether all of Whisper's language codes are ones `villagewell_web/words.py` knows. ffmpeg
 here is handed files from strangers' phones, so keep it patched.
 """
 

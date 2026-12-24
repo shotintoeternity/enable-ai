@@ -12,7 +12,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from enable_ai_runtime.admission import MODE_PROFILES, request_settings_for_mode
+from villagewell_runtime.admission import MODE_PROFILES, request_settings_for_mode
 
 from . import CLIENT_REQUEST_SCHEMA, CLIENT_SYNC_SCHEMA
 

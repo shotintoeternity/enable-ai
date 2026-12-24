@@ -37,14 +37,14 @@ python3 scripts/backfill_index_term_stats.py /library/pack-full/index.sqlite3
 Build the demo index:
 
 ```
-PYTHONPATH=tools python3 -m enable_ai_content.cli index examples/content-packs/demo-public-domain \
+PYTHONPATH=tools python3 -m villagewell_content.cli index examples/content-packs/demo-public-domain \
   --output examples/content-packs/demo-public-domain/index.sqlite3
 ```
 
 Search it:
 
 ```
-PYTHONPATH=tools python3 -m enable_ai_content.cli search examples/content-packs/demo-public-domain/index.sqlite3 \
+PYTHONPATH=tools python3 -m villagewell_content.cli search examples/content-packs/demo-public-domain/index.sqlite3 \
   "fever headache rash"
 ```
 
@@ -183,7 +183,7 @@ before adding heavier ranking machinery.
 The next slice builds the model request from the retrieved citations:
 
 ```
-PYTHONPATH=tools python3 -m enable_ai_content.cli answer \
+PYTHONPATH=tools python3 -m villagewell_content.cli answer \
   examples/content-packs/demo-public-domain/index.sqlite3 \
   "what should I ask a fever patient?" \
   --model qwen3-4b-quick \
@@ -195,7 +195,7 @@ OpenAI-compatible request body that would be sent to the hub model. With an endp
 `/v1/chat/completions`:
 
 ```
-PYTHONPATH=tools python3 -m enable_ai_content.cli answer \
+PYTHONPATH=tools python3 -m villagewell_content.cli answer \
   examples/content-packs/demo-public-domain/index.sqlite3 \
   "what should I ask a fever patient?" \
   --model qwen3-4b-quick \

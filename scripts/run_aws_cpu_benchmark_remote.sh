@@ -38,7 +38,7 @@ fi
 sha256sum "$MODEL_FILE"
 
 cd "$HOME/enable-ai"
-.venv/bin/enable-ai-detect --probe-only > measurements/aws_c6i_xlarge_probe.json
+.venv/bin/villagewell-detect --probe-only > measurements/aws_c6i_xlarge_probe.json
 
 SERVER_COMMAND="$HOME/llama.cpp/build/bin/llama-server -m $MODEL_FILE --host 127.0.0.1 --port $PORT -c 4096 -ngl 0 --no-webui"
 nohup $SERVER_COMMAND > "$HOME/measurements/llama-server.log" 2>&1 &

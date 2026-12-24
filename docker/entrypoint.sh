@@ -49,7 +49,7 @@ case "$command" in
     if [ -n "${HUB_DOMAIN:-}" ]; then
       set -- --domain "$HUB_DOMAIN" "$@"
     fi
-    exec python3 -m enable_ai_web.cli serve "$@"
+    exec python3 -m villagewell_web.cli serve "$@"
     ;;
   model)
     if [ ! -f "$MODEL_FILE" ]; then
@@ -64,10 +64,10 @@ case "$command" in
       --host 0.0.0.0 --port "$MODEL_PORT" -c 4096 -ngl 0 --no-webui "$@"
     ;;
   index)
-    exec python3 -m enable_ai_content.cli index "$@"
+    exec python3 -m villagewell_content.cli index "$@"
     ;;
   search)
-    exec python3 -m enable_ai_content.cli search "$@"
+    exec python3 -m villagewell_content.cli search "$@"
     ;;
   shell)
     exec /bin/sh "$@"

@@ -327,7 +327,7 @@ class HubInterface:
             if not path.is_file():
                 return None
             try:
-                from enable_ai_content.catalogue import Catalogue
+                from villagewell_content.catalogue import Catalogue
 
                 self._catalogue = Catalogue(path)
             except Exception:
@@ -591,7 +591,7 @@ class HubInterface:
                 headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
             )
 
-        from enable_ai_content.catalogue import held_ids
+        from villagewell_content.catalogue import held_ids
 
         text = (query.get("q") or [""])[0]
         try:

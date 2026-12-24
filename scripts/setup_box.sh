@@ -57,7 +57,7 @@ After=network.target
 User=villagewell
 Environment=PYTHONPATH=$INSTALL/tools
 EnvironmentFile=/etc/village-well/web.env
-ExecStart=/usr/bin/python3 -m enable_ai_web.cli serve --library-root $LIBRARY --bind 0.0.0.0 --address $ADDRESS --port 8080 --hub-name "$SSID" --network-name "$SSID" --domain $NAME --tls-dir $LIBRARY/tls \$WEB_ARGS
+ExecStart=/usr/bin/python3 -m villagewell_web.cli serve --library-root $LIBRARY --bind 0.0.0.0 --address $ADDRESS --port 8080 --hub-name "$SSID" --network-name "$SSID" --domain $NAME --tls-dir $LIBRARY/tls \$WEB_ARGS
 Restart=always
 RestartSec=2
 

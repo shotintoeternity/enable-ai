@@ -12,7 +12,7 @@ from .index import build_index, retrieval_response
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="enable-ai-content",
+        prog="villagewell-content",
         description="Build and query local Village Well content-pack indexes.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)

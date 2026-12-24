@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_content import CONTENT_INDEX_SCHEMA, RETRIEVAL_RESPONSE_SCHEMA
-from enable_ai_content.index import ContentPackError, build_index
-from enable_ai_content.store import ContentIndex, ContentIndexError
+from villagewell_content import CONTENT_INDEX_SCHEMA, RETRIEVAL_RESPONSE_SCHEMA
+from villagewell_content.index import ContentPackError, build_index
+from villagewell_content.store import ContentIndex, ContentIndexError
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"

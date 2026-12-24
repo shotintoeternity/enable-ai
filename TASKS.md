@@ -13,12 +13,12 @@ cannot ship without.
    is typed. A spoken question takes the language Whisper reports when the reader has
    not picked one, once Whisper is running.
    Run in tests only, never on a phone.
-2. **A small or large model, chosen by the hardware.** Built as `enable-ai-detect`; never run
+2. **A small or large model, chosen by the hardware.** Built as `villagewell-detect`; never run
    on target hardware. Compared on 23 December 2026 (AWS r7g.xlarge, 4 Graviton3 cores, the
    hub's own prompt, eight questions): **Gemma 4 26B-A4B** (14.6 GB) was right where Qwen3 4B
    invented facts and collapsed into repetition in Swahili, and wrote faster (17-19 tokens/s
    against 11-14); Qwen4 35B-A3B (33 GB) was thorough but read three times slower. Chosen by
-   the owner the same day and now in `enable_ai_detect`: Gemma 4 on boxes with about 32 GB
+   the owner the same day and now in `villagewell_detect`: Gemma 4 on boxes with about 32 GB
    (and 24 GB cards), Qwen3 4B below; the CPU ceiling counts what a token reads, not total
    size. Whisper medium from 8 GB, small below (`box_install_voice.sh`). Speeds there are not box speeds;
    the machine's memory is several times faster than an RK3588's. No GPU test: the account's
@@ -120,9 +120,9 @@ rows under [The product UI](#the-product-ui).
 
 **Parked.** The code stays; nobody works on it until the five things above exist:
 
-- LoRa text tier and data-tier mesh sync (`tools/enable_ai_mesh`)
-- the terminal client shell and its Termux and Linux install notes (`tools/enable_ai_client`)
-- Quick / Think / Deep Think request admission (`tools/enable_ai_runtime`)
+- LoRa text tier and data-tier mesh sync (`tools/villagewell_mesh`)
+- the terminal client shell and its Termux and Linux install notes (`tools/villagewell_client`)
+- Quick / Think / Deep Think request admission (`tools/villagewell_runtime`)
 - the immutable A/B OS image, slot rollback and USB update bundles (plain Debian and a
   setup script instead; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md))
 - hardware beyond the two reference boxes, and the model API for third-party clients
@@ -143,7 +143,7 @@ there, and say which is which in the row, the way the access point already does.
 
 The thing a reader touches, and what all the rest of it is for. There is now a first one:
 [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md) records what it is made of and what the hub
-answers when a phone asks whether it can reach the internet, and `tools/enable_ai_web` serves
+answers when a phone asks whether it can reach the internet, and `tools/villagewell_web` serves
 a front page, a library and a reading view. **The front page is the question, the box, four
 questions a reader can tap and a language dropdown**, and everything else on it is one line
 long: the seven headings a reader used to get past are down to two, and one link goes to the
@@ -153,7 +153,7 @@ cannot read it cannot use anything else on it — and it is now on every page ra
 so a reader who lands somewhere in a language they cannot read can change it where they are. The
 pages have been read in a desktop browser and rendered at 390px, which is how the Arabic layout
 was found to be ten thousand pixels wide; none of them has been read on a real phone.
-`enable-ai-client` remains a terminal shell rather than something to hand a reader.
+`villagewell-client` remains a terminal shell rather than something to hand a reader.
 
 The whole section is done when a phone with no internet connection, joined to the hub's
 network, can open a page and ask a question **in a language its owner reads** — **by speaking
@@ -259,7 +259,7 @@ is wanted before the shelves.
       model attached, nothing to cite, the model failed, still working — all leave the reader
       the library rather than an error page. A citation opens the book at its cited lines,
       checked end to end on the archive
-      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      ([`tools/villagewell_web/ask.py`](tools/villagewell_web/ask.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#asking-when-finding-is-instant-and-answering-is-not),
       [`measurements/wp5-ask-page/`](measurements/wp5-ask-page/ask-page.md)). **The answer is
       now streamed**: the model is read as it writes, each four-second reload carries the
@@ -272,7 +272,7 @@ is wanted before the shelves.
       is now a link to the passage it claims, and only for ids the hub actually retrieved.
       Watched end to end over the public interface on the whole archive: first words between
       the second and third reload, finished at 57 seconds
-      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      ([`tools/villagewell_web/ask.py`](tools/villagewell_web/ask.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-answer-is-read-from-the-model-as-it-is-written)).
       **The grounded-only rule has now been reversed, on a measurement.** Reading three
       passages into the model cost **25.5 s of the 35 s wait** — 72% of it, with nothing on
@@ -288,7 +288,7 @@ is wanted before the shelves.
       25.5 s, answer finished at 13 s, citations at 42 s. A question the library cannot cover
       is no longer refused — it is answered and labelled, and the page says outright that
       nothing on the hub backs it up
-      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      ([`tools/villagewell_web/ask.py`](tools/villagewell_web/ask.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#two-answers-and-why-the-models-comes-first)).
       **The answer is now streamed to the reader as well as from the model**: `/ask.js` polls
       `/ask.json` once a second and swaps the answer region, so words appear as they are
@@ -298,7 +298,7 @@ is wanted before the shelves.
       same function that renders the page, and `script-src` moves from `'none'` to `'self'`.
       The origin check now reads served JavaScript for addresses too, because a script is the
       one thing the hub serves that can fetch with no tag in the markup to find
-      ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
+      ([`tools/villagewell_web/assets/ask.js`](tools/villagewell_web/assets/ask.js),
       [`scripts/validate_no_external_origins.py`](scripts/validate_no_external_origins.py)).
       **A model's Markdown is now rendered rather than printed**: headings, numbered steps,
       bullets, bold and inline code come back as a small closed set of tags, escaped line by
@@ -328,7 +328,7 @@ is wanted before the shelves.
       DOM every time anybody looked. The tag is emitted inside `<noscript>` now, which browsers
       honour at parse time, and the fallback itself backs off from four seconds to twenty once
       there is an answer on the page to interrupt
-      ([`tools/enable_ai_web/assets/ask.js`](tools/enable_ai_web/assets/ask.js),
+      ([`tools/villagewell_web/assets/ask.js`](tools/villagewell_web/assets/ask.js),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-fallback-ran-for-everybody-invisibly-for-two-days)).
       What is left is the phone: nothing has been read on one.
 - [ ] WP3/WP5: Let a reader ask by speaking, because a text box is the wrong question to put
@@ -411,7 +411,7 @@ is wanted before the shelves.
       it were the strict one concludes the library is worse than it is. The box is on
       `/library` and under an answer and deliberately **not** on the front page, which was
       reduced to the question and nothing else on 17 August
-      ([`tools/enable_ai_web/pages.py`](tools/enable_ai_web/pages.py),
+      ([`tools/villagewell_web/pages.py`](tools/villagewell_web/pages.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#searching-the-books-with-the-reader-holding-the-words),
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md#the-plan-is-something-a-reader-can-be-shown)).
       **The page is now in the reader's language too**, as of 23 August 2026 — it was the
@@ -420,7 +420,7 @@ is wanted before the shelves.
       and the two sentences that could not be translated as they stood were rewritten in
       English first: a count line assembled out of two fragments in English word order, and an
       advice line whose example was two English medical words
-      ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
+      ([`tools/villagewell_web/words.py`](tools/villagewell_web/words.py),
       [`measurements/wp5-reader-path/`](measurements/wp5-reader-path/reader-path.md)).
       What is left is the two things a fixture cannot show. **Nothing has been searched at
       archive scale from the page**: every number in this row's design comes from the 22 ms
@@ -442,10 +442,10 @@ is wanted before the shelves.
       `lang` nobody recognises is answered in English rather than with an error. The dropdown
       is a plain GET form with a button: a `<select>` that needs a script to submit itself
       would be the one control here a reader without scripting could not use, and
-      [`lang.js`](tools/enable_ai_web/assets/lang.js) is layered on top of that rather than
+      [`lang.js`](tools/villagewell_web/assets/lang.js) is layered on top of that rather than
       under it — picking a language submits, and the button is *removed* rather than hidden,
       because a hidden button is still in the accessibility tree
-      ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
+      ([`tools/villagewell_web/words.py`](tools/villagewell_web/words.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#the-reader-picks-the-language-and-the-interface-changes-words)).
       **Twelve became fifty-eight on 19 August 2026, and the reasoning that held it at twelve
       was wrong twice over.** Reading the interface and having the model write prose are
@@ -462,7 +462,7 @@ is wanted before the shelves.
       examples, the two answer labels — in forty-six more, with English underneath for anything
       missing. Every language record now carries its **measured** answer capability, and where
       this hub has not been measured to write well the answer page says so over the answer: it
-      can still find books ([`tools/enable_ai_web/more_languages.py`](tools/enable_ai_web/more_languages.py),
+      can still find books ([`tools/villagewell_web/more_languages.py`](tools/villagewell_web/more_languages.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#fifty-eight-languages-in-two-tiers-each-named-in-its-own-script)).
       **The picker is on every page**, as of the same day. It was on the front page alone, and
       the reason written into the code was that a GET form on a page whose address carries a
@@ -541,8 +541,8 @@ is wanted before the shelves.
       answer: *This hub has not been checked for writing in this language. It can still find
       books for you.* A smaller promise, kept, instead of a bigger one implied and broken. The
       interface went the other way at the same time, from twelve languages to fifty-eight
-      ([`tools/enable_ai_web/words.py`](tools/enable_ai_web/words.py),
-      [`tools/enable_ai_web/more_languages.py`](tools/enable_ai_web/more_languages.py),
+      ([`tools/villagewell_web/words.py`](tools/villagewell_web/words.py),
+      [`tools/villagewell_web/more_languages.py`](tools/villagewell_web/more_languages.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#both-promises-are-now-kept-rather-than-one-refused)).
       Fluent and wrong is still the worst of the model's failures and the label above it is
       still not a fix for it; what changed is that it is no longer treated as a reason to shut
@@ -690,7 +690,7 @@ is wanted before the shelves.
       answering 204 unredirected, because a portal that intercepts HTTPS is indistinguishable
       from an attacker. It is `ssl` from the standard library and no new dependency, because
       the hub consumes certificates and never speaks ACME
-      ([`tools/enable_ai_web/tls.py`](tools/enable_ai_web/tls.py),
+      ([`tools/villagewell_web/tls.py`](tools/villagewell_web/tls.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#serving-over-https)).
       What is left is everything that needs a domain: **no Let's Encrypt certificate has been
       issued or served.** DNS-01 is the only challenge type that works — no CA issues for
@@ -833,7 +833,7 @@ deciding what a shelf should contain gets around it.
       have held a recording, listed it among the books, offered a reader a page saying it could
       not open it, and still shown an empty Music shelf. One field decides now, and a recording
       gets the same page a book gets with a player where the prose would be
-      ([`tools/enable_ai_web/library.py`](tools/enable_ai_web/library.py),
+      ([`tools/villagewell_web/library.py`](tools/villagewell_web/library.py),
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#music-and-film-which-the-navigation-had-been-offering-since-the-day-it-was-drawn)).
       **Range requests are the part that is a requirement rather than polish**: a browser opens
       with `Range: bytes=0-1` to find out whether it can seek, and an element served by a hub
@@ -1162,7 +1162,7 @@ what a model writes rather than how fast a cheap card writes it. The reasoning i
       each common term appears in; the existing 16.96 GB index gained it in **928 seconds**
       without a rebuild. Twelve queries, median **2.488 s → 0.023 s**, every one answered by the
       first rung, 20.8 MB resident
-      ([`tools/enable_ai_content/store.py`](tools/enable_ai_content/store.py),
+      ([`tools/villagewell_content/store.py`](tools/villagewell_content/store.py),
       [`scripts/backfill_index_term_stats.py`](scripts/backfill_index_term_stats.py),
       `make content-search-benchmark`,
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md#planning-a-query),
@@ -1183,7 +1183,7 @@ what a model writes rather than how fast a cheap card writes it. The reasoning i
       0.70 times the corpus, 1.5 ms per query, and 34 MB resident across 219,462 chunks. The
       chunk text is no longer stored twice — a passage is read back from the line span its
       citation names, which makes the citation and the text one fact
-      ([`tools/enable_ai_content/store.py`](tools/enable_ai_content/store.py),
+      ([`tools/villagewell_content/store.py`](tools/villagewell_content/store.py),
       [`docs/RETRIEVAL.md`](docs/RETRIEVAL.md)).
 - [x] WP3: Fetch in bulk the way Gutenberg asks. Its robot policy forbids automated access to
       the website, so packs above fifty titles are refused over HTTP and read from a local
@@ -1245,7 +1245,7 @@ what a model writes rather than how fast a cheap card writes it. The reasoning i
       lands on a slot that has never seen the conversation. When the same address was asked
       again and did land on a slot holding it, the prompt cost 1 token and 65 ms — so the
       lever, if this ever needs to be cheaper, is routing a thread's turns to one slot
-      ([`tools/enable_ai_web/ask.py`](tools/enable_ai_web/ask.py),
+      ([`tools/villagewell_web/ask.py`](tools/villagewell_web/ask.py),
       [`scripts/measure_follow_up_wait.py`](scripts/measure_follow_up_wait.py),
       `make follow-up-wait-measure`,
       [`docs/WEB_INTERFACE.md`](docs/WEB_INTERFACE.md#a-follow-up-and-what-it-costs-to-remember-one),
@@ -1377,10 +1377,10 @@ what a model writes rather than how fast a cheap card writes it. The reasoning i
       ([`docs/SYNC.md`](docs/SYNC.md)).
 - [x] WP4: LoRa text-tier proof of concept
       ([`docs/LORA_TEXT.md`](docs/LORA_TEXT.md),
-      `enable-ai-mesh lora-enqueue`, `make lora-text-demo`).
+      `villagewell-mesh lora-enqueue`, `make lora-text-demo`).
 - [x] WP4: Local data-tier store-and-forward sync proof
       ([`docs/SYNC.md`](docs/SYNC.md),
-      `enable-ai-mesh data-pull`, `make data-sync-demo`).
+      `villagewell-mesh data-pull`, `make data-sync-demo`).
 - [x] WP4: Real-radio and interrupted-link field capture command plans
       ([`scripts/mesh_hardware_capture_plan.py`](scripts/mesh_hardware_capture_plan.py),
       `make mesh-hardware-capture-plan SCENARIO=lora-text`,
@@ -1389,7 +1389,7 @@ what a model writes rather than how fast a cheap card writes it. The reasoning i
       ([`scripts/validate_mesh_hardware_capture.py`](scripts/validate_mesh_hardware_capture.py),
       `make mesh-hardware-capture-validate`).
 - [x] WP5: Offline-first client shell against the OpenAI-compatible hub endpoint
-      ([`docs/CLIENT.md`](docs/CLIENT.md), `enable-ai-client`, `make client-shell-demo`).
+      ([`docs/CLIENT.md`](docs/CLIENT.md), `villagewell-client`, `make client-shell-demo`).
 - [x] WP5: Prove the interface never reaches for the internet. A check asks the interface for
       every page and asset it serves and fails on anything a browser would fetch from
       elsewhere — scripts, styles, fonts, images, icons, form targets, CSS `@import` and

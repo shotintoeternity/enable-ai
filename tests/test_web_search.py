@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_content.index import build_index
-from enable_ai_web import ask as ask_module
-from enable_ai_web.ask import SEARCH_RESULTS, AnswerDesk, open_indexes
-from enable_ai_web.pages import library_page, search_page
-from enable_ai_web.server import HubInterface, hub_config
-from enable_ai_web.words import WORDS
+from villagewell_content.index import build_index
+from villagewell_web import ask as ask_module
+from villagewell_web.ask import SEARCH_RESULTS, AnswerDesk, open_indexes
+from villagewell_web.pages import library_page, search_page
+from villagewell_web.server import HubInterface, hub_config
+from villagewell_web.words import WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "examples/content-packs/demo-public-domain"
@@ -191,7 +191,7 @@ def test_the_plan_is_reported_per_pack_and_said_once_when_they_agree(library):
     finally:
         desk.close()
 
-    from enable_ai_web.library import load_packs
+    from villagewell_web.library import load_packs
 
     desk = AnswerDesk(open_indexes(load_packs(library)), endpoint=None)
     try:

@@ -18,9 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from enable_ai_detect import benchmark  # noqa: E402
-from enable_ai_detect.probe import load as load_probe  # noqa: E402
-from enable_ai_detect.select import select_backend  # noqa: E402
+from villagewell_detect import benchmark  # noqa: E402
+from villagewell_detect.probe import load as load_probe  # noqa: E402
+from villagewell_detect.select import select_backend  # noqa: E402
 
 
 class CaptureError(ValueError):

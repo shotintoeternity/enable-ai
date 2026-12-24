@@ -20,10 +20,10 @@ from pathlib import Path
 
 import pytest
 
-from enable_ai_web.pages import EXAMPLE_QUESTIONS, welcome_page
-from enable_ai_web.server import HubInterface, hub_config
-from enable_ai_web.more_languages import CORE
-from enable_ai_web.words import (
+from villagewell_web.pages import EXAMPLE_QUESTIONS, welcome_page
+from villagewell_web.server import HubInterface, hub_config
+from villagewell_web.more_languages import CORE
+from villagewell_web.words import (
     from_typed_text,
     DEFAULT_LANGUAGE,
     FULL_LANGUAGES,
@@ -351,7 +351,7 @@ def test_no_page_is_exempt_from_being_translated():
 def test_the_model_is_told_which_language_to_answer_in():
     """Picking a language used to change the hub's words and nothing else, so a reader who
     asked in Kiswahili got a Kiswahili page around an English answer."""
-    from enable_ai_content.answer import direct_request_body, request_body
+    from villagewell_content.answer import direct_request_body, request_body
 
     retrieval = {"hits": []}
     for code, name in (("sw", "Swahili"), ("ar", "Arabic"), ("bn", "Bengali")):
@@ -362,7 +362,7 @@ def test_the_model_is_told_which_language_to_answer_in():
 
 
 def test_english_adds_no_instruction_because_it_is_what_the_prompts_were_measured_in():
-    from enable_ai_content.answer import direct_request_body
+    from villagewell_content.answer import direct_request_body
 
     plain = direct_request_body("q", "m")["messages"][0]["content"]
     english = direct_request_body("q", "m", language="en")["messages"][0]["content"]
@@ -374,7 +374,7 @@ def test_english_adds_no_instruction_because_it_is_what_the_prompts_were_measure
 def test_two_readers_in_two_languages_do_not_share_one_answer():
     """A record holds a written answer and is handed to everyone who asks those words. Without
     the language in the key, whoever asked first decides what language everyone else gets."""
-    from enable_ai_web.ask import question_key
+    from villagewell_web.ask import question_key
 
     assert question_key("how do I boil water", language="sw") != question_key(
         "how do I boil water", language="ar"
@@ -390,7 +390,7 @@ def test_the_library_refusal_survives_an_answer_that_is_not_in_english():
     """The trap this replaces: `uncovered` was detected by matching an English phrase the
     prompt asked for, so a model answering in Arabic translated its refusal too and *we have
     nothing on this* was shown to a reader as an answer the books support."""
-    from enable_ai_content.answer import INSUFFICIENT_SENTINEL, says_insufficient
+    from villagewell_content.answer import INSUFFICIENT_SENTINEL, says_insufficient
 
     assert says_insufficient(INSUFFICIENT_SENTINEL)
     assert says_insufficient("INSUFFICIENT_SOURCES\n\nلا توجد معلومات كافية")

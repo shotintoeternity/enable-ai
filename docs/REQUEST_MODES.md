@@ -36,7 +36,7 @@ Think and Deep Think omit that override, leaving Qwen3 thinking enabled.
 The admission command can derive the boot-time selection from a probe fixture:
 
 ```
-enable-ai-runtime admit --from tests/fixtures/hub_b_p40.json \
+villagewell-runtime admit --from tests/fixtures/hub_b_p40.json \
   --mode deep-think \
   --available-gib 24 \
   --queued-cost 0
@@ -45,7 +45,7 @@ enable-ai-runtime admit --from tests/fixtures/hub_b_p40.json \
 Or it can consume a saved selection document from:
 
 ```
-enable-ai-detect --from tests/fixtures/hub_b_p40.json --json
+villagewell-detect --from tests/fixtures/hub_b_p40.json --json
 ```
 
 The runtime state currently needs:
