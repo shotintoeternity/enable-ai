@@ -33,7 +33,7 @@ licence records set `default_image_allowed` to false so a fixture cannot reach a
 Built 4 September 2026 from the Internet Archive by
 [`scripts/build_media_content_pack.py`](../scripts/build_media_content_pack.py). Eighteen
 recordings and five films, with the run, the tables and the refusals in
-[`measurements/wp3-media-packs/`](../measurements/wp3-media-packs/media-packs.md).
+`measurements/wp3-media-packs/`.
 
 **The licence work here is not the work Project Gutenberg was.** Gutenberg publishes one licence
 for everything it holds; the Internet Archive is a host, and the licence on an item is whatever
@@ -226,7 +226,7 @@ Measured over a 331-work sample spanning the whole archive, this takes the refus
 **22.7% to 1.2%**; the largest block any rule removed from any book was 301 bytes, 259 bodies
 that matched no rule came back byte-identical, and in every body that was edited the text kept
 is a contiguous run of the original's own lines
-([`measurements/wp3-boilerplate-recovery/`](../measurements/wp3-boilerplate-recovery/boilerplate-recovery.md)).
+(`measurements/wp3-boilerplate-recovery/`).
 `make gutenberg-refusal-census MIRROR=/path MACHINE=name` is the instrument: it makes the same
 accept-or-refuse decision the build makes and writes no pack, so the rate can be re-measured in
 minutes rather than in the 117 minutes a whole-archive build takes.

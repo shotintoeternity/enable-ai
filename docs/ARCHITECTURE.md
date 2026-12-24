@@ -29,7 +29,7 @@ phone browser -- Wi-Fi --> the box
   16-32 GB of RAM, on CPU or its built-in graphics. Other hardware in the detect matrix is
   best-effort, not a target.
 - **Plain Debian and one setup script.** The immutable A/B image, signed update bundles and
-  rollback in [`OS_IMAGE.md`](OS_IMAGE.md) are parked until there are boxes in the field to
+  rollback in `OS_IMAGE.md` are parked until there are boxes in the field to
   update. Until then a box is updated by re-running the script or swapping its disk.
 - **Answers keep the books.** The model answers first, and matching passages from the books
   are shown under it as a source the reader can open. It is already built, and a small model
@@ -82,7 +82,7 @@ workaround for one.
 
 Images are signed, and signatures are published alongside them.
 
-The first implementation-level plan is [`OS_IMAGE.md`](OS_IMAGE.md): partition layout, slot
+The first implementation-level plan is `OS_IMAGE.md`: partition layout, slot
 state, boot health checks, rollback triggers, and the USB update handoff.
 
 ### Inference runtime

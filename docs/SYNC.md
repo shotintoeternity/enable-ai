@@ -71,7 +71,7 @@ Kinds:
 - `content-pack`: a complete content pack directory plus its manifest.
 - `content-index`: a derived index for a content pack; safe to discard and rebuild.
 - `model`: a GGUF model file plus model metadata and licence record.
-- `os-update`: an OS update bundle as defined in [`UPDATE_BUNDLES.md`](UPDATE_BUNDLES.md).
+- `os-update`: an OS update bundle as defined in `UPDATE_BUNDLES.md`.
 - `measurement`: small benchmark or health artifacts.
 - `message-batch`: user text messages too large or too delayed for direct LoRa delivery.
 

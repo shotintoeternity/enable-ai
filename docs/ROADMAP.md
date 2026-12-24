@@ -9,54 +9,8 @@ falsifiable, not because the numbers are precise.
 
 ## WP1 — Hub OS image (15 days)
 
-A minimal Debian-based immutable image with A/B partitions, so an update that fails to boot
-rolls back on the next boot without a technician present. Delta update packaging, and a
-USB-stick update path treated as a first-class channel rather than a fallback. Signed images
-with published signatures.
-
-**Partly done.** [`OS_IMAGE.md`](OS_IMAGE.md) records the first implementation-level plan:
-partition layout, immutable root slots, slot state, boot health checks, rollback triggers, and
-the USB update handoff. `scripts/build_os_image_artifact.py` has produced the first local
-ARM64 Debian UEFI disk image artifact, checksum and GPT layout verified.
-`scripts/apply_update_bundle_to_image.py` has applied a signed USB update bundle to a local
-image fixture and recorded the install command log. `scripts/simulate_slot_rollback.py` turns
-the A/B boot flow into executable logic and records transcripts for promotion, health failure
-and exhausted boot attempts, which is the decision layer rather than the boot layer.
-
-`scripts/boot_test_os_image.py` has now boot-tested the image under qemu, and **the image does
-not boot**. GRUB never activates the modules it needs, so `search --label root_a` fails before
-any kernel loads. Loading those modules by hand gets the same artifact to a running kernel and
-to systemd, where all three data mounts fail because their mount points are missing from the
-read-only root, and the system parks in an emergency shell with the root account locked rather
-than rolling back. Three of the four defects are now fixed in the build script; the artifact
-needs a rebuild on a Linux host to carry the fixes. The fourth was a design gap rather than a
-build bug, and is now decided: the data mounts are `nofail`, so a mount failure no longer stops
-the boot and instead fails the health check, which is a rollback trigger the design already
-had. Findings and serial transcripts are in [`OS_IMAGE.md`](OS_IMAGE.md) and
-`measurements/wp1-os-image-boot-test/`.
-
-The build script also now generates the bootloader half of the A/B design rather than one
-static `root_a` entry: a menu entry per slot, candidate selection from a GRUB environment block
-on the ESP, and the attempt-counter decrement charged before the kernel starts, so an update
-that never reaches its health check rolls back with no userspace involved.
-
-The userspace half is now written too. `scripts/hub_firstboot_health.py` is installed verbatim
-into the image and is what decides whether the slot GRUB selected earned the right to keep
-running: it promotes a healthy candidate, marks a failed one bad and reboots, records a rollback
-the bootloader made on its own, and writes both the slot state record and the matching GRUB
-environment block. `scripts/apply_update_bundle_to_image.py` now stages both representations
-too, because a candidate the bootloader does not know about is not staged at all. Transcripts
-from running the real program against a staged hub are in
-`measurements/wp1-firstboot-health/`.
-
-The image also has a reachable local maintenance console, which every degraded outcome in the
-design assumed and none of them had: `console=` arguments on each kernel line, a `getty@tty1`
-for a hub with a screen, and a root credential the build must be given before it will run. The
-boot test's fourth defect was an emergency prompt with a locked root account; that half is now
-answered. None of it has been booted.
-
-**Done when:** a flashable image exists, an update can be applied from a USB stick, and a
-deliberately corrupted update rolls back cleanly.
+**Parked.** A ready-made disk image with signed updates was built and booted in an emulator. It is
+not in this repository. Boxes are set up on plain Debian with `scripts/setup_box.sh`.
 
 ## WP2 — Inference runtime and backend matrix (25 days)
 
@@ -154,23 +108,8 @@ follow.
 
 ## WP6 — Documentation, reproducible builds, upstreaming (8 days)
 
-Build instructions, parts lists, and deployment documentation complete enough that a third
-party can build a hub without contacting us. Upstream contributions submitted to the projects
-this work depends on.
-
-**Partly done.** [`REPRODUCIBLE_BUILDS.md`](REPRODUCIBLE_BUILDS.md) defines the third-party
-builder checklist and the `enable-ai/reproducibility-proof/1` packet that records source
-commit, environment, commands, artifact hashes, hub smoke tests and upstream status.
-`scripts/validate_reproducibility_proof.py` validates that packet and, when given a proof
-directory, verifies artifact SHA-256 values. `scripts/reproducibility_proof_capture_plan.py`
-prints the second-machine runbook and fixed evidence paths for producing the packet. No
-independent builder has produced a working hub from this material yet, and no upstream patches
-are recorded as merged.
-
-**Done when:** someone outside the project builds a working hub from the published material,
-and upstream patches are merged rather than merely proposed.
-
----
+**Parked.** A procedure for outside builders to prove they can assemble a box from published
+material was drafted. It is not in this repository.
 
 ## What "done" means for the project
 

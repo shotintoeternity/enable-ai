@@ -779,7 +779,7 @@ question: the *same* address asked again a few minutes later landed on a slot st
 and cost **1 token and 65 ms**. The lever, if a conversation ever has to be cheaper here, is
 getting a thread's turns onto the slot that holds its prefix — a routing decision the hub does
 not currently influence. All of it is in
-[`measurements/wp5-follow-up/`](../measurements/wp5-follow-up/follow-up.md).
+`measurements/wp5-follow-up/`.
 
 ### One box, at the end, continuing one conversation
 
@@ -865,7 +865,7 @@ it.** The size of this interface is a price paid over and over.
 So it is counted, and there is a ceiling, and the ceiling is a check rather than a paragraph
 asking the next person to be careful. `make reader-path-check` fails a page that has grown past
 what it was measured at; the numbers are in
-[`measurements/wp5-reader-path/`](../measurements/wp5-reader-path/reader-path.md) and the
+`measurements/wp5-reader-path/` and the
 ceilings are in [`scripts/validate_reader_path.py`](../scripts/validate_reader_path.py).
 
 ### Two numbers, and what is deliberately not counted
@@ -1029,7 +1029,7 @@ fifteen writing systems above, which they do not.
 
 Every language record carries the answer capability this hub was **measured** at:
 `measured`, `poor` or `untested`, from
-[`measurements/wp5-answer-language/`](../measurements/wp5-answer-language/answer-language.md).
+`measurements/wp5-answer-language/`.
 Where this hub has not been measured to write well, the answer page says so over the answer —
 it can still find books. A smaller promise, kept, rather than a bigger one implied and broken.
 
@@ -1116,7 +1116,7 @@ lands on, so it went last. Its fifty English words were counted and had a ceilin
 not grow while they waited.
 
 That claim is not a reading of the source. It is
-[measured](../measurements/wp5-reader-path/reader-path.md): each page is rendered in English
+measured: each page is rendered in English
 and in Kiswahili and compared run by run, and a sentence that comes out identical in two
 languages that share no vocabulary is one still sitting in the markup. **322 of 516 interface
 words on the reader's path were English whatever language a reader picked on 19 August. It is
@@ -1277,7 +1277,7 @@ deployed for a year needs four certificates delivered to it, and an expired cert
 produces the same full-page browser warning as no certificate — worse, because it reads as
 something having broken rather than never having been set up.
 
-The delivery channel already exists: [`UPDATE_BUNDLES.md`](UPDATE_BUNDLES.md) describes signed
+The delivery channel already exists: `UPDATE_BUNDLES.md` describes signed
 bundles arriving on a USB stick, which is how everything else reaches a hub with no network.
 A certificate is a small, signed, dated thing that has to reach an offline machine
 periodically, which is exactly what that mechanism is for.

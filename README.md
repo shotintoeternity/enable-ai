@@ -123,8 +123,8 @@ phone, laptop, e-reader ──Wi-Fi──▶ web interface (Python, no dependenc
 | [`site/`](site) | The public website |
 | [`docs/`](docs) | Design documents, starting with [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 
-The project was called Enable AI until December 2026. Some file formats, older documents, and the
-parked disk image still use that name.
+The project was called Enable AI until December 2026. Some file formats and older
+documents still use that name.
 
 ## What has been tested
 
@@ -145,11 +145,6 @@ More numbers, and how they were taken, are in [`docs/MEASUREMENTS.md`](docs/MEAS
 
 These parts exist in the repository, but nobody is working on them now:
 
-- **A ready-made disk image** with signed USB updates and automatic rollback, built by
-  [`scripts/build_os_image_artifact.py`](scripts/build_os_image_artifact.py). The last build,
-  `dist/enable-ai-hub-os-2026.08.11-arm64.img` (SHA-256
-  `c8762986ef4422a0b34c09aee463ca090020a4c14606f5dd555cee307c13ba88`), boots in an emulator and
-  is not available to download. See [`docs/OS_IMAGE.md`](docs/OS_IMAGE.md).
 - **Mesh networking between boxes**, over Wi-Fi and LoRa radio. `make data-sync-demo` and
   `make lora-text-demo` show it on one computer. See [`docs/SYNC.md`](docs/SYNC.md).
 - **A terminal client** that queues questions while offline. See [`docs/CLIENT.md`](docs/CLIENT.md).

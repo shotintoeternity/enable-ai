@@ -55,7 +55,7 @@ case "$command" in
     if [ ! -f "$MODEL_FILE" ]; then
       echo "no model at $MODEL_FILE" >&2
       echo "The image carries no weights. Put a GGUF on the mounted volume, or set" >&2
-      echo "MODEL_FILE to one that is there. docs/AWS_BENCHMARK.md records which file." >&2
+      echo "MODEL_FILE to one that is there." >&2
       exit 2
     fi
     # -ngl 0: CPU only. A machine with an accelerator overrides this; the default does not

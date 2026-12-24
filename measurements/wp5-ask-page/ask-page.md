@@ -1,7 +1,7 @@
 # WP5 Asking the library a question, over the whole archive
 
 Run on 12 August 2026 on the build machine described in
-[`docs/BUILD_MACHINE.md`](../../docs/BUILD_MACHINE.md): `m7g.xlarge`, 4 vCPU aarch64
+`docs/BUILD_MACHINE.md`: `m7g.xlarge`, 4 vCPU aarch64
 (Graviton3), 16 GiB, Debian 12, Python 3.11, corpus and index on the 200 GB gp3 volume at
 `/library`. Real hardware, not a fixture — but **CPU-only**, and that is the number that
 matters most here.

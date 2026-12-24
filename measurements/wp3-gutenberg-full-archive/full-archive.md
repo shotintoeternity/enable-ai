@@ -1,9 +1,9 @@
 # WP1/WP3 The whole Project Gutenberg archive, fetched, packed and indexed
 
 Run on 12 August 2026 on the build machine described in
-[`docs/BUILD_MACHINE.md`](../../docs/BUILD_MACHINE.md): `m7g.xlarge`, 4 vCPU aarch64
+`docs/BUILD_MACHINE.md`: `m7g.xlarge`, 4 vCPU aarch64
 (Graviton3), 16 GiB, Debian 12, Python 3.11, with the corpus on a 200 GB gp3 volume
-(`vol-0e6ef9e4df05d279e`) mounted at `/library`. Nothing here ran on the development Mac.
+(the storage volume) mounted at `/library`. Nothing here ran on the development Mac.
 
 Every number below is measured on that machine. Where storage speed is part of the result it is
 said so, because gp3 is not the NVMe a hub would use.

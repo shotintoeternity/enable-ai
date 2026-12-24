@@ -17,7 +17,6 @@ node_modules/
 # Build output and images
 build/
 dist/
-measurements/wp1-os-image-boot-test/work/
 .demo/
 *.img
 *.img.xz
@@ -36,7 +35,6 @@ index.sqlite3
 
 # macOS
 .DS_Store
-measurements/wp1-os-image-candidate-boot-test/work/
 .build/
 
 # Terraform working files. The provider lock file is committed on purpose: it pins what the
@@ -65,3 +63,9 @@ certbot-state/
 /TOBUY.md
 /FUNDING_BRIEF.md
 /PARTNER_BRIEF.md
+/terraform/
+/scripts/aws_*.sh
+/scripts/run_aws_*.sh
+/docs/AWS_BENCHMARK.md
+/docs/BUILD_MACHINE.md
+/site/.taste-skill/

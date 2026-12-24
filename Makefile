@@ -1,5 +1,5 @@
 .POSIX:
-.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack gutenberg-refusal-census content-search-benchmark content-index-upgrade web-ui-serve web-ui-render web-external-origin-check reader-path-measure reader-path-check os-image-plan os-image-build os-image-boot-test os-image-candidate-boot-test update-bundle-build update-bundle-validate usb-update-image-apply slot-rollback-simulate firstboot-health-proof reproducibility-proof-capture-plan reproducibility-proof-validate tts-benchmark aws-benchmark-instances clean
+.PHONY: gutenberg-mirror-list help venv test lint detect matrix benchmark-plan target-benchmark-capture-plan target-benchmark-capture-status benchmark-capture-validate target-benchmark-table target-benchmark-doc content-demo request-admission-demo lora-text-demo data-sync-demo mesh-hardware-capture-plan mesh-hardware-capture-validate client-shell-demo gutenberg-pack gutenberg-catalogue gutenberg-fetch gutenberg-bulk-pack gutenberg-refusal-census content-search-benchmark content-index-upgrade web-ui-serve web-ui-render web-external-origin-check reader-path-measure reader-path-check tts-benchmark clean
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -36,19 +36,7 @@ help:
 	@echo "make web-external-origin-check - fail if anything the hub serves reaches for the internet"
 	@echo "make reader-path-measure [OUTPUT=/path] - count what a reader must read, in every language the hub offers"
 	@echo "make reader-path-check - fail a page that has grown past what a reader was measured to get through"
-	@echo "make os-image-plan VERSION=2026.08.09 ARCH=arm64 - print the WP1 image build plan"
-	@echo "make os-image-build VERSION=2026.08.09 ARCH=arm64 ROOT_PASSWORD_HASH_FILE=/path UPDATE_PUBLIC_KEY_FILE=/path - build the WP1 image on Linux"
-	@echo "make os-image-boot-test [IMAGE=/path] [MODE=as-built|grub-modules|both] [ROOT_PASSWORD_FILE=/path] - boot the WP1 image under qemu"
-	@echo "make os-image-candidate-boot-test ROOT_PASSWORD_FILE=/path [USB_IMAGE=/path] [SCENARIO=usb-update|candidate-promoted|candidate-health-failure|candidate-exhausted] - boot the WP1 A/B candidate rows"
-	@echo "make update-bundle-build FROM_IMAGE=/path PRIVATE_KEY=/path OUTPUT_DIR=/path - build and sign a WP1 update bundle"
-	@echo "make update-bundle-validate BUNDLE=/path - validate a WP1 OS update bundle"
-	@echo "make usb-update-image-apply IMAGE=/path BUNDLE=/path ARCH=arm64 LOG=/path - apply a WP1 bundle to a local image"
-	@echo "make slot-rollback-simulate SCENARIO=health-failure - simulate the WP1 A/B slot state machine"
-	@echo "make firstboot-health-proof [SCENARIO=health-failure] - run the WP1 first-boot health check against a staged hub"
-	@echo "make reproducibility-proof-capture-plan - print the WP6 second-machine proof runbook"
-	@echo "make reproducibility-proof-validate PROOF=/path ROOT=/path - validate a WP6 proof packet"
 	@echo "make tts-benchmark - run Piper ONNX TTS benchmark if artifacts are present"
-	@echo "make aws-benchmark-instances - list disposable AWS benchmark VMs"
 	@echo "make clean   - remove the venv and caches"
 
 $(BIN)/pytest:
@@ -259,7 +247,7 @@ gutenberg-refusal-census: venv
 # What a reader's question costs on a real index. INDEX is required and is deliberately not
 # defaulted: the number this produces is only worth taking on the pack it names, on a machine
 # it names, and the whole-archive index this was built for lives on the build machine rather
-# than here. See docs/BUILD_MACHINE.md.
+# than here.
 INDEX ?=
 SEARCH_MEASUREMENT ?= measurements/wp3-search-at-scale/search-at-scale.json
 
@@ -329,90 +317,12 @@ reader-path-measure: venv
 reader-path-check: venv
 	$(BIN)/python scripts/validate_reader_path.py --library-root $(LIBRARY)
 
-os-image-plan:
-	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)
-	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
-	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)" --plan-only
-
-os-image-build:
-	@test -n "$(VERSION)" || (echo "VERSION=2026.08.09 is required" >&2; exit 2)
-	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
-	@test -n "$(ROOT_PASSWORD_HASH_FILE)" || (echo "ROOT_PASSWORD_HASH_FILE=/path/to/hash is required: see docs/OS_IMAGE.md" >&2; exit 2)
-	@test -n "$(UPDATE_PUBLIC_KEY_FILE)" || (echo "UPDATE_PUBLIC_KEY_FILE=/path/to/update-signing.pub is required: see docs/OS_IMAGE.md" >&2; exit 2)
-	$(PYTHON) scripts/build_os_image_artifact.py --version "$(VERSION)" --architecture "$(ARCH)" \
-		--root-password-hash-file "$(ROOT_PASSWORD_HASH_FILE)" \
-		--update-public-key-file "$(UPDATE_PUBLIC_KEY_FILE)"
-
-os-image-boot-test:
-	$(PYTHON) scripts/boot_test_os_image.py $(if $(IMAGE),--image "$(IMAGE)") $(if $(MODE),--mode "$(MODE)") \
-		$(if $(BUILD_RECORD),--build-record "$(BUILD_RECORD)") \
-		$(if $(ROOT_PASSWORD_FILE),--root-password-file "$(ROOT_PASSWORD_FILE)")
-
-os-image-candidate-boot-test:
-	@test -n "$(ROOT_PASSWORD_FILE)" || (echo "ROOT_PASSWORD_FILE=/path/to/password is required: every scenario stages its candidate from the hub's console" >&2; exit 2)
-	$(PYTHON) scripts/candidate_boot_test.py --root-password-file "$(ROOT_PASSWORD_FILE)" \
-		$(if $(IMAGE),--image "$(IMAGE)") $(if $(SCENARIO),--scenario "$(SCENARIO)") \
-		$(if $(USB_IMAGE),--usb-image "$(USB_IMAGE)") \
-		$(if $(BUILD_RECORD),--build-record "$(BUILD_RECORD)")
-
-update-bundle-build:
-	@test -n "$(FROM_IMAGE)" || (echo "FROM_IMAGE=/path/to/hub.img is required" >&2; exit 2)
-	@test -n "$(PRIVATE_KEY)" || (echo "PRIVATE_KEY=/path/to/update-signing.key is required" >&2; exit 2)
-	@test -n "$(OUTPUT_DIR)" || (echo "OUTPUT_DIR=/path is required" >&2; exit 2)
-	$(PYTHON) scripts/build_update_bundle.py --from-image "$(FROM_IMAGE)" \
-		--build-record "$(if $(BUILD_RECORD),$(BUILD_RECORD),measurements/wp1-os-image-arm64/build-record.json)" \
-		--bundle-id "$(if $(BUNDLE_ID),$(BUNDLE_ID),enable-ai-hub-os-update)" \
-		--version "$(if $(VERSION),$(VERSION),2026.08.11)" \
-		--architecture "$(if $(ARCH),$(ARCH),arm64)" \
-		--private-key "$(PRIVATE_KEY)" $(if $(PUBLIC_KEY),--public-key "$(PUBLIC_KEY)") \
-		--output-dir "$(OUTPUT_DIR)" $(if $(USB_IMAGE),--usb-image "$(USB_IMAGE)") \
-		$(if $(OUTPUT_RECORD),--output-record "$(OUTPUT_RECORD)")
-
-update-bundle-validate: venv
-	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)
-	$(BIN)/python scripts/validate_update_bundle.py "$(BUNDLE)"
-
-usb-update-image-apply: venv
-	@test -n "$(IMAGE)" || (echo "IMAGE=/path/to/hub.img is required" >&2; exit 2)
-	@test -n "$(BUNDLE)" || (echo "BUNDLE=/path/to/enable-ai-update is required" >&2; exit 2)
-	@test -n "$(ARCH)" || (echo "ARCH=arm64 or ARCH=x86_64 is required" >&2; exit 2)
-	@test -n "$(LOG)" || (echo "LOG=/path/to/apply-log.json is required" >&2; exit 2)
-	cmd="$(BIN)/python scripts/apply_update_bundle_to_image.py --image $(IMAGE) --bundle $(BUNDLE) --architecture $(ARCH) --output-log $(LOG)"; \
-	if [ -n "$(PUBLIC_KEY)" ]; then cmd="$$cmd --public-key $(PUBLIC_KEY)"; fi; \
-	if [ -n "$(BUILD_RECORD)" ]; then cmd="$$cmd --build-record $(BUILD_RECORD)"; fi; \
-	if [ -n "$(SLOT_STATE)" ]; then cmd="$$cmd --slot-state-out $(SLOT_STATE)"; fi; \
-	if [ -n "$(GRUBENV)" ]; then cmd="$$cmd --grubenv-out $(GRUBENV)"; fi; \
-	if [ -n "$(APPLIED_AT)" ]; then cmd="$$cmd --applied-at $(APPLIED_AT)"; fi; \
-	$$cmd
-
-slot-rollback-simulate:
-	$(PYTHON) scripts/simulate_slot_rollback.py $(SCENARIO)
-
-firstboot-health-proof:
-	$(PYTHON) scripts/firstboot_health_proof.py $(if $(SCENARIO),$(SCENARIO)) \
-		--output measurements/wp1-firstboot-health/firstboot-health.json \
-		--markdown measurements/wp1-firstboot-health/firstboot-health.md
-
-reproducibility-proof-capture-plan:
-	$(PYTHON) scripts/reproducibility_proof_capture_plan.py
-
-reproducibility-proof-validate: venv
-	@test -n "$(PROOF)" || (echo "PROOF=/path/to/proof.json is required" >&2; exit 2)
-	@if [ -n "$(ROOT)" ]; then \
-		$(BIN)/python scripts/validate_reproducibility_proof.py "$(PROOF)" --root "$(ROOT)"; \
-	else \
-		$(BIN)/python scripts/validate_reproducibility_proof.py "$(PROOF)"; \
-	fi
-
 tts-benchmark: venv
 	$(BIN)/pip install --quiet -e '.[tts]'
 	$(BIN)/python scripts/benchmark_piper_onnx.py \
 		--model-file measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx \
 		--config-file measurements/piper-en-us-ljspeech-medium/en_US-ljspeech-medium.onnx.json \
 		--output measurements/piper-en-us-ljspeech-medium/piper-en-us-ljspeech-medium-dev-mac-onnx.json
-
-aws-benchmark-instances:
-	scripts/aws_cpu_benchmark_instance.sh list
 
 clean:
 	rm -rf $(VENV) .pytest_cache

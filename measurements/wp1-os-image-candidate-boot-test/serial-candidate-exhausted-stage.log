@@ -1,165 +1,0 @@
-UEFI firmware (version edk2-stable202408-prebuilt.qemu.org built at 16:28:50 on Sep 12 2024)
-ArmTrngLib could not be correctly initialized.
-Error: Image at 000BFDB6000 start failed: 00000001
-Error: Image at 000BFD6D000 start failed: Not Found
-Error: Image at 000BFCBA000 start failed: Unsupported
-Error: Image at 000BFC3F000 start failed: Not Found
-Error: Image at 000BFB65000 start failed: Aborted
-Tpm2SubmitCommand - Tcg2 - Not Found
-Tpm2GetCapabilityPcrs fail!
-Tpm2SubmitCommand - Tcg2 - Not Found
-Image type X64 can't be loaded on AARCH64 UEFI system.
-BdsDxe: loading Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
-BdsDxe: starting Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
-Welcome to GRUB!
-
-GNU GRUB  version 2.06-13+deb12u2
-
-/----------------------------------------------------------------------------\||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||\----------------------------------------------------------------------------/     Use the ^ and v keys to select which entry is highlighted.          
-      Press enter to boot the selected OS, `e' to edit the commands       
-      before booting or `c' for a command-line.                            *Enable AI Hub OS root A                                                     Enable AI Hub OS root B                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        The highlighted entry will be executed automatically in 1s.                    The highlighted entry will be executed automatically in 0s.                   Booting `Enable AI Hub OS root A'
-
-[    0.036667] Early cacheinfo failed, ret = -2
-
-Debian GNU/Linux 12 enable-ai-hub ttyAMA0
-
-enable-ai-hub login: root
-Password: 
-Linux enable-ai-hub 6.1.0-50-arm64 #1 SMP Debian 6.1.176-1 (2026-07-02) aarch64
-
-The programs included with the Debian GNU/Linux system are free software;
-the exact distribution terms for each program are described in the
-individual files in /usr/share/doc/*/copyright.
-
-Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
-permitted by applicable law.
-root@enable-ai-hub:~# stty cols 200
-root@enable-ai-hub:~# cat > /run/stage-boot-candidate.py <<'EAI_FIXTURE_EOF'
-> #!/usr/bin/python3
-> """Stage an update candidate into the inactive slot, from inside a running hub.
-> 
-> This is the boot-test fixture that stands in for the update service. The shipped
-> image has no ``enable-ai-update`` yet, so something has to put a hub into the
-> state an installed update leaves behind: a candidate slot named, an attempt
-> budget, and both representations of that state written where the bootloader and
-> the health check will find them.
-> 
-> It does not verify a signature and it does not copy a root artifact.
-> ``scripts/validate_update_bundle.py`` is what checks a real bundle, and
-> ``scripts/candidate_boot_test.py`` is what puts a root filesystem in the slot.
-> What this owns is the state write, and it does that by importing the health
-> check the image already carries and calling its projection, so a staged
-> candidate cannot drift from what the hub writes itself.
-> 
-> Typed into the guest over the serial console by ``candidate_boot_test.py``, and
-> imported directly by the test suite, which pins its output against the state
-> ``apply_update_bundle_to_image.py`` stages from a real bundle.
-> """
-> 
-> import argparse
-> import importlib.machinery
-> import importlib.util
-> 
-> 
-> HEALTH = "/usr/local/sbin/enable-ai-firstboot-health"
-> 
-> 
-> def load_health(path=HEALTH):
->     """Import the health check the image carries. It has no .py suffix on a hub."""
->     loader = importlib.machinery.SourceFileLoader("hub_firstboot_health", path)
->     spec = importlib.util.spec_from_loader(loader.name, loader)
->     module = importlib.util.module_from_spec(spec)
->     loader.exec_module(module)
->     return module
-> 
-> 
-> def staged_state(health, slot, attempts, version, staged_at):
->     """The slot state an installed-and-waiting update leaves behind."""
->     state = health.initial_slot_state()
->     state["boot_candidate"] = slot
->     state["attempts_remaining"][slot] = attempts
->     state["last_update"] = {
->         "applied_at": staged_at,
->         "bundle_id": "boot-test-fixture",
->         "status": "installed",
->         "target_slot": slot,
->         "version": version,
->     }
->     return health.validate_state(state)
-> 
-> 
-> def stage(options):
->     health = load_health(options.health)
->     state = staged_state(
->         health, options.slot, options.attempts, options.version, options.staged_at
->     )
->     prefix = options.root.rstrip("/")
->     health.write_json(prefix + "/" + health.STATE_RECORD, state)
->     health.write_grub_environment(prefix + "/" + health.GRUBENV, health.grub_environment(state))
->     return state
-> 
-> 
-> def main(argv=None):
->     parser = argparse.ArgumentParser(description="stage an update candidate on a running hub")
->     parser.add_argument("--slot", choices=("a", "b"), default="b")
->     parser.add_argument("--attempts", type=int, default=2)
->     parser.add_argument("--version", default="boot-test-candidate")
->     parser.add_argument("--staged-at", default="2026-08-11T00:00:00Z")
->     parser.add_argument("--health", default=HEALTH, help="the health check to borrow from")
->     parser.add_argument("--root", default="/", help="filesystem root, for testing off a hub")
->     options = parser.parse_args(argv)
->     state = stage(options)
->     print("staged slot " + state["boot_candidate"] + " with " + str(options.attempts) + " attempts")
->     return 0
-> 
-> 
-> if __name__ == "__main__":
->     raise SystemExit(main())
-> EAI_FIXTURE_EOF
-root@enable-ai-hub:~# systemctl is-system-running --wait; echo __EAI_CHECK_0__$?
-running
-__EAI_CHECK_0__0
-root@enable-ai-hub:~# sha256sum /run/stage-boot-candidate.py; echo __EAI_CHECK_1__$?
-089d98ecfe1a5be8aff5c2d9cd126904f970f3369e215458b76e42a93659a328  /run/stage-boot-candidate.py
-__EAI_CHECK_1__0
-root@enable-ai-hub:~# mount -o remount,rw /boot/efi; echo __EAI_CHECK_2__$?
-__EAI_CHECK_2__0
-root@enable-ai-hub:~# python3 /run/stage-boot-candidate.py --slot b --attempts 2 --version boot-test-candidate; echo __EAI_CHECK_3__$?
-staged slot b with 2 attempts
-__EAI_CHECK_3__0
-root@enable-ai-hub:~# mount -o remount,ro /boot/efi; echo __EAI_CHECK_4__$?
-__EAI_CHECK_4__0
-root@enable-ai-hub:~# cat /state/enable-ai/slot-state.json; echo __EAI_CHECK_5__$?
-{
-  "active": "a",
-  "attempts_remaining": {
-    "a": 0,
-    "b": 2
-  },
-  "boot_candidate": "b",
-  "good": {
-    "a": true,
-    "b": false
-  },
-  "last_update": {
-    "applied_at": "2026-08-11T00:00:00Z",
-    "bundle_id": "boot-test-fixture",
-    "status": "installed",
-    "target_slot": "b",
-    "version": "boot-test-candidate"
-  },
-  "schema": "enable-ai/os-slot-state/1"
-}
-__EAI_CHECK_5__0
-root@enable-ai-hub:~# tr -d '#' < /boot/efi/grubenv; echo __EAI_CHECK_6__$?
- GRUB Environment Block
-active_slot=a
-boot_candidate=b
-attempts_a=0
-attempts_b=2
-__EAI_CHECK_6__0
-root@enable-ai-hub:~# sync; echo __EAI_CHECK_7__$?
-__EAI_CHECK_7__0
-root@enable-ai-hub:~# poweroff
-Failed to connect to bus: No such file or directory
-[   28.598815] reboot: Power down

@@ -1,9 +1,9 @@
 # WP3 Making the whole archive searchable rather than stored
 
 Run on 12 August 2026 on the build machine described in
-[`docs/BUILD_MACHINE.md`](../../docs/BUILD_MACHINE.md): `m7g.xlarge`, 4 vCPU aarch64
+`docs/BUILD_MACHINE.md`: `m7g.xlarge`, 4 vCPU aarch64
 (Graviton3), 16 GiB, Debian 12, Python 3.11, with the Project Gutenberg pack on a 200 GB gp3
-volume (`vol-0e6ef9e4df05d279e`) mounted at `/library`. Nothing here ran on the development
+volume (the storage volume) mounted at `/library`. Nothing here ran on the development
 Mac. The index is the one
 [the archive build produced](../wp3-gutenberg-full-archive/full-archive.md): 59,585 titles,
 **49,031,013 chunks**, 16.96 GB.

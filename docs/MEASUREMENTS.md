@@ -313,7 +313,7 @@ Measured on the same development Mac (Apple M4, 24 GB, macOS 26.2) on 11 August 
 `content-packs/gutenberg-starter.json` with
 [`scripts/build_gutenberg_content_pack.py`](../scripts/build_gutenberg_content_pack.py). The
 build record and the pack's manifest are in
-[`measurements/wp3-gutenberg-pack/`](../measurements/wp3-gutenberg-pack/). The pack itself is
+`measurements/wp3-gutenberg-pack/`. The pack itself is
 build output and is not committed, for the reason `.gitignore` already gives about content
 archives.
 
@@ -362,7 +362,7 @@ the term weights out of the loop leaves the scores identical:
 
 Median of five runs each, index already loaded; loading the 40.4 MB index costs a further
 0.2 s and a service does it once. Timings are in
-[`measurements/wp3-gutenberg-pack/search-timings.json`](../measurements/wp3-gutenberg-pack/search-timings.json).
+`measurements/wp3-gutenberg-pack/search-timings.json`.
 
 The general point is the one this file keeps making: the fixture was not small enough to be
 wrong, it was small enough to hide being wrong. Nothing about the code changed when the real
@@ -397,7 +397,7 @@ at all — it is now a property of the query rather than of the corpus.
 
 That is the whole of Project Gutenberg's catalogue on a hub, in 29 MB. It lists what exists;
 the library holds the texts a deployment chose. Record:
-[`measurements/wp3-gutenberg-catalogue/build-record.json`](../measurements/wp3-gutenberg-catalogue/build-record.json).
+`measurements/wp3-gutenberg-catalogue/build-record.json`.
 
 ## Validating the pipeline at scale
 
@@ -550,7 +550,7 @@ would have hit this every time.
 
 ## The whole archive, actually fetched
 
-12 August 2026, on the build machine in [`BUILD_MACHINE.md`](BUILD_MACHINE.md) — `m7g.xlarge`,
+12 August 2026, on the build machine in `BUILD_MACHINE.md` — `m7g.xlarge`,
 4 vCPU aarch64, Debian 12, corpus on a 200 GB gp3 volume. The full record, including the
 per-mirror timings and the refusal breakdown, is in
 [`measurements/wp3-gutenberg-full-archive/`](../measurements/wp3-gutenberg-full-archive/).

@@ -4,7 +4,7 @@
 # a compiled llama.cpp, Python, and this package. What is deliberately *not* in here is the
 # library and the weights. A Project Gutenberg pack is 38.85 GB and a 4B model is 2.5 GB;
 # neither belongs in an image layer, both live on the volume that outlives the machine, and
-# both are mounted at run time. See docs/BUILD_MACHINE.md.
+# both are mounted at run time.
 #
 # Build it on the build machine, not on a development Mac. It is arm64 -- the same
 # architecture as the hub images this project produces and as the Graviton builder -- and
