@@ -19,7 +19,8 @@ Everything runs on the box itself.
 - **Talk or type in your local language.** Ask a question and the AI answers, with links to the
   books it used so the answer can be checked. The interface comes in 58 languages.
 - **Any device can join.** The box is designed to broadcast its own Wi-Fi. Phones, laptops, and
-  e-readers open it in a browser. Nobody installs an app or makes an account.
+  e-readers can open the Village Well in a browser, and you don't need to install an app or make
+  an account.
 - **A library of books, films, and music.** The full build holds 59,585 books from Project
   Gutenberg, all searchable.
 - **Share files.** Photos, recordings, videos, PDFs, and text, up to 25 MB each. Everyone
