@@ -8,10 +8,6 @@ knowledge the most are usually the last to get connected.
 
 Website: [villagewellproject.org](https://villagewellproject.org)
 
-> **Status: early.** The software runs, and has been tested on cloud servers. It has not yet
-> been run on a Raspberry Pi, an old PC, or a graphics card, and no box is in use in a
-> community. [What has been tested](#what-has-been-tested) has the details.
-
 ## What it does
 
 Everything runs on the box itself.
