@@ -38,7 +38,7 @@ async function partner(request, env) {
   try {
     await env.EMAIL.send({
       to: env.PARTNER_INBOX,
-      from: { email: 'contactus@villagewellproject.org', name: 'The Village Well website' },
+      from: { email: 'website@villagewellproject.org', name: 'The Village Well website' },
       replyTo: v.email,
       subject: `Partner request: ${v.organization.replace(/\s+/g, ' ')}`,
       text: `Organization: ${v.organization}\nEmail: ${v.email}\nLocation: ${v.location}\n\nHow they'd like to help:\n${v.help}\n`,
