@@ -164,14 +164,10 @@
   @media (min-width: 1024px) { #features .panel { --p-h: 420px; } }
   @media (max-width: 639px) { main > section#features > .wrap { row-gap: var(--s-6); } }
   /* what the box's own message room looks like: a white card for each message */
-  main > section#features .card--open > .panel.chat { padding: var(--s-6); display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-content: center; }
-  .chat__msg { position: relative; z-index: 1; padding: var(--s-4) var(--s-5); border-radius: 20px; background: #fff; color: #10212b; font-size: 16px; line-height: 24px; }
-  .chat__who { display: block; font-size: 14px; color: #4a5a66; }
-  .chat__who b { margin-right: 8px; font-weight: 600; color: #10212b; }
-  .chat__voice { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-  .chat__voice svg { flex: none; width: 36px; height: 36px; }
-  .chat__voice i { flex: 1; height: 4px; border-radius: 2px; background: #dce3e9; }
-  @media (max-width: 639px) { main > section#features .card--open > .panel.chat { height: auto; padding: var(--s-4); gap: var(--s-3); } }
+  /* Real screenshots of the box, taken on the build machine from its own pages. */
+  main > section#features .card--open > .panel.shot { display: grid; place-items: center; padding: var(--s-5); overflow: hidden; height: var(--p-h); }
+  .panel.shot img { position: relative; z-index: 1; display: block; width: min(100%, 320px); height: auto; max-height: 100%; object-fit: cover; object-position: top; border-radius: 20px; box-shadow: 0 1px 2px rgb(60 42 15 / .08), 0 18px 36px -18px rgb(60 42 15 / .4); }
+  @media (max-width: 639px) { #features .panel.shot { --p-h: 340px; } }
 </style>
 </head>
 <body>
@@ -239,21 +235,7 @@
           <article class="card card--row card--open span-6">
             <h3>You can talk to the Village Well or type in your local language</h3>
             <p>Tap the microphone and speak or type your question in dozens of languages.</p>
-            <div class="panel">
-              <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:264px;--ax:max(24px, 50% - 132px);--ay:32px;--ay-sm:16px">
-                <div class="ui ui-panel ui-voice" data-ui="voice">
-                  <div class="ui-voice__top"><span class="ui-chip ui-chip--ink">Listening</span><span class="ui-spacer"></span><span class="ui-voice__time" data-voice-time>00:03</span></div>
-                  <div class="ui-voice__orb" data-voice-orb></div>
-                  <div class="ui-voice__who"><span class="ui-voice__name">The Village Well</span><span class="ui-voice__with">heard in French</span></div>
-                  <div class="ui-voice__cap" data-voice-cap>comment rendre l’eau potable</div>
-                  <div class="ui-voice__bar">
-                    <span class="ui-voice__btn" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/></svg></span>
-                    <span class="ui-voice__wave" aria-hidden="true"><i style="--h:4"></i><i style="--h:7"></i><i style="--h:12"></i><i style="--h:9"></i><i style="--h:16"></i><i style="--h:11"></i><i style="--h:20"></i><i style="--h:14"></i><i style="--h:8"></i><i style="--h:17"></i><i style="--h:12"></i><i style="--h:6"></i><i style="--h:10"></i><i style="--h:18"></i><i style="--h:13"></i><i style="--h:7"></i><i style="--h:15"></i><i style="--h:9"></i><i style="--h:5"></i><i style="--h:11"></i><i style="--h:7"></i><i style="--h:4"></i></span>
-                    <span class="ui-voice__btn ui-voice__end" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.2 9.6c3.4-2.6 8.2-2.6 11.6 0l-1.1 1.9-2.5-.9V8.9a7.5 7.5 0 0 0-4.4 0v1.7l-2.5.9z"/></svg></span>
-                  </div>
-                </div>
-              </div></div>
-            </div>
+            <div class="panel shot"><img src="assets/img/box-voice.webp" width="780" height="920" loading="lazy" alt="The Village Well's front page while it listens: the microphone has turned red and a clock under it reads 0:04"></div>
           </article>
           <article class="card card--row card--open span-6">
             <h3>Any device can join</h3>
@@ -266,30 +248,12 @@
         <article class="card card--row card--open span-6">
           <h3>People can chat with each other</h3>
           <p>Type or talk, and everyone on the box can read or listen. It works without Internet or phone signal.</p>
-          <div class="panel chat" role="img" aria-label="Three messages on the box: two typed and one spoken">
-            <div class="chat__msg"><span class="chat__who"><b>Amina</b>2 minutes ago</span>The clinic opens at 8 tomorrow. Bring your card.</div>
-            <div class="chat__msg"><span class="chat__who"><b>Joseph</b>10 minutes ago</span><span class="chat__voice"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#0b5fff"/><path d="M14.5 11.5v13l10-6.5z" fill="#fff"/></svg><i></i>0:12</span></div>
-            <div class="chat__msg"><span class="chat__who"><b>Grace</b>1 hour ago</span>The bridge is open again.</div>
-          </div>
+          <div class="panel shot"><img src="assets/img/box-chat.webp" width="780" height="660" loading="lazy" alt="Three messages on the box's Chat page, from Amina, Joseph and Grace"></div>
         </article>
         <article class="card card--row card--open span-6">
           <h3>People can share files</h3>
           <p>Photos, recordings, videos, PDFs, and text, up to 25 MB each. Everyone connected can see everything that’s shared.</p>
-          <div class="panel">
-            <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:24px;--ay:32px">
-              <div class="ui ui-files" data-ui="files" data-reading="Saving {n} of {total}">
-                <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>6 files on the box</span></div>
-                <ul class="ui-files__grid">
-                  <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="image" src="assets/icons/image.svg" alt=""></span><span class="ui-file__name">Well repair.jpg</span><span class="ui-file__kind">Photo</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                  <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="audio" src="assets/icons/audio.svg" alt=""></span><span class="ui-file__name">Choir practice.mp3</span><span class="ui-file__kind">Sound</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                  <li class="ui-file is-done"><span class="ui-file__icon"><svg class="ui-file__glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.25 2.75h8L18.75 7.25v14H6.25z"/><path d="M14 2.75v4.75h4.75M9 12.5h6.5M9 15.5h6.5M9 18.5h4"/></svg></span><span class="ui-file__name">Clinic hours.pdf</span><span class="ui-file__kind">PDF</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                  <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="video" src="assets/icons/video.svg" alt=""></span><span class="ui-file__name">Planting rice.mp4</span><span class="ui-file__kind">Video</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                  <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="txt" src="assets/icons/txt.svg" alt=""></span><span class="ui-file__name">Market prices.txt</span><span class="ui-file__kind">Text</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                  <li class="ui-file is-done"><span class="ui-file__icon"><img data-icon="image" src="assets/icons/image.svg" alt=""></span><span class="ui-file__name">School map.png</span><span class="ui-file__kind">Photo</span><span class="ui-file__bar"><i></i></span><span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
-                </ul>
-              </div>
-            </div></div>
-          </div>
+          <div class="panel shot"><img src="assets/img/box-files.webp" width="780" height="742" loading="lazy" alt="The box's Files page: a text file, two photos and a recording, each on its own card"></div>
         </article>
       </div>
     </div>
