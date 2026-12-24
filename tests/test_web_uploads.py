@@ -72,9 +72,9 @@ def test_an_added_photo_is_kept_under_a_name_the_hub_chose_and_shown(interface, 
     )
 
     assert (response.status, response.headers["Location"]) == (303, "/files")
-    (kept,) = [entry.name for entry in (tmp_path / "uploads").iterdir()]
-    assert NAME.match(kept) and kept.endswith(".jpg")
-    assert '<img src="/files/{0}"'.format(kept) in interface.respond("/files", {}).body.decode()
+    (kept,) = [entry.name for entry in (tmp_path / "uploads").iterdir() if NAME.match(entry.name)]
+    assert kept.endswith(".jpg")
+    assert '<img src="/files/{0}" alt="My Photo"'.format(kept) in interface.respond("/files", {}).body.decode()
 
     served = interface.respond("/files/" + kept, {})
     assert served.body == b"\xff\xd8photo"
@@ -120,6 +120,7 @@ def test_a_document_shows_its_type_and_the_page_sends_with_a_progress_bar(interf
     page = interface.respond("/files", {}).body.decode()
 
     assert '<span class="kind">PDF</span>' in page
+    assert '<span class="name">notes</span>' in page
     assert '<script src="/files.js" defer></script>' in page
     assert interface.respond("/files.js", {}).status == 200
 
@@ -182,7 +183,7 @@ def test_over_a_real_socket_a_file_goes_in_and_an_oversized_one_does_not(tmp_pat
     finally:
         httpd.shutdown()
         httpd.server_close()
-    assert len(list((tmp_path / "u").iterdir())) == 1
+    assert len([entry for entry in (tmp_path / "u").iterdir() if NAME.match(entry.name)]) == 1
 
 
 def _serving(tmp_path, **handler):
@@ -237,3 +238,12 @@ def test_phones_that_drop_off_mid_upload_do_not_block_everyone_else(tmp_path):
             phone.close()
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_the_phones_filename_is_shown_but_never_used_as_a_path(tmp_path):
+    uploads = Uploads(tmp_path / "u")
+    name = uploads.add("../../etc/Clinic\x00 hours<b>.pdf", b"%PDF-1.4")
+
+    assert "/" not in name and "Clinic" not in name
+    assert uploads.listing()[0]["label"] == "Clinic hours<b>.pdf"
+    assert len(uploads.listing()) == 1  # the label file is not listed as a file

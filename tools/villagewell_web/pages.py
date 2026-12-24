@@ -718,24 +718,30 @@ def files_page(hub, files, words=None, here=None, refused=False):
     for item in files:
         src = "/files/{0}".format(quote(item["name"], safe=""))
         kind = item["name"].rsplit(".", 1)[-1].upper()[:4] if "." in item["name"] else ""
+        # The name the file had on the phone, without its type, which the card shows anyway.
+        label = item.get("label") or ""
+        label = label.rsplit(".", 1)[0] if "." in label else label
+        named = '<span class="name">{0}</span>'.format(_text(label)) if label else ""
         if item["shown"] == "image":
-            shown = '<a href="{0}"><img src="{0}" alt="" loading="lazy"></a>'.format(src)
+            shown = '<a href="{0}"><img src="{0}" alt="{1}" loading="lazy"></a>'.format(
+                src, _attr(label)
+            )
         elif item["shown"] == "video":
             shown = '<video controls preload="none" src="{0}"></video>'.format(src)
         elif item["shown"] == "audio":
             # A recording gets a note and its type over the player, so its card is not a
             # player floating at the top of an empty square.
             shown = (
-                '<div class="sound">{0}<span class="kind">{1}</span>'
-                '<audio controls preload="none" src="{2}"></audio></div>'
-            ).format(NOTE, _text(kind), src)
+                '<div class="sound">{0}<span class="kind">{1}</span>{2}'
+                '<audio controls preload="none" src="{3}"></audio></div>'
+            ).format(NOTE, _text(kind), named, src)
         else:
             # A document shows a page with its type on it, `PDF` or `TXT`, which reads the
             # same in every language, and its name under that.
             shown = (
                 '<a class="download" href="{0}" download>{1}'
-                '<span class="kind">{2}</span><span class="name">{3}</span></a>'
-            ).format(src, DOCUMENT, _text(kind), _text(item["name"]))
+                '<span class="kind">{2}</span>{3}</a>'
+            ).format(src, DOCUMENT, _text(kind), named)
         items.append("        <li>{0}</li>".format(shown))
     listing = (
         '      <ul class="files">\n{0}\n      </ul>\n'.format("\n".join(items))

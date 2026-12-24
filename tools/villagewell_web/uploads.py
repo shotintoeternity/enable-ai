@@ -4,7 +4,8 @@ There are no accounts, so there is no "mine": everything added here is shown to 
 uses the hub, and the page says so above the button. What that means for this module is that
 every file is a stranger's file served from the hub's own address, so:
 
-- the name on disk is generated here and the phone's filename is never used;
+- the name on disk is generated here and the phone's filename is never used as a path: it
+  is kept beside the file as a label (`<name>.label`), cleaned, and only ever shown, escaped;
 - only the kinds in `KINDS` are kept, and the content type comes from that table;
 - nothing that a browser would run -- HTML, SVG -- is in the table.
 
@@ -42,6 +43,9 @@ ACCEPT = ",".join(".{0}".format(extension) for extension in sorted(set(KINDS) | 
 
 NAME = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{8}\.(" + "|".join(sorted(KINDS)) + r")$")
 
+#: The longest label kept from a phone's filename.
+MAX_LABEL = 80
+
 MIB = 1024 * 1024
 #: One file. A phone photo is 3-6 MB; a minute of phone video is usually well over this.
 MAX_FILE_BYTES = 25 * MIB
@@ -49,6 +53,14 @@ MAX_FILE_BYTES = 25 * MIB
 MAX_FOLDER_BYTES = 5 * 1024 * MIB
 #: Never fill the disk the books and the model live on.
 MIN_FREE_BYTES = 1024 * MIB
+
+
+def clean_label(filename):
+    """A phone's filename as something safe to show: no folders, no control characters, one
+    space between words, and no longer than `MAX_LABEL`."""
+    name = re.split(r"[/\\]", filename or "")[-1]
+    name = " ".join("".join(c for c in name if c.isprintable()).split())
+    return name[:MAX_LABEL]
 
 
 def parse_form(content_type, body):
@@ -113,9 +125,11 @@ class Uploads:
             if not match or not entry.is_file():
                 continue
             content_type, shown = KINDS[match.group(1)]
+            label = entry.with_name(entry.name + ".label")
             files.append(
                 {
                     "name": entry.name,
+                    "label": label.read_text("utf-8", "replace") if label.is_file() else "",
                     "path": entry,
                     "size": entry.stat().st_size,
                     "content_type": content_type,
@@ -147,8 +161,10 @@ class Uploads:
             time.strftime("%Y%m%d-%H%M%S", time.gmtime()), secrets.token_hex(4), extension
         )
         # Written under a name the listing ignores, then moved, so half a file never shows.
+        # The label goes first, so a file is never listed without the name it came with.
         partial = self.root / ".part-{0}".format(secrets.token_hex(8))
         try:
+            (self.root / (name + ".label")).write_text(clean_label(filename), "utf-8")
             partial.write_bytes(data)
             os.replace(partial, self.root / name)
         except OSError:
